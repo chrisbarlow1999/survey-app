@@ -1,0 +1,226 @@
+<title>Survey App Flow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical process diagram for colleagues
+   IDEA a planning-office swimlane chart pinned to the wall: who does what, on which page, in what order
+   PICTURE three lanes (client, team, engineer) by six stages, cards for each page, wired with orthogonal arrows
+   COLOUR stone ground, black ink, brick for the client, ink for the team, prussian blue for the engineer
+   TYPE Schibsted Grotesk 700 + Schibsted Grotesk
+   LAYOUT title across the top, swimlane full width beneath; then a ruled stage table beside the site ladder; then the page directory. Phone: one column, cards in flow order with lane tags */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#efebe5);--soft:light-dark(#5b554e,#a8a198);--panel:light-dark(#ffffff,#221f1c);--rule:light-dark(#cfc9c1,#3a3631);--wire:light-dark(#6f685f,#958d83);--c:light-dark(#c8371e,#ec6a50);--t:light-dark(#141210,#efebe5);--e:light-dark(#1f5c99,#6aa6e6)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:700}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+.lede{font-size:17px;max-width:62ch;margin:0;color:var(--soft)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;margin-bottom:28px}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--soft)}
+.key span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.key i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.flow{position:relative;display:grid;grid-template-columns:118px repeat(3,minmax(0,1fr));column-gap:40px;row-gap:34px}
+.lh{padding:0 2px 2px;border-bottom:2px solid var(--lane);display:flex;flex-direction:column}
+.lh b{font-size:18px;color:var(--lane)}
+.lh span{font-size:13px;color:var(--soft)}
+.st{font-weight:700;font-size:15px;line-height:1.25;padding-top:12px;border-top:1px solid var(--rule)}
+.cell{display:flex;flex-direction:column;gap:12px;padding:8px;border-radius:8px;background:color-mix(in srgb,var(--lane) 6%,transparent)}
+.c{--lane:var(--c)}.t{--lane:var(--t)}.e{--lane:var(--e)}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:11px 13px 12px;position:relative;z-index:1}
+.card b{display:block;font-size:16px;line-height:1.25}
+.card .path{display:block;font-size:13px;color:var(--lane);font-weight:500;overflow-wrap:anywhere;margin-top:2px}
+.card p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--soft)}
+.card .tag{display:none}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+#wires path{fill:none;stroke:var(--wire);stroke-width:1.6}
+#wires polygon{fill:var(--wire)}
+.hint{font-size:14px;color:var(--soft);margin:14px 0 0}
+.alt{background:var(--panel)}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:22px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:14px;color:var(--soft);font-weight:500;padding:8px 12px 8px 0;border-bottom:2px solid var(--ink)}
+td{padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td:first-child{font-weight:700}
+tr.off td{color:var(--soft);font-weight:400;font-style:normal}
+tr.off td:first-child{font-weight:500}
+.sub{font-size:14px;color:var(--soft);display:block;font-weight:400}
+.ladder{list-style:none;margin:0;padding:0}
+.ladder li{position:relative;padding:0 0 18px 28px}
+.ladder li::before{content:"";position:absolute;left:5px;top:7px;width:11px;height:11px;border-radius:50%;background:var(--c)}
+.ladder li::after{content:"";position:absolute;left:10px;top:20px;bottom:0;width:1px;background:var(--rule)}
+.ladder li:last-child::after{display:none}
+.ladder b{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips span{border:1px solid var(--rule);border-radius:99px;padding:2px 10px;font-size:14px;white-space:nowrap}
+.dir{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:18px;margin-top:22px}
+.grp{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:16px 18px}
+.grp h3{margin:0;font-size:18px}
+.grp .who{font-size:13px;color:var(--soft);margin:2px 0 10px}
+.grp ul{list-style:none;margin:0;padding:0}
+.grp li{padding:8px 0;border-top:1px solid var(--rule);font-size:14px;line-height:1.4}
+.grp li b{font-size:15px}
+.grp li code{font:500 13px "Schibsted Grotesk",sans-serif;color:var(--c);margin-left:6px;overflow-wrap:anywhere}
+.grp li span{display:block;color:var(--soft)}
+.sa{font-size:12px;border:1px solid var(--rule);border-radius:99px;padding:0 7px;margin-left:6px;color:var(--soft);white-space:nowrap}
+.foot{font-size:14px;color:var(--soft);margin-top:24px}
+@media(max-width:899px){.two{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:84px repeat(3,minmax(0,1fr));column-gap:28px}.st{font-size:14px}.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:679px){
+.flow{display:flex;flex-direction:column;gap:10px}
+.lh,#wires{display:none}
+.cell{display:contents}
+.st{font-size:18px;padding-top:14px;margin-top:10px;border-top:2px solid var(--ink)}
+.card{border-left:4px solid var(--lane)}
+.card .tag{display:block;font-size:13px;color:var(--lane);font-weight:700}
+.card .path{margin-top:0}
+table{font-size:14px}th,td{padding:8px 8px 8px 0}
+}
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>How a job moves through the survey app</h1>
+        <p class="lede">From a client's request to a finished install. The chart shows who acts at each step, which page they use, and where the work goes next.</p>
+      </div>
+      <div class="key" aria-label="Lanes">
+        <span><i style="background:var(--c)"></i>Client</span>
+        <span><i style="background:var(--t)"></i>Linney team</span>
+        <span><i style="background:var(--e)"></i>Engineer</span>
+      </div>
+    </div>
+    <div class="flow" id="flow"></div>
+    <p class="hint">Bracketed parts of an address, like [token], are unique to each project, survey or quote.</p>
+  </div>
+</header>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Two sets of stages run side by side</h2>
+    <p class="lede">A project moves across the board as a whole. Each site in it has its own stage too, so a three-store rollout can have one store installed and another still awaiting survey.</p>
+    <div class="two">
+      <div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Project stage (board column)</th><th>What the client's tracking page says</th></tr></thead>
+            <tbody id="ptable"></tbody>
+          </table>
+        </div>
+        <p class="hint">Client requests always arrive as New Enquiry. The grey rows can happen at any point and show on the tracking page as a note, not a step.</p>
+      </div>
+      <div>
+        <h3 style="margin:0 0 12px;font-size:18px">Site stage</h3>
+        <ol class="ladder" id="ladder"></ol>
+        <div class="chips"><span>On hold</span><span>Cancelled</span></div>
+        <p class="hint">Installed and cancelled sites count as closed. The project's install date follows its next open site booking.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Every page, by sidebar section</h2>
+    <p class="lede">Client viewer accounts only see Home and Site Visits. Pages marked super admin are hidden from staff.</p>
+    <div class="dir" id="dir"></div>
+    <p class="foot">Survey and install submissions also send a notification email through Resend. Drawn from the app's code on 1 December 2026.</p>
+  </div>
+</section>
+
+<script>
+{
+const lanes=[{k:'c',name:'Client',sub:'Opens links, no login'},{k:'t',name:'Linney team',sub:'Signed in to the app'},{k:'e',name:'Engineer',sub:'Public forms on site'}];
+const stages=['Request','Survey','Quote and approval','Book the install','Install','Aftercare'];
+const cards=[
+{id:'c-request',lane:'c',stage:1,m:1,title:'Request form',path:'/request/[client]',text:'Client sends a project with one or more sites: address, manager, access and RAMS.'},
+{id:'c-track',lane:'c',stage:1,m:3,title:'Tracking page',path:'/track/[token]',text:'Client follows the stage, approvals and booked dates here for the life of the job.'},
+{id:'t-project',lane:'t',stage:1,m:2,title:'New project',path:'/projects',text:'Arrives as New Enquiry with the auto-applied template. Staff can also start one with New Project.'},
+{id:'c-self',lane:'c',stage:2,m:2,title:'Self survey',path:'/self-survey/[link]',text:'Offered when the needed-by date is within 21 days. Made to forward to the site manager.'},
+{id:'t-surveys',lane:'t',stage:2,m:3,title:'Surveys',path:'/dashboard',text:'Read the report, link it to the project, print the client PDF and send it for approval.'},
+{id:'e-survey',lane:'e',stage:2,m:1,title:'Survey',path:'/',text:'Areas, screens, photos and scale drawings, recorded on site.'},
+{id:'c-approve',lane:'c',stage:3,m:2,title:'Approve survey',path:'/approve/[token]',text:'Client sees the client-facing report and approves it or asks for changes.'},
+{id:'c-quote',lane:'c',stage:3,m:3,title:'Approve quote',path:'/quote/[token]',text:'Prices only, never our cost or margin. Approve or ask for changes.'},
+{id:'t-cost',lane:'t',stage:3,m:1,title:'Cost sheet',path:'/cost-sheets',text:'Quote built from the survey with catalogue prices and client rates, then sent as a link.'},
+{id:'t-schedule',lane:'t',stage:4,m:1,title:'Install schedule',path:'/projects/schedule',text:'Each site booked with a date, firm and times. Month view, or week by firm.'},
+{id:'t-installs',lane:'t',stage:5,m:2,title:'Installations',path:'/installations',text:'Check the confirmation, link it to the project and print the client PDF.'},
+{id:'e-install',lane:'e',stage:5,m:1,title:'Install confirmation',path:'/install',text:'Proof photo and Installed? answer per screen, plus the site sign-off.'},
+{id:'t-complete',lane:'t',stage:6,m:1,title:'Close the project',path:'/projects/[id]',text:'Sites marked Installed and the project moved to Complete.'},
+{id:'t-history',lane:'t',stage:6,m:3,title:'Site history',path:'/sites',text:'Every survey, install and visit for a site, in one place.'},
+{id:'e-visit',lane:'e',stage:6,m:2,title:'Engineer visit',path:'/visit',text:'Callouts and maintenance after the install, logged against the site.'}
+];
+const arrows=[['c-request','t-project'],['t-project','e-survey'],['t-project','c-self'],['e-survey','t-surveys'],['c-self','t-surveys'],['t-surveys','c-approve'],['t-surveys','t-cost'],['t-cost','c-quote'],['c-quote','t-schedule'],['t-schedule','e-install'],['e-install','t-installs'],['t-installs','t-complete'],['e-visit','t-history']];
+const laneName=k=>lanes.find(l=>l.k===k).name;
+const card=c=>`<div class="card ${c.lane}" id="${c.id}" style="order:${c.stage*10+c.m}"><span class="tag">${laneName(c.lane)}</span><b>${c.title}</b><span class="path">${c.path}</span><p>${c.text}</p></div>`;
+let html=lanes.map((l,i)=>`<div class="lh ${l.k}" style="grid-column:${i+2};grid-row:1"><b>${l.name}</b><span>${l.sub}</span></div>`).join('');
+stages.forEach((s,i)=>{
+  html+=`<div class="st" style="grid-column:1;grid-row:${i+2};order:${(i+1)*10}">${s}</div>`;
+  lanes.forEach((l,j)=>{
+    const cs=cards.filter(c=>c.lane===l.k&&c.stage===i+1);
+    html+=`<div class="cell ${l.k}" data-row="${i+1}" style="grid-column:${j+2};grid-row:${i+2}">${cs.map(card).join('')}</div>`;
+  });
+});
+const flow=document.getElementById('flow');
+flow.innerHTML=html+'<svg id="wires" aria-hidden="true"></svg>';
+const svg=document.getElementById('wires');
+const stageOf=id=>cards.find(c=>c.id===id).stage;
+const rounded=(p,r)=>{
+  let d=`M${p[0][0]},${p[0][1]}`;
+  for(let i=1;i<p.length-1;i++){
+    const [a,b,c]=[p[i-1],p[i],p[i+1]];
+    const l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]);
+    if(l1<0.5||l2<0.5)continue;
+    const rr=Math.min(r,l1/2,l2/2);
+    const s=[b[0]-(b[0]-a[0])/l1*rr,b[1]-(b[1]-a[1])/l1*rr],e=[b[0]+(c[0]-b[0])/l2*rr,b[1]+(c[1]-b[1])/l2*rr];
+    d+=` L${s[0]},${s[1]} Q${b[0]},${b[1]} ${e[0]},${e[1]}`;
+  }
+  const z=p[p.length-1],y=p[p.length-2],L=Math.hypot(z[0]-y[0],z[1]-y[1])||1,ux=(z[0]-y[0])/L,uy=(z[1]-y[1])/L;
+  d+=` L${z[0]-ux*7},${z[1]-uy*7}`;
+  const bx=z[0]-ux*9,by=z[1]-uy*9;
+  return `<path d="${d}"/><polygon points="${z[0]},${z[1]} ${bx-uy*4.5},${by+ux*4.5} ${bx+uy*4.5},${by-ux*4.5}"/>`;
+};
+const draw=()=>{
+  if(getComputedStyle(svg).display==='none'){svg.innerHTML='';return;}
+  const fr=flow.getBoundingClientRect();
+  const box=el=>{const r=el.getBoundingClientRect();return{l:r.left-fr.left,r:r.right-fr.left,t:r.top-fr.top,b:r.bottom-fr.top,cx:(r.left+r.right)/2-fr.left,cy:(r.top+r.bottom)/2-fr.top};};
+  const R=id=>box(document.getElementById(id));
+  const row=n=>box(flow.querySelector(`.cell[data-row="${n}"]`));
+  svg.innerHTML=arrows.map(([a,b])=>{
+    const A=R(a),B=R(b),ra=stageOf(a),rb=stageOf(b);
+    let p;
+    if(ra===rb){
+      const top=Math.max(A.t,B.t),bot=Math.min(A.b,B.b),right=B.l>A.r;
+      const sx=right?A.r:A.l,tx=right?B.l:B.r;
+      if(bot-top>=28){const y=(top+bot)/2;p=[[sx,y],[tx,y]];}
+      else{const gx=(sx+tx)/2;p=[[sx,A.cy],[gx,A.cy],[gx,B.cy],[tx,B.cy]];}
+    }else if(Math.abs(A.cx-B.cx)<4){p=[[A.cx,A.b],[A.cx,B.t]];}
+    else{const gy=(row(ra).b+row(ra+1).t)/2;p=[[A.cx,A.b],[A.cx,gy],[B.cx,gy],[B.cx,B.t]];}
+    return rounded(p,9);
+  }).join('');
+};
+const ro=new ResizeObserver(draw);ro.observe(flow);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+
+const proj=[['New Enquiry','Request received',''],['Estimating / Survey Booked','Surveying & quoting',''],['Designs','Design',''],['Install Booked','Installation booked',''],['Complete','Complete',''],['With Client','Waiting on you','off'],['On Hold','On hold','off'],['Cancelled','Cancelled','off']];
+document.getElementById('ptable').innerHTML=proj.map(r=>`<tr class="${r[2]}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+const site=[['Awaiting survey','Client sees: Getting started'],['Surveyed','A survey is in for this site'],['Approved','Client sees: Approved, ready to book'],['Install booked','Date, firm and times set on the site'],['Installed','Closed']];
+document.getElementById('ladder').innerHTML=site.map(s=>`<li><b>${s[0]}</b><span class="sub">${s[1]}</span></li>`).join('');
+
+const SA='<span class="sa">super admin</span>';
+const groups=[
+{h:'Home and projects',who:'Staff and super admins',items:[['Home','/home','What needs attention: your tasks, quiet projects and waiting approvals.'],['Projects','/projects','The pipeline as a list, board or table.'],['Project page','/projects/[id]','Sites, tasks, notes, activity, RAMS, and the tracking and self-survey links.'],['New project','/projects/new','Start a project by hand.'],['Cost sheets','/cost-sheets','Every quote, with cost and margin.'],['Install schedule','/projects/schedule','Booked installs by month or by firm.'],['Screen pipeline','/projects/screens','Hardware needed by model, forecast against surveyed.'],['Search','/search','Find any project, survey, install or visit.']]},
+{h:'Site visits',who:'Staff, super admins and client viewers',items:[['Surveys','/dashboard','Engineer and self surveys, each with its report.'],['Installations','/installations','Install confirmations and their reports.'],['Engineer visits','/visits','Callouts and maintenance visits.'],['Site history','/sites','Everything that has happened at one site.'],['Engineer companies','/companies','Which firms attended, and how often.']]},
+{h:'Forms',who:'Public, no login',items:[['New survey','/','The engineer survey form.'],['New install','/install','The install confirmation form.'],['New visit','/visit','The engineer visit form.']]},
+{h:'Content',who:'Staff and super admins',items:[['Events','/events','What is on at watched venues, and what has been chased.'],['Venues','/events/venues','The venues being watched.'],['Menus','/menus','Outlet menus for each stadium venue.'],['Product catalogue','/menus/catalogue/[client]','A client\'s products, shared across their venues.']]},
+{h:'Setup',who:'Staff and super admins',items:[['Templates','/templates','Project templates, one auto-applied to client requests.'],['Request links','/admin/request-links','Copy each client\'s request form link.'],['Hardware','/admin/hardware','Hardware items and the price catalogue.'+SA],['Engineer companies','/admin/engineer-companies','The firms offered on the forms.'+SA]]},
+{h:'Admin',who:'Super admins only',items:[['Clients','/admin/clients','Clients, their request forms and notification emails.'],['Accounts','/admin/accounts','Create users, reset passwords, switch accounts off.'],['Activity','/admin/activity','The log of changes across the app.']]},
+{h:'Client links',who:'Anyone with the link, no login',items:[['Request form','/request/[client]','Starts a project for that client.'],['Tracking page','/track/[token]','One project\'s progress.'],['Self survey','/self-survey/[link]','One site\'s survey, filled in by the client.'],['Survey approval','/approve/[token]','Approve a survey or ask for changes.'],['Quote approval','/quote/[token]','Approve a quote or ask for changes.'],['Sign in','/login','For staff and client viewer accounts.']]}
+];
+document.getElementById('dir').innerHTML=groups.map(g=>`<div class="grp"><h3>${g.h}</h3><p class="who">${g.who}</p><ul>${g.items.map(i=>`<li><b>${i[0]}</b><code>${i[1]}</code><span>${i[2]}</span></li>`).join('')}</ul></div>`).join('');
+}
+</script>

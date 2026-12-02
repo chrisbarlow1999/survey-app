@@ -12,7 +12,7 @@ import { AttachmentPicker } from './AttachmentPicker';
 import { uploadAttachments, newAttachmentItems, attachmentsFromExisting } from '../lib/uploadAttachments';
 import {
   freshInstallArea, addScreenToInstallArea, removeScreenFromInstallArea,
-  installAreaFromExisting, installAreaToStored, installPhotoPaths,
+  installAreaFromExisting, installAreaToStored, installPhotoPaths, unansweredInstallScreen,
 } from '../lib/installArea';
 import { compressImage } from '../lib/compressImage';
 import { SiteNameField } from './SiteNameField';
@@ -90,6 +90,11 @@ export function EditInstallationForm({ installation, areasWithUrls, clients, edi
     setError('');
     if (!form.engFirst || !form.engLast || !form.phone || !form.date || !form.siteLocation || !form.clientId) {
       setError('Please complete engineer details, phone, date, site name and client.');
+      return;
+    }
+    const unanswered = unansweredInstallScreen(areas);
+    if (unanswered) {
+      setError(unanswered);
       return;
     }
     setSubmitting(true);

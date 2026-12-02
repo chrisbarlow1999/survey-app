@@ -22,7 +22,9 @@ export default function LoginPage() {
       setError('Could not sign in — check your email and password.');
       return;
     }
-    router.push('/dashboard');
+    // Home is the landing page for every role (client viewers get their own
+    // version of it), so everyone starts from the same place.
+    router.push('/home');
     router.refresh();
   }
 

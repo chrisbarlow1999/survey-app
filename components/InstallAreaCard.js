@@ -45,7 +45,7 @@ export function InstallAreaCard({
             </div>
             <div className="field-row">
               <div className="field">
-                <label>Installed?</label>
+                <label className="req">Installed?</label>
                 <div className="segmented">
                   <button type="button" className={screen.installed === 'Yes' ? 'on' : ''} onClick={() => onScreenChange(screen.id, 'installed', 'Yes')}>Yes</button>
                   <button type="button" className={screen.installed === 'No' ? 'on warn' : ''} onClick={() => onScreenChange(screen.id, 'installed', 'No')}>No</button>

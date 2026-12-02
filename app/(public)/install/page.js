@@ -11,7 +11,7 @@ import { AttachmentPicker } from '../../../components/AttachmentPicker';
 import { uploadAttachments, newAttachmentItems } from '../../../lib/uploadAttachments';
 import {
   freshInstallArea, addScreenToInstallArea, removeScreenFromInstallArea, installAreaToStored,
-  installAreaToDraft, installAreaFromDraft,
+  installAreaToDraft, installAreaFromDraft, unansweredInstallScreen,
 } from '../../../lib/installArea';
 import { compressImage } from '../../../lib/compressImage';
 import { SiteNameField } from '../../../components/SiteNameField';
@@ -108,6 +108,11 @@ export default function NewInstallationPage() {
     setError('');
     if (!form.engFirst || !form.engLast || !form.phone || !form.date || !form.siteLocation || !form.clientId || !resolveCompany(form.engCompany, form.engCompanyOther)) {
       setError('Please complete engineer details, phone, date, site name and client.');
+      return;
+    }
+    const unanswered = unansweredInstallScreen(areas);
+    if (unanswered) {
+      setError(unanswered);
       return;
     }
     setSubmitting(true);
