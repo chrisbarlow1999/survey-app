@@ -9,6 +9,7 @@ import { CLIENT_STAGES, clientStage, trackingPath } from '../../../../lib/client
 import { CopyLinkField } from '../../../../components/CopyLinkField';
 import { siteStatusClientLabel, siteStatusTone } from '../../../../lib/siteStatus';
 import { SelfSurveyShare } from '../../../../components/SelfSurveyShare';
+import { formatInstallDays } from '../../../../lib/installDays';
 
 function FileList({ token, files }) {
   return (
@@ -173,7 +174,7 @@ export default function TrackingPage({ params }) {
                 (kept in step by migration 046); each site's own is below. */}
             <div className="k">{multi ? 'Next installation' : 'Installation'}</div>
             <div className="v">
-              {project.install_date ? `${formatDate(project.install_date)}${installTime ? ` · ${installTime}` : ''}` : 'Not booked yet'}
+              {project.install_date ? `${formatInstallDays({ install_date: project.install_date, install_extra_dates: siteTimes.project?.extra })}${installTime ? ` · ${installTime}` : ''}` : 'Not booked yet'}
               {multi && (
                 <div className="hint" style={{ margin: '2px 0 0' }}>
                   {sites.filter((s) => s.install_date).length} of {sites.length} sites booked
@@ -250,7 +251,7 @@ export default function TrackingPage({ params }) {
                     <span className={`status-pill status-${siteStatusTone(s.status)}`}>{siteStatusClientLabel(s.status)}</span>
                     <span className="tracking-site-date">
                       {s.install_date
-                        ? `Install ${formatDate(s.install_date)}${timeRange(siteTimes[s.id]?.start, siteTimes[s.id]?.end) ? ` · ${timeRange(siteTimes[s.id]?.start, siteTimes[s.id]?.end)}` : ''}`
+                        ? `Install ${formatInstallDays({ install_date: s.install_date, install_extra_dates: siteTimes[s.id]?.extra })}${timeRange(siteTimes[s.id]?.start, siteTimes[s.id]?.end) ? ` · ${timeRange(siteTimes[s.id]?.start, siteTimes[s.id]?.end)}` : ''}`
                         : 'Install not booked yet'}
                     </span>
                   </summary>

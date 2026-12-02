@@ -62,24 +62,28 @@ export default async function ProjectSchedulePage({ searchParams }) {
   // One row per install job (migration 046): a booked site, or a project with
   // no sites. A project with sites only ever appears through its sites, so a
   // rollout's three installs land on their own three days.
-  const SELECT = 'job_key, project_id, site_id, title, reference, site_location, status, site_status, client_id, sector_id, owner_id, install_date, install_company, install_start_time, install_end_time, screen_count';
+  const SELECT = 'job_key, project_id, site_id, title, reference, site_location, status, site_status, client_id, sector_id, owner_id, install_date, install_company, install_start_time, install_end_time, screen_count, install_extra_dates, install_last_date';
   const closed = `(${CLOSED_STATUSES.join(',')})`;
   // A site that's installed or cancelled is done, whatever the project says.
   const siteDone = (j) => j.site_status === 'installed' || j.site_status === 'cancelled';
 
   const [{ data: booked, error }, { data: clients }, { data: owners }, { data: lateRows }, { data: unbookedRows }, sectors, companies] =
     await Promise.all([
+      // Any job with a day inside the range: it starts before the range ends
+      // and its last day (migration 054) is on or after the range starts. A
+      // job whose days skip the whole range is dropped by the day bucketing.
       applyFilters(supabase.from('install_jobs').select(SELECT))
-        .gte('install_date', range.from)
         .lt('install_date', range.to)
+        .gte('install_last_date', range.from)
         .order('install_date', { ascending: true }),
       supabase.from('clients').select('id, name').order('name', { ascending: true }),
       supabase.from('profiles').select('id, full_name, email').in('role', ['user', 'super_admin']).eq('active', true).order('full_name', { ascending: true }),
       // Booked for a date that's been and gone, on work that isn't finished.
       // Deliberately not scoped to the view — it's a problem wherever you
       // happen to be looking.
+      // Judged on the last day, so day 1 of a three-day install isn't late.
       applyFilters(supabase.from('install_jobs').select(SELECT))
-        .lt('install_date', today)
+        .lt('install_last_date', today)
         .not('status', 'in', closed)
         .order('install_date', { ascending: true }),
       // Open work with no date yet: the other half of the schedule, and the
@@ -102,7 +106,11 @@ export default async function ProjectSchedulePage({ searchParams }) {
     sector: j.sector_id ? { id: j.sector_id, name: sectorName[j.sector_id] } : null,
   });
 
-  const rows = (booked || []).map(withClient);
+  // A multi-day job whose days fall either side of the range (a Friday, then a
+  // Monday two weeks on) passes the query but has nothing on screen.
+  const dayInRange = (j) => [j.install_date, ...(j.install_extra_dates || [])]
+    .some((d) => d && d >= range.from && d < range.to);
+  const rows = (booked || []).filter(dayInRange).map(withClient);
   const late = (lateRows || []).filter((j) => !siteDone(j)).map(withClient);
   const unbooked = (unbookedRows || []).filter((j) => !siteDone(j)).length;
 
@@ -208,7 +216,7 @@ export default async function ProjectSchedulePage({ searchParams }) {
                   {p.site_location || 'No site set'} · {p.install_company || 'No firm booked'}
                 </div>
               </div>
-              <div className="count home-overdue">{formatDate(p.install_date)}</div>
+              <div className="count home-overdue">{formatDate(p.install_last_date || p.install_date)}</div>
             </a>
           ))}
         </div>

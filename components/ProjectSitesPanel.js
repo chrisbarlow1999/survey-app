@@ -18,6 +18,8 @@ import { SelfSurveyShare } from './SelfSurveyShare';
 import { companyOptions } from '../lib/engineerCompanies';
 import { useEngineerCompanies } from '../lib/useEngineerCompanies';
 import { formatTimeRange } from '../lib/installCalendar';
+import { formatInstallDays, daysToColumns } from '../lib/installDays';
+import { InstallDaysField } from './InstallDaysField';
 
 function siteToForm(site) {
   const f = freshSiteDetails();
@@ -69,7 +71,7 @@ function SiteBooking({ site, readOnly, busy, onSave }) {
         <span className="site-booking-label">Install</span>
         <span>
           {site.install_date
-            ? `${formatDate(site.install_date)} · ${formatTimeRange(site.install_start_time, site.install_end_time)} · ${site.install_company || 'No firm booked'}`
+            ? `${formatInstallDays(site)} ·${formatTimeRange(site.install_start_time, site.install_end_time)} · ${site.install_company || 'No firm booked'}`
             : 'Not booked'}
         </span>
       </div>
@@ -78,17 +80,15 @@ function SiteBooking({ site, readOnly, busy, onSave }) {
   return (
     <div className={`site-booking${site.install_date ? ' booked' : ''}`}>
       <span className="site-booking-label">Install</span>
-      <label className="site-booking-field">
+      <div className="site-booking-field">
         <span>Date</span>
-        <input
-          type="date"
-          min="2000-01-01"
-          max="2100-12-31"
-          value={site.install_date || ''}
+        <InstallDaysField
+          row={site}
+          idPrefix={`site-${site.id}`}
           disabled={busy}
-          onChange={(e) => onSave(site, 'install_date', e.target.value || null)}
+          onSave={(days) => onSave(site, 'install_days', days)}
         />
-      </label>
+      </div>
       <label className="site-booking-field">
         <span>Firm</span>
         <select value={site.install_company || ''} disabled={busy} onChange={(e) => onSave(site, 'install_company', e.target.value || null)}>
@@ -169,9 +169,12 @@ export function ProjectSitesPanel({ project, sites, surveysBySite, actorName, re
   // schedule anyway.
   async function bookSite(site, field, value) {
     const name = site.site_name;
-    if (field === 'install_date') {
-      const values = value ? { install_date: value } : { install_date: null, install_start_time: null, install_end_time: null };
-      return patch(site, values, 'Site install date', `${name}: ${site.install_date ? formatDate(site.install_date) : 'Not booked'} → ${value ? formatDate(value) : 'Not booked'}`);
+    if (field === 'install_days') {
+      const cols = daysToColumns(value);
+      const values = cols.install_date ? { ...cols } : { ...cols, install_start_time: null, install_end_time: null };
+      // Before migration 054 the column doesn't exist; a single day still saves.
+      if (!('install_extra_dates' in site) && !values.install_extra_dates.length) delete values.install_extra_dates;
+      return patch(site, values, 'Site install date', `${name}: ${formatInstallDays(site) || 'Not booked'} → ${formatInstallDays(cols) || 'Not booked'}`);
     }
     if (field === 'install_company') {
       return patch(site, { install_company: value }, 'Site install firm', `${name}: ${site.install_company || 'Nobody'} → ${value || 'Nobody'}`);
@@ -223,6 +226,7 @@ export function ProjectSitesPanel({ project, sites, surveysBySite, actorName, re
       // without this, adding a site would wipe the booking off the schedule.
       const booking = sites.length === 0 && project.install_date ? {
         install_date: project.install_date,
+        ...('install_extra_dates' in project ? { install_extra_dates: project.install_extra_dates || [] } : {}),
         install_company: project.install_company || null,
         install_start_time: project.install_start_time || null,
         install_end_time: project.install_end_time || null,

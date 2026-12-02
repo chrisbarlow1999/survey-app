@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { logProjectActivity } from '../lib/logProjectActivity';
 import { formatDate } from '../lib/formatDate';
+import { lastInstallDay } from '../lib/installDays';
 import { PROJECT_STATUSES, statusLabel } from '../lib/projectStatus';
 import { screenTotals } from '../lib/screenCount';
 import { projectHref } from '../lib/projectBackLink';
@@ -123,8 +124,10 @@ export function ProjectBoard({ projects, actorName, canEdit, params }) {
     // The booked install wins over the client's requested deadline: it's the
     // harder commitment, and showing both dates makes the card unreadable.
     const keyDate = p.install_date || p.due_date;
-    const overdue = keyDate && !['complete', 'cancelled'].includes(p.status)
-      && new Date(keyDate) < new Date(new Date().toDateString());
+    // A multi-day install (migration 054) is only overdue after its last day.
+    const lateDate = p.install_date ? lastInstallDay(p) : keyDate;
+    const overdue = lateDate && !['complete', 'cancelled'].includes(p.status)
+      && new Date(lateDate) < new Date(new Date().toDateString());
     return (
       <div
         key={p.id}

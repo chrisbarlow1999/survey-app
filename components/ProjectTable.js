@@ -232,7 +232,13 @@ export function ProjectTable({ projects, params, basePath, today, canEdit, owner
             className="btn btn-ghost"
             type="button"
             disabled={busy || !bulkDate}
-            onClick={() => applyBulk({ install_date: bulkDate }, 'Install date changed', `Set to ${formatDate(bulkDate)} in bulk`)}
+            // Setting one date in bulk makes each a one-day install again: any
+            // extra days (migration 054) belonged to the old date.
+            onClick={() => applyBulk(
+              { install_date: bulkDate, install_extra_dates: [] },
+              'Install date changed',
+              `Set to ${formatDate(bulkDate)} in bulk`,
+            )}
           >
             Set install date
           </button>

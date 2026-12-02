@@ -12,6 +12,8 @@ import { companyOptions } from '../lib/engineerCompanies';
 import { contentRequested } from '../lib/intakeQuestions';
 import { useEngineerCompanies } from '../lib/useEngineerCompanies';
 import { formatTimeRange } from '../lib/installCalendar';
+import { formatInstallDays, daysToColumns, lastInstallDay } from '../lib/installDays';
+import { InstallDaysField } from './InstallDaysField';
 
 // Planner-style editing: change a field in place, it saves, no Edit button and
 // no separate page. The full form still exists for creating a project and for
@@ -28,7 +30,7 @@ function InstallSummary({ sites }) {
     .filter((s) => s.status !== 'installed')
     .sort((a, b) => a.install_date.localeCompare(b.install_date) || (a.install_start_time || '').localeCompare(b.install_start_time || ''));
   const next = upcoming[0];
-  const dates = booked.map((s) => s.install_date).sort();
+  const dates = booked.flatMap((s) => [s.install_date, lastInstallDay(s)]).sort();
   return (
     <div className="kv install-summary" style={{ gridColumn: 'span 2' }}>
       <div className="k">Installs · per site</div>
@@ -38,11 +40,11 @@ function InstallSummary({ sites }) {
           : `${booked.length} of ${open.length} site${open.length === 1 ? '' : 's'} booked`}
         {next && (
           <div className="install-summary-next">
-            Next: {formatDate(next.install_date)} · {formatTimeRange(next.install_start_time, next.install_end_time)} · {next.site_name}
+            Next: {formatInstallDays(next)} ·{formatTimeRange(next.install_start_time, next.install_end_time)} · {next.site_name}
             {next.install_company ? ` · ${next.install_company}` : ' · no firm booked'}
           </div>
         )}
-        {dates.length > 1 && (
+        {dates.length > 1 && dates[0] !== dates[dates.length - 1] && booked.length > 1 && (
           <div className="install-summary-next">Runs {formatDate(dates[0])} – {formatDate(dates[dates.length - 1])}</div>
         )}
       </div>
@@ -65,6 +67,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     priority: project.priority || 'normal',
     due_date: project.due_date || '',
     install_date: project.install_date || '',
+    install_extra_dates: project.install_extra_dates || [],
     // Who is booked to do it, and when. Separate from the engineer_company
     // recorded on a submitted form, which is who actually turned up.
     install_company: project.install_company || '',
@@ -237,6 +240,46 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
 
     setSavingKey(null);
     router.refresh();
+  }
+
+  // The install day or days (migration 054). Both columns are written together,
+  // since the extra days must all fall after the first. No days clears the
+  // booking, times included, as clearing the date always has.
+  async function saveInstallDays(days) {
+    const cols = daysToColumns(days);
+    const before = { install_date: values.install_date, install_extra_dates: values.install_extra_dates };
+    const patch = { ...cols };
+    // Before migration 054 the column doesn't exist; a single day still saves.
+    if (!('install_extra_dates' in project) && !patch.install_extra_dates.length) delete patch.install_extra_dates;
+    if (!cols.install_date) {
+      patch.install_start_time = null;
+      patch.install_end_time = null;
+    }
+    setSavingKey('install_date');
+    setError('');
+    setValues((v) => ({
+      ...v,
+      install_date: cols.install_date || '',
+      install_extra_dates: cols.install_extra_dates,
+      ...(cols.install_date ? {} : { install_start_time: '', install_end_time: '' }),
+    }));
+    const { error: updErr } = await supabase.from('projects').update(patch).eq('id', project.id);
+    if (updErr) {
+      console.error(updErr);
+      setValues((v) => ({ ...v, ...before }));
+      setError('Could not save the install date.');
+      setSavingKey(null);
+      return false;
+    }
+    await logProjectActivity(supabase, {
+      projectId: project.id,
+      actorName,
+      action: 'Install date changed',
+      detail: `${formatInstallDays(before) || 'Not booked'} → ${formatInstallDays(cols) || 'Not booked'}`,
+    });
+    setSavingKey(null);
+    router.refresh();
+    return true;
   }
 
   // Click-to-edit text field. Enter commits, Escape abandons, blur commits —
@@ -450,16 +493,15 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
         <div className={`kv inline-kv${savingKey === 'install_date' ? ' saving' : ''}`}>
           <div className="k" title="When engineers are booked to fit it. Separate from the client's requested deadline.">Install Date</div>
           {canEdit ? (
-            <input
-              className="inline-select"
-              type="date"
-              min="2000-01-01"
-              max="2100-12-31"
-              value={values.install_date || ''}
-              onChange={(e) => save('install_date', e.target.value)}
+            <InstallDaysField
+              row={values}
+              idPrefix={`project-${project.id}`}
+              inputClassName="inline-select"
+              disabled={savingKey === 'install_date'}
+              onSave={saveInstallDays}
             />
           ) : (
-            <div className="v">{values.install_date ? formatDate(values.install_date) : '—'}</div>
+            <div className="v">{formatInstallDays(values) || '—'}</div>
           )}
         </div>
         <SelectField

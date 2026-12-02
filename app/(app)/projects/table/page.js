@@ -62,7 +62,7 @@ export default async function ProjectsTablePage({ searchParams }) {
       .from('projects')
       .select(
         // Wide enough for every column a person can choose (lib/projectColumns.js).
-        `id, title, reference, site_location, address, status, priority, due_date, install_date, install_company, screen_count, value_gbp, source, requested_by, intake_answers, last_activity_at, created_at, archived_at, client_id, clients(id, name), ${SECTOR_EMBED}, owner:profiles!owner_id(id, full_name, email)`,
+        `id, title, reference, site_location, address, status, priority, due_date, install_date, install_extra_dates, install_company, screen_count, value_gbp, source, requested_by, intake_answers, last_activity_at, created_at, archived_at, client_id, clients(id, name), ${SECTOR_EMBED}, owner:profiles!owner_id(id, full_name, email)`,
         { count: 'exact' }
       )
   )

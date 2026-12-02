@@ -50,6 +50,9 @@ function JobBlock({ project, params, basePath, laneCls }) {
   return (
     <a className={`cal-job ${laneCls}${project.site_id ? ' site-job' : ''}`} href={projectHref(project.project_id || project.id, basePath, params)}>
       <span className="cal-job-time">{time}</span>
+      {project.installDayCount > 1 && (
+        <span className="cal-job-day">Day {project.installDay} of {project.installDayCount}</span>
+      )}
       <span className="cal-job-title">{project.title}</span>
       {/* Site and client are the point of the whole view: this is what lets
           you see that SCCI is already in Nottingham that day. */}
@@ -184,7 +187,7 @@ export function InstallCalendar({ projects, view, anchor, basePath, params, toda
                         <span className="cal-cell-flag">{jobs.length} jobs — already out</span>
                       )}
                       {jobs.map((p) => (
-                        <JobBlock key={p.job_key || p.id} project={p} params={params} basePath={basePath} laneCls={cls} />
+                        <JobBlock key={`${p.job_key || p.id}-${p.installDay || 1}`} project={p} params={params} basePath={basePath} laneCls={cls} />
                       ))}
                     </div>
                   );
