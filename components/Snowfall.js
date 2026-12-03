@@ -17,8 +17,9 @@ function inSeason(d = new Date()) {
   return m === 11 || (m === 0 && day <= 6);
 }
 
-// A faint winter scene in the bottom corner, behind every box: a snowbank
-// along the bottom and a few pine trees with a star on the tallest. Drawn in
+// A faint winter scene behind every box: a snowbank along the bottom, pine
+// trees bottom right, a snowman bottom left, a moon and stars above, and the
+// odd shooting star. Drawn in
 // the theme's own colours at low strength (.festive-backdrop in globals.css),
 // so it shows in the gaps between panels without competing with them.
 function Tree({ x, base, height, star }) {
@@ -49,10 +50,96 @@ function Tree({ x, base, height, star }) {
   );
 }
 
+function Snowman({ x, base }) {
+  return (
+    <g>
+      <circle cx={x} cy={base - 22} r={24} className="fb-snowman" />
+      <circle cx={x} cy={base - 60} r={17} className="fb-snowman" />
+      <circle cx={x} cy={base - 88} r={12} className="fb-snowman" />
+      {/* Hat, scarf, nose, eyes and buttons. */}
+      <rect x={x - 13} y={base - 101} width={26} height={3.5} rx={1} className="fb-hat" />
+      <rect x={x - 8} y={base - 114} width={16} height={14} rx={1.5} className="fb-hat" />
+      <path d={`M${x - 13} ${base - 76} Q${x} ${base - 71} ${x + 13} ${base - 76} L${x + 13} ${base - 72} Q${x} ${base - 67} ${x - 13} ${base - 72} Z M${x + 6} ${base - 73} l5 14 -6 1 -3 -13 z`} className="fb-scarf" />
+      <path d={`M${x + 1} ${base - 88} l11 2.5 -11 2 z`} className="fb-nose" />
+      <circle cx={x - 4} cy={base - 92} r={1.6} className="fb-hat" />
+      <circle cx={x + 4} cy={base - 92} r={1.6} className="fb-hat" />
+      <circle cx={x} cy={base - 62} r={1.8} className="fb-hat" />
+      <circle cx={x} cy={base - 52} r={1.8} className="fb-hat" />
+      {/* Stick arms. */}
+      <path d={`M${x - 15} ${base - 64} l-22 -12 M${x - 30} ${base - 72} l-3 -7 M${x + 15} ${base - 64} l22 -10 M${x + 31} ${base - 71} l4 -6`} className="fb-arm" />
+    </g>
+  );
+}
+
+// Faint stars in the sky above the scene, always in the same places.
+const STARS = [
+  [6, 9, 1.4], [14, 22, 1], [23, 6, 1.2], [31, 16, 0.9], [38, 4, 1.3], [47, 19, 1], [55, 8, 1.5],
+  [62, 27, 0.9], [70, 12, 1.2], [78, 5, 1], [86, 20, 1.3], [93, 10, 1], [19, 33, 0.8], [44, 36, 0.9],
+  [67, 41, 0.8], [89, 34, 0.9],
+];
+
+// A shooting star every 10 to 25 seconds, somewhere across the top of the
+// screen. Skipped for anyone whose device asks for reduced motion.
+function ShootingStars() {
+  const [shot, setShot] = useState(null);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let timer;
+    const schedule = (first) => {
+      timer = setTimeout(() => {
+        if (!document.hidden) {
+          setShot({
+            id: Date.now(),
+            top: 4 + Math.random() * 30, // % from the top
+            left: 25 + Math.random() * 65, // % from the left, where it starts
+            angle: 18 + Math.random() * 20, // degrees below horizontal, heading left
+          });
+        }
+        schedule(false);
+      }, (first ? 4 : 10 + Math.random() * 15) * 1000);
+    };
+    schedule(true);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!shot) return null;
+  return (
+    <span
+      key={shot.id}
+      className="fb-shooting"
+      style={{ top: `${shot.top}%`, left: `${shot.left}%`, '--fb-angle': `${shot.angle}deg` }}
+    />
+  );
+}
+
 function FestiveBackdrop() {
   return (
     <div className="festive-backdrop no-print" aria-hidden="true">
-      <svg viewBox="0 0 520 300" preserveAspectRatio="xMaxYMax meet" className="fb-scene">
+      {/* The night sky: a crescent moon and scattered stars. */}
+      <div className="fb-sky">
+        <svg viewBox="0 0 100 50" preserveAspectRatio="xMidYMid slice" className="fb-stars">
+          {STARS.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r * 0.35} className="fb-star-dot" />)}
+        </svg>
+        <svg viewBox="0 0 60 60" className="fb-moon">
+          <path d="M38 8a24 24 0 1 0 14 40A20 20 0 0 1 38 8z" className="fb-moon-shape" />
+        </svg>
+      </div>
+      <ShootingStars />
+
+      {/* Snowbank along the whole bottom of the page. */}
+      <svg viewBox="0 0 1000 60" preserveAspectRatio="none" className="fb-bank">
+        <path d="M0 60 L0 34 Q90 18 190 30 T390 26 T600 32 T800 22 T1000 30 L1000 60 Z" className="fb-ground" />
+      </svg>
+
+      {/* Bottom left: a snowman between two small trees. */}
+      <svg viewBox="0 0 300 220" preserveAspectRatio="xMinYMax meet" className="fb-left">
+        <Tree x={52} base={204} height={110} />
+        <Snowman x={150} base={206} />
+        <Tree x={238} base={208} height={76} />
+        <path d="M0 220 L0 200 Q80 190 160 202 Q240 212 300 200 L300 220 Z" className="fb-ground" />
+      </svg>
+
+      {/* Bottom right: the pine trees, a star on the tallest. */}
+      <svg viewBox="0 0 520 300" preserveAspectRatio="xMaxYMax meet" className="fb-right">
         <Tree x={300} base={262} height={190} star />
         <Tree x={410} base={270} height={128} />
         <Tree x={208} base={274} height={96} />

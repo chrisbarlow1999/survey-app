@@ -1893,15 +1893,51 @@ a.attachment-name:hover{text-decoration:underline;}
    lifting .shell above the scene leaves it showing in the gaps and behind
    nothing that matters. */
 .shell{position:relative;z-index:1;}
-.festive-backdrop{position:fixed;right:0;bottom:0;width:min(560px,55vw);height:min(330px,40vh);pointer-events:none;z-index:0;opacity:0.16;--fb-tree:#1f7a4d;--fb-trunk:#7a4b2a;--fb-snow:#ffffff;--fb-ground:#c9d8ee;--fb-star:#e0a400;}
-.festive-backdrop .fb-scene{width:100%;height:100%;display:block;}
+.festive-backdrop{
+  position:fixed;top:0;bottom:0;right:0;left:var(--fb-left);pointer-events:none;z-index:0;overflow:hidden;
+  --fb-left:236px; /* starts where the sidebar ends; full width once it's a pop-out menu */
+  --fb-fade:0.16;
+  --fb-tree:#1f7a4d;--fb-trunk:#7a4b2a;--fb-snow:#ffffff;--fb-ground:#c9d8ee;--fb-star:#e0a400;
+  --fb-snowman:#ffffff;--fb-snowman-edge:#9fb4d6;--fb-hat:#2b2f3a;--fb-scarf:#c8372d;--fb-nose:#e8821e;
+  --fb-sky:#6f8fc8;--fb-shoot:#5b86e5;
+}
+@media (max-width:860px){.festive-backdrop{--fb-left:0px;}}
+.festive-backdrop > svg,.festive-backdrop > .fb-sky{position:absolute;opacity:var(--fb-fade);}
+.fb-bank{left:0;right:0;bottom:0;width:100%;height:56px;}
+.fb-left{left:12px;bottom:0;width:min(300px,34vw);height:min(220px,28vh);}
+.fb-right{right:0;bottom:0;width:min(560px,50vw);height:min(330px,40vh);}
+.fb-sky{top:0;right:0;width:min(620px,60vw);height:min(300px,34vh);}
+.fb-stars{position:absolute;inset:0;width:100%;height:100%;}
+.fb-moon{position:absolute;top:28px;right:56px;width:54px;height:54px;}
 .fb-tree{fill:var(--fb-tree);}
 .fb-trunk{fill:var(--fb-trunk);}
 .fb-snow{fill:var(--fb-snow);}
 .fb-ground{fill:var(--fb-ground);}
 .fb-star{fill:var(--fb-star);}
-:root[data-theme="dark"] .festive-backdrop{opacity:0.14;--fb-tree:#3fae7a;--fb-ground:#3a4a66;--fb-snow:#dfe8f7;}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .festive-backdrop{opacity:0.14;--fb-tree:#3fae7a;--fb-ground:#3a4a66;--fb-snow:#dfe8f7;}}
+.fb-snowman{fill:var(--fb-snowman);stroke:var(--fb-snowman-edge);stroke-width:1.5;}
+.fb-hat{fill:var(--fb-hat);}
+.fb-scarf{fill:var(--fb-scarf);}
+.fb-nose{fill:var(--fb-nose);}
+.fb-arm{fill:none;stroke:var(--fb-trunk);stroke-width:2.2;stroke-linecap:round;}
+.fb-star-dot{fill:var(--fb-sky);}
+.fb-moon-shape{fill:var(--fb-star);}
+/* A streak that slides down-left and fades: brighter than the rest of the
+   scene, since it's only there for a second. */
+.fb-shooting{
+  position:absolute;width:150px;height:2px;border-radius:2px;opacity:0;
+  background:linear-gradient(90deg,var(--fb-shoot),transparent);
+  transform-origin:left center;
+  animation:fb-shoot 1.3s ease-out forwards;
+}
+.fb-shooting::before{content:"";position:absolute;left:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:var(--fb-shoot);box-shadow:0 0 8px var(--fb-shoot);}
+@keyframes fb-shoot{
+  0%{opacity:0;transform:rotate(calc(180deg - var(--fb-angle))) translateX(0);}
+  15%{opacity:0.75;}
+  100%{opacity:0;transform:rotate(calc(180deg - var(--fb-angle))) translateX(380px);}
+}
+:root[data-theme="dark"] .festive-backdrop{--fb-fade:0.14;--fb-tree:#3fae7a;--fb-ground:#3a4a66;--fb-snow:#dfe8f7;--fb-snowman:#dfe8f7;--fb-snowman-edge:#8ea3c4;--fb-hat:#0d1017;--fb-sky:#dfe8f7;--fb-shoot:#ffffff;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .festive-backdrop{--fb-fade:0.14;--fb-tree:#3fae7a;--fb-ground:#3a4a66;--fb-snow:#dfe8f7;--fb-snowman:#dfe8f7;--fb-snowman-edge:#8ea3c4;--fb-hat:#0d1017;--fb-sky:#dfe8f7;--fb-shoot:#ffffff;}}
+@media (prefers-reduced-motion:reduce){.fb-shooting{display:none;}}
 
 /* Schedule → Map (components/InstallMap.js). */
 .install-map-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:start;}
