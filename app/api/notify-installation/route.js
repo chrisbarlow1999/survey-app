@@ -49,6 +49,8 @@ export async function POST(request) {
           `Engineer: ${installation.engineer_first} ${installation.engineer_last}`,
           `Install Date: ${installation.install_date}`,
           reportLink ? `\nView it: ${reportLink}` : '',
+          '',
+          '— Linney ScreenFlow',
         ].join('\n'),
       }),
     });

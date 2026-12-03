@@ -1,4 +1,8 @@
-# Digital Screens
+# ScreenFlow
+
+Linney's system for digital screen jobs, from client request to install and
+aftercare. (Formerly "Digital Screens"; the repository folder is still
+`survey-app`.)
 
 Surveys, installs, engineer visits and project management for digital signage at
 Linney. It started as a survey form; the survey is now one step in a longer

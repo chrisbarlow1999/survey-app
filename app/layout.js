@@ -1,7 +1,7 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Digital Screens',
+  title: 'ScreenFlow',
   description: 'Surveys, installs, engineer visits and project management for digital signage',
 };
 

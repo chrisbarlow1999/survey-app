@@ -64,6 +64,8 @@ export async function POST(request) {
           `${isSelf ? 'Submitted by' : 'Engineer'}: ${survey.engineer_first} ${isSelf && survey.engineer_last === '(self survey)' ? '' : survey.engineer_last}`.trim(),
           `Survey Date: ${survey.survey_date}`,
           reportLink ? `\nView it: ${reportLink}` : '',
+          '',
+          '— Linney ScreenFlow',
         ].join('\n'),
       }),
     });
