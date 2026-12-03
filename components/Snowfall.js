@@ -50,6 +50,51 @@ function Tree({ x, base, height, star }) {
   );
 }
 
+// Fairy lights on a tree: a loop of bulbs draped across each tier, following
+// the same geometry as <Tree>. Drawn in a separate layer from the trees so
+// they can glow a little brighter than the faded scene (.fb-lights-layer).
+const TREE_BULBS = ['#e5484d', '#f5b82e', '#2fa36b', '#3b82f6', '#f5b82e'];
+
+function TreeLights({ x, base, height, seed = 0 }) {
+  const w = height * 0.62;
+  const tiers = [0, 0.3, 0.56];
+  const bulbs = [];
+  tiers.forEach((t, i) => {
+    const top = base - height + t * height;
+    const bottom = base - height * 0.1 - (2 - i) * height * 0.16;
+    const half = (w / 2) * (0.62 + i * 0.19);
+    // A line across the tier a third of the way up from its lower edge, at
+    // the tree's width there, sagging slightly in the middle like a real string.
+    const y0 = bottom - (bottom - top) * 0.32;
+    const span = half * 0.68 * 0.92;
+    const count = Math.max(3, Math.round(span / 7));
+    for (let k = 0; k < count; k++) {
+      const f = count === 1 ? 0.5 : k / (count - 1);
+      bulbs.push({
+        cx: x - span + f * span * 2,
+        cy: y0 + Math.sin(f * Math.PI) * Math.min(5, height * 0.03),
+        colour: TREE_BULBS[(k + i + seed) % TREE_BULBS.length],
+        delay: ((k * 0.9 + i * 1.7 + seed * 0.6) % 4).toFixed(2),
+      });
+    }
+  });
+  const r = Math.max(1.6, height * 0.014);
+  return (
+    <g>
+      {bulbs.map((b, i) => (
+        <circle
+          key={i}
+          cx={b.cx}
+          cy={b.cy}
+          r={r}
+          className="fb-bulb"
+          style={{ fill: b.colour, animationDelay: `${b.delay}s` }}
+        />
+      ))}
+    </g>
+  );
+}
+
 function Snowman({ x, base }) {
   return (
     <g>
@@ -173,6 +218,10 @@ function FestiveBackdrop() {
         <Tree x={238} base={208} height={76} />
         <path d="M0 220 L0 200 Q80 190 160 202 Q240 212 300 200 L300 220 Z" className="fb-ground" />
       </svg>
+      <svg viewBox="0 0 300 220" preserveAspectRatio="xMinYMax meet" className="fb-left fb-lights-layer">
+        <TreeLights x={52} base={204} height={110} seed={1} />
+        <TreeLights x={238} base={208} height={76} seed={3} />
+      </svg>
 
       {/* Bottom right: the pine trees, a star on the tallest. */}
       <svg viewBox="0 0 520 300" preserveAspectRatio="xMaxYMax meet" className="fb-right">
@@ -181,6 +230,12 @@ function FestiveBackdrop() {
         <Tree x={208} base={274} height={96} />
         <Tree x={480} base={276} height={78} />
         <path d="M0 300 L0 272 Q120 252 250 262 Q380 272 520 250 L520 300 Z" className="fb-ground" />
+      </svg>
+      <svg viewBox="0 0 520 300" preserveAspectRatio="xMaxYMax meet" className="fb-right fb-lights-layer">
+        <TreeLights x={300} base={262} height={190} />
+        <TreeLights x={410} base={270} height={128} seed={2} />
+        <TreeLights x={208} base={274} height={96} seed={4} />
+        <TreeLights x={480} base={276} height={78} seed={1} />
       </svg>
     </div>
   );

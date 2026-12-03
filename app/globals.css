@@ -1938,6 +1938,12 @@ a.attachment-name:hover{text-decoration:underline;}
 :root[data-theme="dark"] .festive-backdrop{--fb-fade:0.14;--fb-tree:#3fae7a;--fb-ground:#3a4a66;--fb-snow:#dfe8f7;--fb-snowman:#dfe8f7;--fb-snowman-edge:#8ea3c4;--fb-hat:#0d1017;--fb-sky:#dfe8f7;--fb-shoot:#ffffff;}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .festive-backdrop{--fb-fade:0.14;--fb-tree:#3fae7a;--fb-ground:#3a4a66;--fb-snow:#dfe8f7;--fb-snowman:#dfe8f7;--fb-snowman-edge:#8ea3c4;--fb-hat:#0d1017;--fb-sky:#dfe8f7;--fb-shoot:#ffffff;}}
 @media (prefers-reduced-motion:reduce){.fb-shooting{display:none;}}
+/* Lights on the background trees: their own layer, so they can glow a little
+   brighter than the faded trees they sit on, each twinkling on its own beat. */
+.festive-backdrop > svg.fb-lights-layer{opacity:0.5;}
+.fb-bulb{animation:fb-twinkle 3.2s ease-in-out infinite;}
+@keyframes fb-twinkle{0%,100%{opacity:0.35;}50%{opacity:1;}}
+@media (prefers-reduced-motion:reduce){.fb-bulb{animation:none;opacity:0.7;}}
 
 /* Fairy lights down the sidebar's right edge (SidebarLights in Snowfall.js).
    Centred on the 236px sidebar's border, above the shell so they show over it. */
