@@ -1,5 +1,5 @@
 import { ArchiveFilter } from './ArchiveFilter';
-import { PROJECT_STATUSES } from '../lib/projectStatus';
+import { PROJECT_STATUSES, STATUS_GROUPS } from '../lib/projectStatus';
 import { PROJECT_SORT_OPTIONS, resolveProjectSort } from '../lib/listQuery';
 import { groupSectors } from '../lib/sectors';
 
@@ -30,7 +30,7 @@ export function SectorSelect({ groups, value }) {
 // result set.
 // showSort is off for the views that impose their own order — a Sort dropdown
 // on a calendar would be a control that does nothing.
-export function ProjectFilters({ params, clients, sectors = [], owners, basePath, showSort = true }) {
+export function ProjectFilters({ params, clients, sectors = [], owners, basePath, showSort = true, openByDefault = false }) {
   const q = (params?.q || '').trim();
   const clientId = params?.client || '';
   const sectorId = params?.sector || '';
@@ -57,9 +57,25 @@ export function ProjectFilters({ params, clients, sectors = [], owners, basePath
           ))}
         </select>
         <SectorSelect groups={sectorGroups} value={sectorId} />
+        {/* The empty value is the view's default: open work on List and
+            Table, everything on the schedule and screen pipeline. */}
         <select name="status" defaultValue={status}>
-          <option value="">All Statuses</option>
-          {PROJECT_STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          {openByDefault ? (
+            <>
+              <option value="">{STATUS_GROUPS.open}</option>
+              <option value="closed">{STATUS_GROUPS.closed}</option>
+              <option value="all">{STATUS_GROUPS.all}</option>
+            </>
+          ) : (
+            <>
+              <option value="">{STATUS_GROUPS.all}</option>
+              <option value="open">{STATUS_GROUPS.open}</option>
+              <option value="closed">{STATUS_GROUPS.closed}</option>
+            </>
+          )}
+          <optgroup label="One stage">
+            {PROJECT_STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          </optgroup>
         </select>
         <select name="owner" defaultValue={owner} title="Owner">
           <option value="">All Owners</option>

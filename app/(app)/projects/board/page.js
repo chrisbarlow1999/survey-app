@@ -3,12 +3,14 @@ import { ProjectBoard } from '../../../../components/ProjectBoard';
 import { ProjectViewTabs } from '../../../../components/ProjectViewTabs';
 import { SectorSelect } from '../../../../components/ProjectFilters';
 import { SECTOR_EMBED, loadSectors, groupSectors } from '../../../../lib/sectors';
+import { CLOSED_STATUSES } from '../../../../lib/projectStatus';
 
 export const dynamic = 'force-dynamic';
 
 // The board deliberately isn't paginated: a board that only shows the first 25
 // cards is worse than no board. It is capped, though — see BOARD_LIMIT.
 const BOARD_LIMIT = 300;
+const CLOSED_WINDOW_DAYS = 30;
 
 export default async function ProjectBoardPage({ searchParams }) {
   const params = (await searchParams) || {};
@@ -18,11 +20,16 @@ export default async function ProjectBoardPage({ searchParams }) {
   const owner = params.owner || '';
 
   const supabase = await createClient();
+  const closedSince = new Date(Date.now() - CLOSED_WINDOW_DAYS * 86400000).toISOString();
 
   let query = supabase
     .from('projects')
     .select(`id, title, site_location, status, due_date, install_date, install_extra_dates, source, created_at, client_id, screen_count, value_gbp, clients(id, name), ${SECTOR_EMBED}, owner:profiles!owner_id(id, full_name, email)`)
-    .is('archived_at', null);
+    .is('archived_at', null)
+    // Open work, plus anything closed in the last CLOSED_WINDOW_DAYS: Complete
+    // and Cancelled show recent wins, not every job ever finished. Older ones
+    // are under Projects → List with the Closed filter (migration 055).
+    .or(`status.not.in.(${CLOSED_STATUSES.join(',')}),closed_at.gte.${closedSince}`);
 
   if (clientId) query = query.eq('client_id', clientId);
   if (sectorId) query = query.eq('sector_id', sectorId);
@@ -115,7 +122,7 @@ export default async function ProjectBoardPage({ searchParams }) {
         </div>
       )}
 
-      <ProjectBoard projects={cards} actorName={actorName} canEdit={canEdit} params={params} />
+      <ProjectBoard projects={cards} actorName={actorName} canEdit={canEdit} params={params} closedWindowDays={CLOSED_WINDOW_DAYS} />
     </main>
   );
 }

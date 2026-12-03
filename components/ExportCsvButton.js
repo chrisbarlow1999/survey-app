@@ -6,7 +6,7 @@ import { toCsv } from '../lib/toCsv';
 import { loadHardware, screenInfo } from '../lib/hardware';
 import { formatDate, formatDateTime } from '../lib/formatDate';
 import { applyArchiveFilter } from './ArchiveFilter';
-import { statusLabel, priorityLabel } from '../lib/projectStatus';
+import { statusLabel, priorityLabel, applyStatusFilter } from '../lib/projectStatus';
 import { SECTOR_EMBED } from '../lib/sectors';
 
 // Fetches the full filtered set when clicked rather than exporting just the
@@ -241,7 +241,8 @@ export function ExportCsvButton({ kind, filters }) {
       if (config.dateColumn && filters.from) query = query.gte(config.dateColumn, filters.from);
       if (config.dateColumn && filters.to) query = query.lte(config.dateColumn, filters.to);
       // Projects-only filters. Harmless for the other kinds, which never send them.
-      if (filters.status) query = query.eq('status', filters.status);
+      // Same rule as the List and Table it exports from: open work by default.
+      if (kind === 'projects') query = applyStatusFilter(query, filters.status, { openByDefault: true });
       if (filters.owner === 'none') query = query.is('owner_id', null);
       else if (filters.owner) query = query.eq('owner_id', filters.owner);
       if (filters.q) {

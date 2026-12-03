@@ -1,6 +1,6 @@
 import { createClient } from '../../../../lib/supabaseServer';
 import { applyArchiveFilter } from '../../../../components/ArchiveFilter';
-import { isClosed } from '../../../../lib/projectStatus';
+import { isClosed, applyStatusFilter } from '../../../../lib/projectStatus';
 import { ProjectViewTabs } from '../../../../components/ProjectViewTabs';
 import { ProjectFilters } from '../../../../components/ProjectFilters';
 import { screenTotals } from '../../../../lib/screenCount';
@@ -33,7 +33,7 @@ export default async function ProjectScreensPage({ searchParams }) {
     let out = applyArchiveFilter(query, archived);
     if (clientId) out = out.eq('client_id', clientId);
     if (sectorId) out = out.eq('sector_id', sectorId);
-    if (status) out = out.eq('status', status);
+    out = applyStatusFilter(out, status);
     if (owner === 'none') out = out.is('owner_id', null);
     else if (owner) out = out.eq('owner_id', owner);
     if (q) {

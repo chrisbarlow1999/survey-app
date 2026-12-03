@@ -10,6 +10,7 @@ import { ProjectColumnPicker } from '../../../../components/ProjectColumnPicker'
 import { screenTotals } from '../../../../lib/screenCount';
 import { valueTotals, formatGBPShort } from '../../../../lib/money';
 import { SECTOR_EMBED, loadSectors } from '../../../../lib/sectors';
+import { applyStatusFilter } from '../../../../lib/projectStatus';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +46,7 @@ export default async function ProjectsTablePage({ searchParams }) {
     let out = applyArchiveFilter(query, archived);
     if (clientId) out = out.eq('client_id', clientId);
     if (sectorId) out = out.eq('sector_id', sectorId);
-    if (status) out = out.eq('status', status);
+    out = applyStatusFilter(out, status, { openByDefault: true });
     if (owner === 'none') out = out.is('owner_id', null);
     else if (owner) out = out.eq('owner_id', owner);
     if (q) {
@@ -150,7 +151,7 @@ export default async function ProjectsTablePage({ searchParams }) {
         </div>
       </div>
 
-      <ProjectFilters params={params} clients={clients} sectors={sectors} owners={owners} basePath="/projects/table" />
+      <ProjectFilters params={params} clients={clients} sectors={sectors} owners={owners} basePath="/projects/table" openByDefault />
 
       <div className="panel" style={{ padding: '12px 16px' }}>
         <div className="toolbar" style={{ margin: '0 0 10px' }}>

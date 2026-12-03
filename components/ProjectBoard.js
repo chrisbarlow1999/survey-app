@@ -6,7 +6,7 @@ import { createClient } from '../lib/supabaseClient';
 import { logProjectActivity } from '../lib/logProjectActivity';
 import { formatDate } from '../lib/formatDate';
 import { lastInstallDay } from '../lib/installDays';
-import { PROJECT_STATUSES, statusLabel } from '../lib/projectStatus';
+import { PROJECT_STATUSES, statusLabel, isClosed } from '../lib/projectStatus';
 import { screenTotals } from '../lib/screenCount';
 import { projectHref } from '../lib/projectBackLink';
 import { projectClientLabel } from '../lib/sectors';
@@ -19,7 +19,7 @@ import { projectClientLabel } from '../lib/sectors';
 // Cards keep their column's order from the server (due date, then newest); there's
 // no manual ordering within a column. Planner has that, but it's the part of a
 // board people fiddle with rather than use.
-export function ProjectBoard({ projects, actorName, canEdit, params }) {
+export function ProjectBoard({ projects, actorName, canEdit, params, closedWindowDays }) {
   const supabase = createClient();
   const router = useRouter();
   const [dragId, setDragId] = useState(null);
@@ -234,6 +234,13 @@ export function ProjectBoard({ projects, actorName, canEdit, params }) {
               {col.cards.map((p, i) => renderCard(p, i, col))}
               {col.cards.length === 0 && <div className="board-col-empty">Nothing here</div>}
             </div>
+            {/* The board only carries recent closures (see the board page);
+                say so, and point at the rest. */}
+            {closedWindowDays && isClosed(col.key) && (
+              <a className="board-col-more" href={`/projects?status=${col.key}`}>
+                Last {closedWindowDays} days · See all {col.label.toLowerCase()}
+              </a>
+            )}
           </div>
         ))}
       </div>

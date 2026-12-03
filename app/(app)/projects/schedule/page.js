@@ -1,7 +1,7 @@
 import { createClient } from '../../../../lib/supabaseServer';
 import { formatDate } from '../../../../lib/formatDate';
 import { applyArchiveFilter } from '../../../../components/ArchiveFilter';
-import { statusLabel, statusTone, CLOSED_STATUSES } from '../../../../lib/projectStatus';
+import { statusLabel, statusTone, CLOSED_STATUSES, applyStatusFilter } from '../../../../lib/projectStatus';
 import { ProjectViewTabs } from '../../../../components/ProjectViewTabs';
 import { ProjectFilters } from '../../../../components/ProjectFilters';
 import { InstallCalendar } from '../../../../components/InstallCalendar';
@@ -56,7 +56,7 @@ export default async function ProjectSchedulePage({ searchParams }) {
     let out = applyArchiveFilter(query, archived);
     if (clientId) out = out.eq('client_id', clientId);
     if (sectorId) out = out.eq('sector_id', sectorId);
-    if (status) out = out.eq('status', status);
+    out = applyStatusFilter(out, status);
     if (owner === 'none') out = out.is('owner_id', null);
     else if (owner) out = out.eq('owner_id', owner);
     if (q) {

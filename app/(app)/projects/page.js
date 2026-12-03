@@ -3,7 +3,7 @@ import { Pagination } from '../../../components/Pagination';
 import { PAGE_SIZE, resolveProjectSort, parsePage } from '../../../lib/listQuery';
 import { formatDate } from '../../../lib/formatDate';
 import { applyArchiveFilter } from '../../../components/ArchiveFilter';
-import { statusLabel, statusTone, isClosed } from '../../../lib/projectStatus';
+import { statusLabel, statusTone, isClosed, applyStatusFilter } from '../../../lib/projectStatus';
 import { ProjectFilters } from '../../../components/ProjectFilters';
 import { projectHref } from '../../../lib/projectBackLink';
 import { ProjectViewTabs } from '../../../components/ProjectViewTabs';
@@ -38,7 +38,9 @@ export default async function ProjectsPage({ searchParams }) {
   query = applyArchiveFilter(query, archived);
   if (clientId) query = query.eq('client_id', clientId);
   if (sectorId) query = query.eq('sector_id', sectorId);
-  if (status) query = query.eq('status', status);
+  // Open work unless the filter says otherwise — finished jobs are under
+  // "Closed" rather than archived, so the client's tracking link keeps working.
+  query = applyStatusFilter(query, status, { openByDefault: true });
   // 'none' is a real filter, not an empty one — "what has nobody picked up?"
   if (owner === 'none') query = query.is('owner_id', null);
   else if (owner) query = query.eq('owner_id', owner);
@@ -117,7 +119,7 @@ export default async function ProjectsPage({ searchParams }) {
         )}
       </div>
 
-      <ProjectFilters params={params} clients={clients} sectors={sectors} owners={owners} basePath="/projects" />
+      <ProjectFilters params={params} clients={clients} sectors={sectors} owners={owners} basePath="/projects" openByDefault />
 
       <div className="panel" style={{ padding: '12px 16px' }}>
         <div className="toolbar" style={{ margin: '0 0 10px' }}>
