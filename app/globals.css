@@ -1816,6 +1816,9 @@ a.attachment-name:hover{text-decoration:underline;}
 .install-days-day.outside{color:var(--text-tertiary);}
 .install-days-day.today{border-color:var(--border-strong);}
 .install-days-day.on{background:var(--accent);color:#fff;font-weight:600;}
+.install-days-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.install-days-chip{font:inherit;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--text);cursor:pointer;white-space:nowrap;}
+.install-days-chip:hover{border-color:var(--accent);}
 .install-days-foot{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--text-secondary);}
 .install-days-foot span{margin-right:auto;}
 .install-days-foot .btn{padding:6px 12px;}

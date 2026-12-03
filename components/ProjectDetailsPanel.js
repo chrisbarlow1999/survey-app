@@ -12,7 +12,7 @@ import { companyOptions } from '../lib/engineerCompanies';
 import { contentRequested } from '../lib/intakeQuestions';
 import { useEngineerCompanies } from '../lib/useEngineerCompanies';
 import { formatTimeRange } from '../lib/installCalendar';
-import { formatInstallDays, daysToColumns, lastInstallDay } from '../lib/installDays';
+import { formatInstallDays, daysToColumns, lastInstallDay, installDaysError } from '../lib/installDays';
 import { InstallDaysField } from './InstallDaysField';
 
 // Planner-style editing: change a field in place, it saves, no Edit button and
@@ -267,7 +267,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     if (updErr) {
       console.error(updErr);
       setValues((v) => ({ ...v, ...before }));
-      setError('Could not save the install date.');
+      setError(installDaysError(updErr, 'Could not save the install date.'));
       setSavingKey(null);
       return false;
     }

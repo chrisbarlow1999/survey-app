@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { installDays, formatInstallDays } from '../lib/installDays';
+import { formatDate } from '../lib/formatDate';
 import { buildMonthGrid, addMonths, startOfMonth, monthLabel, DAY_NAMES, todayIso } from '../lib/installCalendar';
 
 // The install date control, used for a site's booking and for a project
@@ -135,6 +136,19 @@ export function InstallDaysField({ row, disabled, onSave, inputClassName, idPref
               );
             })}
           </div>
+          {/* Every ticked day, whichever month it's in. Without this, a day
+              ticked in another month (often the original single date) counts
+              but can't be seen. */}
+          {picked.size > 0 && (
+            <div className="install-days-chips">
+              {[...picked].sort().map((iso) => (
+                <button type="button" key={iso} className="install-days-chip" onClick={() => toggleDay(iso)} title="Remove this day">
+                  {formatDate(iso)} <span aria-hidden="true">×</span>
+                  <span className="visually-hidden">Remove</span>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="install-days-foot">
             <span>
               {picked.size === 0 ? 'No days ticked' : `${picked.size} day${picked.size === 1 ? '' : 's'} ticked`}

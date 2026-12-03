@@ -18,7 +18,7 @@ import { SelfSurveyShare } from './SelfSurveyShare';
 import { companyOptions } from '../lib/engineerCompanies';
 import { useEngineerCompanies } from '../lib/useEngineerCompanies';
 import { formatTimeRange } from '../lib/installCalendar';
-import { formatInstallDays, daysToColumns } from '../lib/installDays';
+import { formatInstallDays, daysToColumns, installDaysError } from '../lib/installDays';
 import { InstallDaysField } from './InstallDaysField';
 
 function siteToForm(site) {
@@ -154,7 +154,7 @@ export function ProjectSitesPanel({ project, sites, surveysBySite, actorName, re
     const { error: updErr } = await supabase.from('project_sites').update(values).eq('id', site.id);
     if (updErr) {
       console.error(updErr);
-      setError(`Could not update ${site.site_name}.`);
+      setError(installDaysError(updErr, `Could not update ${site.site_name}.`));
       setBusyId(null);
       return false;
     }
