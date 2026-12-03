@@ -1823,6 +1823,24 @@ a.attachment-name:hover{text-decoration:underline;}
 .install-days-foot span{margin-right:auto;}
 .install-days-foot .btn{padding:6px 12px;}
 .install-days-hint{font-size:12px;color:var(--text-tertiary);margin:8px 0 0;}
+/* Schedule → Map (components/InstallMap.js). */
+.install-map-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:start;}
+.install-map-wrap{min-width:0;}
+.install-map-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;}
+.install-map-tools .btn{padding:5px 12px;}
+.install-map{height:clamp(420px,70vh,720px);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-sunken);z-index:0;}
+.install-map-empty{display:flex;align-items:center;justify-content:center;padding:20px;}
+.install-map-side h3{font-size:14px;margin:0 0 8px;}
+.install-map-regions{list-style:none;margin:0 0 12px;padding:0;}
+.install-map-regions li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border);}
+.install-map-regions strong{grid-column:2;grid-row:1;font-variant-numeric:tabular-nums;}
+.install-map-bar{grid-column:1 / -1;height:5px;border-radius:3px;background:var(--accent);}
+.install-map-unplaced summary{cursor:pointer;font-size:13px;font-weight:600;}
+.install-map-popup a{display:block;color:inherit;text-decoration:none;padding:4px 0;}
+.install-map-popup a + a{border-top:1px solid #e4e7ec;}
+.install-map-popup strong{display:block;font-size:13px;}
+.install-map-popup span{display:block;font-size:12px;color:#475467;}
+@media (max-width:900px){.install-map-layout{grid-template-columns:minmax(0,1fr);}}
 .cal-job-day{font-size:11.5px;font-weight:600;color:var(--text-secondary);}
 .install-summary .install-summary-next{font-size:13px;color:var(--text-secondary);margin-top:3px;}
 

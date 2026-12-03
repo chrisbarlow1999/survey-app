@@ -45,6 +45,10 @@ export function ProjectFilters({ params, clients, sectors = [], owners, basePath
   return (
     <div className="panel" style={{ padding: '16px' }}>
       <form className="filter-row" method="get">
+        {/* The schedule's Week / Month / Map choice and the period on screen
+            survive a filter change. */}
+        {params?.view && <input type="hidden" name="view" value={params.view} />}
+        {params?.start && <input type="hidden" name="start" value={params.start} />}
         <input type="text" name="q" placeholder="Search title, reference or site…" defaultValue={q} />
         <select name="client" defaultValue={clientId}>
           <option value="">All Clients</option>

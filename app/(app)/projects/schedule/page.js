@@ -8,7 +8,10 @@ import { InstallCalendar } from '../../../../components/InstallCalendar';
 import { projectHref } from '../../../../lib/projectBackLink';
 import { screenTotals } from '../../../../lib/screenCount';
 import { engineerHours } from '../../../../lib/surveyScreens';
-import { buildMonthGrid, startOfWeek, addDays, startOfMonth, todayIso } from '../../../../lib/installCalendar';
+import { buildMonthGrid, startOfWeek, addDays, startOfMonth, addMonths, monthLabel, todayIso } from '../../../../lib/installCalendar';
+import { InstallMap } from '../../../../components/InstallMap';
+import { extractPostcode, geocodePostcodes } from '../../../../lib/geocode';
+import { formatInstallDays } from '../../../../lib/installDays';
 import { loadSectors, projectClientLabel } from '../../../../lib/sectors';
 import { loadEngineerCompanies, activeCompanyNames } from '../../../../lib/engineerCompanies';
 
@@ -28,7 +31,9 @@ export default async function ProjectSchedulePage({ searchParams }) {
   const status = params.status || '';
   const owner = params.owner || '';
   const archived = params.archived || '';
-  const view = params.view === 'week' ? 'week' : 'month';
+  // Week is the default: who is out where this week is the everyday question.
+  // Map shows a month of installs across the UK.
+  const view = params.view === 'month' || params.view === 'map' ? params.view : 'week';
 
   const today = todayIso();
   // An unparseable ?start= falls back to today rather than throwing a date
@@ -37,9 +42,13 @@ export default async function ProjectSchedulePage({ searchParams }) {
 
   // The range has to cover the whole grid, including the neighbouring-month
   // days a month view shows, or those cells would wrongly read as empty.
+  // The map covers exactly one calendar month: no greyed neighbouring days to
+  // explain on a map.
   const range = view === 'month'
     ? (() => { const g = buildMonthGrid(anchor); return { from: g.gridStart, to: g.gridEnd }; })()
-    : (() => { const s = startOfWeek(anchor); return { from: s, to: addDays(s, 7) }; })();
+    : view === 'map'
+      ? { from: startOfMonth(anchor), to: addMonths(startOfMonth(anchor), 1) }
+      : (() => { const s = startOfWeek(anchor); return { from: s, to: addDays(s, 7) }; })();
 
   const supabase = await createClient();
 
@@ -137,6 +146,63 @@ export default async function ProjectSchedulePage({ searchParams }) {
     }
   }
 
+  // ---- Map view: where each install is ----
+  // A site job uses its site's address, falling back to the project's; a
+  // project job uses the project's. Only the postcode in it is looked up.
+  const mapPoints = [];
+  const unplaced = [];
+  let regionCounts = [];
+  let geocodeFailed = false;
+  if (view === 'map' && rows.length) {
+    const siteIds = rows.filter((r) => r.site_id).map((r) => r.site_id);
+    const [{ data: siteRows }, { data: projectRows }] = await Promise.all([
+      siteIds.length
+        ? supabase.from('project_sites').select('id, address').in('id', siteIds)
+        : Promise.resolve({ data: [] }),
+      supabase.from('projects').select('id, address').in('id', ids),
+    ]);
+    const siteAddress = Object.fromEntries((siteRows || []).map((s) => [s.id, s.address]));
+    const projectAddress = Object.fromEntries((projectRows || []).map((p) => [p.id, p.address]));
+    const postcodeOf = (r) =>
+      (r.site_id ? extractPostcode(siteAddress[r.site_id]) : null) || extractPostcode(projectAddress[r.project_id]);
+
+    const withPostcode = rows.map((r) => ({ row: r, postcode: postcodeOf(r) }));
+    const { places, failed } = await geocodePostcodes(withPostcode.map((x) => x.postcode));
+    geocodeFailed = failed;
+
+    const regions = new Map();
+    for (const { row, postcode } of withPostcode) {
+      const place = postcode ? places.get(postcode) : null;
+      if (!place) {
+        unplaced.push({ row, reason: postcode ? `${postcode} not recognised` : 'No postcode in the address' });
+        continue;
+      }
+      regions.set(place.region, (regions.get(place.region) || 0) + 1);
+      mapPoints.push({
+        key: row.job_key,
+        lat: place.lat,
+        lng: place.lng,
+        title: row.title,
+        site: row.site_location || '',
+        client: projectClientLabel(row) || '',
+        days: formatInstallDays(row) || '',
+        firm: (row.install_company || '').trim(),
+        href: projectHref(row.project_id, '/projects/schedule', params),
+      });
+    }
+    regionCounts = [...regions].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }
+
+  function mapNavHref(start) {
+    const sp = new URLSearchParams();
+    ['q', 'client', 'sector', 'status', 'owner', 'archived'].forEach((k) => {
+      if (params[k]) sp.set(k, params[k]);
+    });
+    sp.set('view', 'map');
+    sp.set('start', start);
+    return `/projects/schedule?${sp.toString()}`;
+  }
+
   const viewScreens = screenTotals(rows);
   const viewCrew = engineerHours(crewSurveys);
   const unassigned = rows.filter((r) => !(r.install_company || '').trim()).length;
@@ -148,7 +214,7 @@ export default async function ProjectSchedulePage({ searchParams }) {
     });
     sp.set('view', nextView);
     // Keep the reader roughly where they were when switching views.
-    sp.set('start', nextView === 'month' ? startOfMonth(anchor) : startOfWeek(anchor));
+    sp.set('start', nextView === 'week' ? startOfWeek(anchor) : startOfMonth(anchor));
     return `/projects/schedule?${sp.toString()}`;
   }
 
@@ -194,8 +260,9 @@ export default async function ProjectSchedulePage({ searchParams }) {
       <ProjectFilters params={params} clients={clients} sectors={sectors} owners={owners} basePath="/projects/schedule" showSort={false} />
 
       <div className="view-tabs" style={{ marginBottom: 14 }}>
-        <a className={view === 'month' ? 'on' : ''} href={toggleHref('month')}>Month</a>
         <a className={view === 'week' ? 'on' : ''} href={toggleHref('week')}>Week</a>
+        <a className={view === 'month' ? 'on' : ''} href={toggleHref('month')}>Month</a>
+        <a className={view === 'map' ? 'on' : ''} href={toggleHref('map')}>Map</a>
       </div>
 
       {(late || []).length > 0 && (
@@ -226,7 +293,56 @@ export default async function ProjectSchedulePage({ searchParams }) {
         <div className="panel"><p className="error-text">Could not load the calendar: {error.message}</p></div>
       )}
 
-      {!error && (
+      {!error && view === 'map' && (
+        <div className="panel" style={{ padding: '12px 16px' }}>
+          <div className="schedule-nav">
+            <a className="btn btn-ghost" href={mapNavHref(addMonths(startOfMonth(anchor), -1))}>&larr; Earlier</a>
+            <div className="schedule-range">
+              {monthLabel(startOfMonth(anchor))}
+              <a className="schedule-today" href={mapNavHref(startOfMonth(today))}>Back to today</a>
+            </div>
+            <a className="btn btn-ghost" href={mapNavHref(addMonths(startOfMonth(anchor), 1))}>Later &rarr;</a>
+          </div>
+
+          <div className="install-map-layout">
+            <InstallMap points={mapPoints} />
+            <div className="install-map-side">
+              <h3>Installs by area</h3>
+              {rows.length === 0 && <p className="hint">Nothing booked this month.</p>}
+              {regionCounts.length > 0 && (
+                <ul className="install-map-regions">
+                  {regionCounts.map((r) => (
+                    <li key={r.name}>
+                      <span>{r.name}</span>
+                      <span className="install-map-bar" style={{ width: `${Math.max(8, (r.count / regionCounts[0].count) * 100)}%` }} />
+                      <strong>{r.count}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {geocodeFailed && (
+                <p className="error-text">The postcode lookup couldn&apos;t be reached, so some installs may be missing from the map. Try again shortly.</p>
+              )}
+              {unplaced.length > 0 && (
+                <details className="install-map-unplaced">
+                  <summary>{unplaced.length} install{unplaced.length === 1 ? '' : 's'} not on the map</summary>
+                  <p className="hint">Add a full postcode to the site&apos;s address to place it.</p>
+                  {unplaced.map(({ row, reason }) => (
+                    <a className="sub-row" key={row.job_key} href={projectHref(row.project_id, '/projects/schedule', params)}>
+                      <div>
+                        <div className="site">{row.title}</div>
+                        <div className="meta">{row.site_location || 'No site set'} · {reason}</div>
+                      </div>
+                    </a>
+                  ))}
+                </details>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!error && view !== 'map' && (
         <InstallCalendar
           projects={rows}
           view={view}
