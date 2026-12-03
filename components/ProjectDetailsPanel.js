@@ -14,6 +14,7 @@ import { useEngineerCompanies } from '../lib/useEngineerCompanies';
 import { formatTimeRange } from '../lib/installCalendar';
 import { formatInstallDays, daysToColumns, lastInstallDay, installDaysError } from '../lib/installDays';
 import { InstallDaysField } from './InstallDaysField';
+import { DateSaveInput } from './DateSaveInput';
 
 // Planner-style editing: change a field in place, it saves, no Edit button and
 // no separate page. The full form still exists for creating a project and for
@@ -66,6 +67,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     status: project.status || 'new',
     priority: project.priority || 'normal',
     due_date: project.due_date || '',
+    survey_date: project.survey_date || '',
     install_date: project.install_date || '',
     install_extra_dates: project.install_extra_dates || [],
     // Who is booked to do it, and when. Separate from the engineer_company
@@ -115,7 +117,10 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
       return { action: 'Owner changed', detail: `${ownerName(from)} → ${ownerName(to)}` };
     }
     if (key === 'due_date') {
-      return { action: 'Due date changed', detail: `${from ? formatDate(from) : 'None'} → ${to ? formatDate(to) : 'None'}` };
+      return { action: 'Go-live date changed', detail: `${from ? formatDate(from) : 'None'} → ${to ? formatDate(to) : 'None'}` };
+    }
+    if (key === 'survey_date') {
+      return { action: 'Survey date changed', detail: `${from ? formatDate(from) : 'None'} → ${to ? formatDate(to) : 'None'}` };
     }
     // Worth its own line in the trail: this is the date engineers are booked
     // against, so "who moved it and when" is a real question later.
@@ -209,7 +214,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
       ...(key === 'client_id' ? { sector_id: '' } : {}),
     }));
 
-    const nullable = ['reference', 'site_location', 'address', 'description', 'due_date', 'install_date', 'install_company', 'install_start_time', 'install_end_time', 'owner_id', 'requested_by', 'requester_email', 'screen_count', 'value_gbp', 'sector_id'];
+    const nullable = ['reference', 'site_location', 'address', 'description', 'due_date', 'survey_date','install_date', 'install_company', 'install_start_time', 'install_end_time', 'owner_id', 'requested_by', 'requester_email', 'screen_count', 'value_gbp', 'sector_id'];
     // screen_count is an integer column, so a cleared box has to be written as
     // null. Sending '' would be rejected outright, and sending 0 would claim
     // the project needs no screens.
@@ -428,20 +433,46 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
           options: PROJECT_PRIORITIES.map((p) => ({ value: p.key, label: p.label })),
           render: priorityLabel,
         })}
-        <div className={`kv inline-kv${savingKey === 'due_date' ? ' saving' : ''}`}>
-          <div className="k">Due Date</div>
-          {canEdit ? (
-            <input
-              className="inline-select"
-              type="date"
-              min="2000-01-01"
-              max="2100-12-31"
-              value={values.due_date || ''}
-              onChange={(e) => save('due_date', e.target.value)}
-            />
-          ) : (
-            <div className="v">{values.due_date ? formatDate(values.due_date) : '—'}</div>
+        {/* The three dates side by side, in the order they happen: survey,
+            install, go-live (migration 056). A project with sites dates each
+            site in the Sites panel, so here it gets the install summary and
+            the overall go-live date only. */}
+        <div className="project-dates">
+          {sites.length === 0 && (
+            <div className={`kv inline-kv${savingKey === 'survey_date' ? ' saving' : ''}`}>
+              <div className="k" title="When the site survey is booked">Survey Date</div>
+              {canEdit ? (
+                <DateSaveInput className="inline-select" value={values.survey_date} onSave={(v) => save('survey_date', v || '')} />
+              ) : (
+                <div className="v">{values.survey_date ? formatDate(values.survey_date) : '—'}</div>
+              )}
+            </div>
           )}
+          {sites.length > 0 && <InstallSummary sites={sites} />}
+          {sites.length === 0 && (
+            <div className={`kv inline-kv${savingKey === 'install_date' ? ' saving' : ''}`}>
+              <div className="k" title="When engineers are booked to fit it. Separate from the go-live date.">Install Date</div>
+              {canEdit ? (
+                <InstallDaysField
+                  row={values}
+                  idPrefix={`project-${project.id}`}
+                  inputClassName="inline-select"
+                  disabled={savingKey === 'install_date'}
+                  onSave={saveInstallDays}
+                />
+              ) : (
+                <div className="v">{formatInstallDays(values) || '—'}</div>
+              )}
+            </div>
+          )}
+          <div className={`kv inline-kv${savingKey === 'due_date' ? ' saving' : ''}`}>
+            <div className="k" title="When the screens need to be live">Due Date (go-live)</div>
+            {canEdit ? (
+              <DateSaveInput className="inline-select" value={values.due_date} onSave={(v) => save('due_date', v || '')} />
+            ) : (
+              <div className="v">{values.due_date ? formatDate(values.due_date) : '—'}</div>
+            )}
+          </div>
         </div>
         {/* Not click-to-edit like the text fields: this is the number
             management reports on, so it's always visible and always ready to
@@ -492,22 +523,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
         {/* A project with sites is booked site by site (migration 046), in
             the Sites panel. Its own install fields are then a summary kept in
             step by the database, so they're shown, not edited, here. */}
-        {sites.length > 0 && <InstallSummary sites={sites} />}
         {sites.length === 0 && (<>
-        <div className={`kv inline-kv${savingKey === 'install_date' ? ' saving' : ''}`}>
-          <div className="k" title="When engineers are booked to fit it. Separate from the client's requested deadline.">Install Date</div>
-          {canEdit ? (
-            <InstallDaysField
-              row={values}
-              idPrefix={`project-${project.id}`}
-              inputClassName="inline-select"
-              disabled={savingKey === 'install_date'}
-              onSave={saveInstallDays}
-            />
-          ) : (
-            <div className="v">{formatInstallDays(values) || '—'}</div>
-          )}
-        </div>
         {selectField({
           label: 'Install Firm',
           fieldKey: 'install_company',

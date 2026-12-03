@@ -14,6 +14,7 @@ import { CreateCostSheetButton } from '../../../../components/CreateCostSheetBut
 import { costSheetLabel, costSheetTone } from '../../../../lib/costSheetStatus';
 import { formatGBP } from '../../../../lib/money';
 import { describeSelfSurveyArea } from '../../../../lib/selfSurveyGuide';
+import { SurveyChargePanel } from '../../../../components/SurveyChargePanel';
 
 export const dynamic = 'force-dynamic';
 
@@ -84,6 +85,12 @@ export default async function ReportPage({ params }) {
     .eq('survey_id', id)
     .order('created_at', { ascending: false });
 
+  // Billable because it hasn't gone ahead in 16 weeks (migration 056).
+  // Errors, and so shows nothing, until that migration has run.
+  const { data: chargeFlag } = canEdit
+    ? await supabase.from('survey_charge_flags').select('survey_id, chargeable_from').eq('survey_id', id).maybeSingle()
+    : { data: null };
+
   const attachments = await Promise.all(
     (survey.attachments || []).map(async (a) => {
       const { data } = await supabase.storage.from('survey-photos').createSignedUrl(a.path, 60 * 60);
@@ -123,6 +130,10 @@ export default async function ReportPage({ params }) {
           engineer — measurements and wall types are their own. Check the photos before quoting or booking,
           and fill in model, mount type and resourcing via Edit Survey.
         </div>
+      )}
+
+      {canEdit && (chargeFlag || survey.charge_status) && (
+        <SurveyChargePanel survey={survey} flag={chargeFlag} actorName={actorName} />
       )}
 
       <ReportCoverPage

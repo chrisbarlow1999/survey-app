@@ -13,8 +13,11 @@ import { SurveyCountPanel } from '../../../../components/SurveyCountPanel';
 import { ProjectClientPanel } from '../../../../components/ProjectClientPanel';
 import { ProjectSitesPanel } from '../../../../components/ProjectSitesPanel';
 import { loadSectors } from '../../../../lib/sectors';
+import { CollapsibleSection, SectionControls } from '../../../../components/CollapsibleSection';
 
 export const dynamic = 'force-dynamic';
+
+const SECTION_IDS = ['details', 'survey-counts', 'sites', 'client', 'attachments', 'tasks', 'site-records', 'notes'];
 
 export default async function ProjectPage({ params, searchParams }) {
   const { id } = await params;
@@ -54,12 +57,15 @@ export default async function ProjectPage({ params, searchParams }) {
     { data: owners },
     { data: siteRows, error: sitesError },
     sectors,
+    { data: chargeFlagRows },
   ] = await Promise.all([
     supabase
       .from('project_tasks')
       .select('*')
       .eq('project_id', id)
-      .order('position', { ascending: true }),
+      .order('position', { ascending: true })
+      // Template tasks can share a position; keep those in the order added.
+      .order('created_at', { ascending: true }),
     supabase
       .from('project_activity')
       .select('*')
@@ -81,7 +87,11 @@ export default async function ProjectPage({ params, searchParams }) {
     // Sites panel is simply left off in that case.
     supabase.from('project_sites').select('*').eq('project_id', id).order('position', { ascending: true }).order('created_at', { ascending: true }),
     loadSectors(supabase),
+    // Surveys on this project now billable (migration 056). Errors, and so
+    // shows nothing, until that migration has run.
+    supabase.from('survey_charge_flags').select('survey_id, survey_date, chargeable_from, site_location, site_name').eq('project_id', id),
   ]);
+  const chargeFlags = canEdit ? (chargeFlagRows || []) : [];
 
   const sites = await Promise.all(
     (siteRows || []).map(async (s) => ({
@@ -165,59 +175,95 @@ export default async function ProjectPage({ params, searchParams }) {
           on a phone, so the width is worth using. */}
       <div className="project-layout">
         <div className="project-col-main">
-      <ProjectDetailsPanel
-        project={project}
-        clients={clients || []}
-        sectors={sectors}
-        owners={owners || []}
-        actorName={actorName}
-        canEdit={canEdit}
-        surveyedScreens={surveyedScreens}
-        sites={sites}
-      />
+      {/* Every section can be minimised to its heading (CollapsibleSection),
+          to cut the clutter when focusing on one thing. */}
+      <SectionControls ids={SECTION_IDS} />
+
+      <CollapsibleSection id="details" label="project details">
+        <ProjectDetailsPanel
+          project={project}
+          clients={clients || []}
+          sectors={sectors}
+          owners={owners || []}
+          actorName={actorName}
+          canEdit={canEdit}
+          surveyedScreens={surveyedScreens}
+          sites={sites}
+        />
+      </CollapsibleSection>
+
+      {chargeFlags.length > 0 && (
+        <div className="panel charge-flag-panel">
+          <h2>Survey to charge for <span className="panel-count">{chargeFlags.length}</span></h2>
+          <p className="hint">
+            Surveyed over 16 weeks ago and not gone ahead, so the survey can be billed. Open it to mark it
+            charged, or not charging.
+          </p>
+          {chargeFlags.map((f) => (
+            <a className="sub-row" key={f.survey_id} href={`/dashboard/${f.survey_id}`}>
+              <div>
+                <div className="site">{f.site_name || f.site_location || 'Untitled site'}</div>
+                <div className="meta">Surveyed {formatDate(f.survey_date)} · chargeable since {formatDate(f.chargeable_from)}</div>
+              </div>
+              <div className="count">Charge</div>
+            </a>
+          ))}
+        </div>
+      )}
 
       {(surveys || []).length > 0 && (
-        <SurveyCountPanel
-          projectId={project.id}
-          entries={inclusion.entries}
-          actorName={actorName}
-          readOnly={!canEdit}
-        />
+        <CollapsibleSection id="survey-counts" label="survey counts">
+          <SurveyCountPanel
+            projectId={project.id}
+            entries={inclusion.entries}
+            actorName={actorName}
+            readOnly={!canEdit}
+          />
+        </CollapsibleSection>
       )}
 
       {!sitesError && (
-        <ProjectSitesPanel
+        <CollapsibleSection id="sites" label="sites">
+          <ProjectSitesPanel
+            project={project}
+            sites={sites}
+            surveysBySite={surveysBySite}
+            actorName={actorName}
+            readOnly={!canEdit}
+          />
+        </CollapsibleSection>
+      )}
+
+      <CollapsibleSection id="client" label="client view">
+        <ProjectClientPanel
           project={project}
-          sites={sites}
-          surveysBySite={surveysBySite}
+          ramsFiles={ramsFiles}
+          siteCount={sites.length}
           actorName={actorName}
           readOnly={!canEdit}
         />
-      )}
+      </CollapsibleSection>
 
-      <ProjectClientPanel
-        project={project}
-        ramsFiles={ramsFiles}
-        siteCount={sites.length}
-        actorName={actorName}
-        readOnly={!canEdit}
-      />
+      <CollapsibleSection id="attachments" label="attachments">
+        <ProjectAttachments
+          projectId={project.id}
+          attachments={attachments}
+          existing={project.attachments || []}
+          actorName={actorName}
+          readOnly={!canEdit}
+        />
+      </CollapsibleSection>
 
-      <ProjectAttachments
-        projectId={project.id}
-        attachments={attachments}
-        existing={project.attachments || []}
-        actorName={actorName}
-        readOnly={!canEdit}
-      />
+      <CollapsibleSection id="tasks" label="tasks">
+        <ProjectTaskList
+          projectId={project.id}
+          tasks={tasks || []}
+          actorName={actorName}
+          readOnly={!canEdit}
+        />
+      </CollapsibleSection>
 
-      <ProjectTaskList
-        projectId={project.id}
-        tasks={tasks || []}
-        actorName={actorName}
-        readOnly={!canEdit}
-      />
-
+      <CollapsibleSection id="site-records" label="site records">
       <div className="panel">
         <h2>Site Records</h2>
         <p className="hint">
@@ -246,6 +292,7 @@ export default async function ProjectPage({ params, searchParams }) {
           </a>
         ))}
       </div>
+      </CollapsibleSection>
 
       {/* Collapsed by default — the trail matters when you're checking what
           happened, not every time you open a project. A native <details> keeps
@@ -276,14 +323,16 @@ export default async function ProjectPage({ params, searchParams }) {
         </div>
 
         <aside className="project-col-side">
-          <ProjectNotes
-            projectId={project.id}
-            notes={notes || []}
-            currentUserId={user.id}
-            isSuperAdmin={myProfile?.role === 'super_admin'}
-            actorName={actorName}
-            readOnly={!canEdit}
-          />
+          <CollapsibleSection id="notes" label="notes">
+            <ProjectNotes
+              projectId={project.id}
+              notes={notes || []}
+              currentUserId={user.id}
+              isSuperAdmin={myProfile?.role === 'super_admin'}
+              actorName={actorName}
+              readOnly={!canEdit}
+            />
+          </CollapsibleSection>
         </aside>
       </div>
     </main>

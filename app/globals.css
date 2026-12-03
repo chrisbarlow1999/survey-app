@@ -507,6 +507,31 @@ textarea{resize:vertical;min-height:72px;line-height:1.55;}
 /* ---------- Key/value blocks & reports ---------- */
 .kv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:14px;}
 .kv{border-left:2px solid var(--border);padding-left:12px;}
+/* Surveys to charge for (migration 056). */
+.charge-panel{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 16px;margin:0 0 14px;border:1px solid var(--caution);border-left-width:4px;border-radius:var(--radius-sm);background:var(--surface);font-size:14px;}
+.charge-panel > div:first-child{flex:1 1 320px;}
+.charge-panel input[type=text]{flex:2 1 260px;}
+.charge-panel.decided{border-color:var(--border-strong);}
+.charge-actions{display:flex;gap:8px;}
+.charge-note{font-size:13px;color:var(--text-secondary);margin-top:3px;}
+.charge-flag-panel{border-left:4px solid var(--caution);}
+.charge-badge{background:var(--caution);color:#fff;border-color:transparent;}
+
+/* Minimisable project sections (components/CollapsibleSection.js). Folded, a
+   panel keeps only its heading. */
+.collapsible-section{position:relative;}
+.collapsible-section > .panel > h2,.collapsible-section > .panel > .project-title-row{padding-right:104px;}
+.collapsible-section.folded > .panel > :not(h2):not(.project-title-row){display:none !important;}
+.collapsible-section.folded > .panel > h2,.collapsible-section.folded > .panel > .project-title-row{margin-bottom:0;}
+.collapsible-section-toggle{position:absolute;top:14px;right:14px;z-index:2;display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;color:var(--text-secondary);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px 10px 3px 7px;cursor:pointer;}
+.collapsible-section-toggle:hover{color:var(--accent);border-color:var(--accent-line);}
+.collapsible-section-toggle svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.section-controls{display:flex;gap:8px;justify-content:flex-end;margin:0 0 10px;}
+.section-controls .btn{padding:5px 12px;font-size:12.5px;}
+
+/* Survey, install and go-live dates on one row of their own (ProjectDetailsPanel). */
+.project-dates{grid-column:1 / -1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+@media (max-width:640px){.project-dates{grid-template-columns:minmax(0,1fr);}.project-dates .install-summary{grid-column:auto !important;}}
 .kv .k{font-size:12px;font-weight:500;color:var(--text-tertiary);}
 .kv .v{font-size:14px;margin-top:3px;color:var(--text);}
 
@@ -721,6 +746,16 @@ a.attachment-name:hover{text-decoration:underline;}
    ones don't collapse into stubs and leave the board looking ragged. */
 .board-col-body{padding:0 10px 10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;min-height:160px;}
 .board-col-empty{font-size:12.5px;color:var(--text-tertiary);text-align:center;padding:16px 0;}
+.board-col-hint{padding:0 14px 8px;margin-top:-6px;font-size:11.5px;color:var(--text-tertiary);}
+/* Complete and Cancelled: an archive at the end of the board. Folded, it's a
+   narrow drop zone with a count; opened, its cards are muted. */
+.board-col-archive{border-style:dashed;}
+.board-col-archive.folded{flex-basis:190px;}
+.board-col-archive .board-card{opacity:0.75;}
+.board-col-archive .board-card:hover{opacity:1;}
+.board-archive-toggle{margin:0 12px 10px;padding:6px 10px;font:inherit;font-size:12.5px;color:var(--text-secondary);background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-sm);cursor:pointer;}
+.board-archive-toggle:hover{color:var(--accent);border-color:var(--accent-line);}
+.board-col-folded-note{flex:1;min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:12px;color:var(--text-tertiary);}
 .board-col-more{display:block;font-size:12px;color:var(--text-secondary);text-align:center;padding:8px 4px 2px;border-top:1px dashed var(--border);margin-top:6px;text-decoration:none;}
 .board-col-more:hover{color:var(--accent);}
 
@@ -827,6 +862,23 @@ a.attachment-name:hover{text-decoration:underline;}
 .task-delete:focus-visible{opacity:1;outline:2px solid var(--accent);outline-offset:2px;}
 .task-delete:disabled{opacity:0.25;cursor:default;}
 .task-delete svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+.task-edit:hover:not(:disabled){color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft);}
+
+/* Ordering and in-place editing (components/ProjectTaskList.js). */
+.task-reorder{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;margin:-4px 0 -4px -6px;}
+.task-reorder button{width:22px;height:18px;padding:0;display:flex;align-items:center;justify-content:center;background:none;border:1px solid transparent;border-radius:4px;color:var(--text-tertiary);cursor:pointer;}
+.task-reorder button:hover:not(:disabled){color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft);}
+.task-reorder button:disabled{opacity:0.25;cursor:default;}
+.task-reorder svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.task-row[draggable="true"]{cursor:grab;}
+.task-row.dragging{opacity:0.45;}
+.task-row.drop-above{box-shadow:0 -3px 0 0 var(--accent);}
+.task-row.task-editing{flex-wrap:wrap;align-items:center;gap:10px;border-color:var(--accent-line);background:var(--accent-soft);}
+.task-edit-title{flex:3 1 240px;}
+.task-edit-due{flex:1 1 150px;width:auto;}
+.task-edit-actions{display:flex;gap:8px;margin-left:auto;}
+.task-edit-actions .btn{padding:6px 14px;}
+.task-order-hint{font-size:12px;color:var(--text-tertiary);margin:8px 0 0;}
 @media (hover:none){.task-delete{opacity:0.8;}}
 
 /* --- Activity & notes --- */
@@ -1799,6 +1851,9 @@ a.attachment-name:hover{text-decoration:underline;}
 .site-booking-field input,.site-booking-field select{width:auto;min-width:0;padding-top:6px;padding-bottom:6px;}
 .site-booking-field input[type=time]{width:110px;}
 @media (max-width:640px){.site-booking{padding-left:14px;}}
+/* Survey / install / go-live on one line, then the install's firm and times. */
+.site-booking-dates{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;flex-basis:calc(100% - 64px);}
+.site-booking-dates input[type=date]{width:auto;}
 
 /* Install date with an optional multi-day calendar (components/InstallDaysField.js). */
 .install-days{position:relative;}

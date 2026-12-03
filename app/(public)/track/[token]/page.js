@@ -169,6 +169,10 @@ export default function TrackingPage({ params }) {
         <div className="kv-grid" style={{ marginTop: 16 }}>
           <div className="kv"><div className="k">Requested on</div><div className="v">{formatDate(submission?.submitted_at || project.created_at)}</div></div>
           <div className="kv"><div className="k">Needed by</div><div className="v">{project.due_date ? formatDate(project.due_date) : '—'}</div></div>
+          {/* A single-site project's survey date; a rollout shows each site's below. */}
+          {!multi && sites.length === 0 && siteTimes.project?.survey && (
+            <div className="kv"><div className="k">Survey</div><div className="v">{formatDate(siteTimes.project.survey)}</div></div>
+          )}
           <div className="kv">
             {/* On a rollout the project's install date is the next site's
                 (kept in step by migration 046); each site's own is below. */}
@@ -257,7 +261,10 @@ export default function TrackingPage({ params }) {
                   </summary>
                   <div className="tracking-site-body">
                     <div className="kv-grid">
-                      {s.address && <div className="kv"><div className="k">Address</div><div className="v" style={{ whiteSpace: 'pre-wrap' }}>{s.address}</div></div>}
+                      {/* The site's own dates (migration 056). */}
+                      {siteTimes[s.id]?.survey && <div className="kv"><div className="k">Survey</div><div className="v">{formatDate(siteTimes[s.id].survey)}</div></div>}
+                      {siteTimes[s.id]?.due && <div className="kv"><div className="k">Go-live</div><div className="v">{formatDate(siteTimes[s.id].due)}</div></div>}
+                      {s.address &&<div className="kv"><div className="k">Address</div><div className="v" style={{ whiteSpace: 'pre-wrap' }}>{s.address}</div></div>}
                       {s.cost_centre && <div className="kv"><div className="k">Cost centre</div><div className="v">{s.cost_centre}</div></div>}
                       {s.unit_number && <div className="kv"><div className="k">Unit number</div><div className="v">{s.unit_number}</div></div>}
                       {(s.manager_name || s.manager_phone || s.manager_email) && (

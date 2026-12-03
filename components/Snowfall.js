@@ -75,13 +75,30 @@ export function Snowfall() {
       flakes.length = target;
     }
 
+    // White snow disappears on the app's light grey background, so in light
+    // mode the flakes are an icy blue with a darker edge; in dark mode they're
+    // white. Follows the theme switch and the device setting as they change.
+    let palette = null;
+    function readTheme() {
+      const set = document.documentElement.dataset.theme;
+      const dark = set ? set === 'dark' : window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+      palette = dark
+        ? { fill: '#ffffff', stroke: 'rgba(160, 190, 235, 0.35)', boost: 0 }
+        : { fill: '#8fb3e8', stroke: 'rgba(44, 95, 246, 0.55)', boost: 0.15 };
+    }
+    readTheme();
+    const themeWatch = new MutationObserver(readTheme);
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const schemeQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+    schemeQuery?.addEventListener?.('change', readTheme);
+
     function tick(now) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       ctx.clearRect(0, 0, w, h);
-      // Light on light would vanish, so each flake gets a faint blue edge.
-      ctx.strokeStyle = 'rgba(120, 150, 200, 0.35)';
-      ctx.lineWidth = 0.6;
+      ctx.strokeStyle = palette.stroke;
+      ctx.lineWidth = 0.8;
+      ctx.fillStyle = palette.fill;
       for (const f of flakes) {
         f.sway += f.swaySpeed * dt;
         f.y += f.speed * dt;
@@ -89,10 +106,9 @@ export function Snowfall() {
         if (f.y - f.r > h) Object.assign(f, makeFlake(false));
         if (f.x < -10) f.x = w + 10;
         if (f.x > w + 10) f.x = -10;
-        ctx.globalAlpha = f.alpha;
+        ctx.globalAlpha = Math.min(1, f.alpha + palette.boost);
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
         ctx.fill();
         ctx.stroke();
       }
@@ -114,6 +130,8 @@ export function Snowfall() {
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelAnimationFrame(frame);
+      themeWatch.disconnect();
+      schemeQuery?.removeEventListener?.('change', readTheme);
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
     };

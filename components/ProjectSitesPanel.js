@@ -20,6 +20,7 @@ import { useEngineerCompanies } from '../lib/useEngineerCompanies';
 import { formatTimeRange } from '../lib/installCalendar';
 import { formatInstallDays, daysToColumns, installDaysError } from '../lib/installDays';
 import { InstallDaysField } from './InstallDaysField';
+import { DateSaveInput } from './DateSaveInput';
 
 function siteToForm(site) {
   const f = freshSiteDetails();
@@ -59,36 +60,63 @@ function hhmm(t) {
   return typeof t === 'string' ? t.slice(0, 5) : '';
 }
 
-// One site's install booking: day, firm, start, finish (migration 046). This
-// is what the schedule reads, so it's always on show rather than tucked inside
-// the site's details. Times only unlock once there's a day for them to sit on.
+// One site's dates and install booking: survey date, install day(s) and
+// go-live date side by side (migration 056), then the install's firm, start and
+// finish (046). This is what the schedule reads, so it's always on show rather
+// than tucked inside the site's details. Times only unlock once there's a day
+// for them to sit on.
 function SiteBooking({ site, readOnly, busy, onSave }) {
   const companies = useEngineerCompanies();
   const firms = companyOptions(companies, site.install_company, { withOther: false });
   if (readOnly) {
     return (
       <div className="site-booking read-only">
-        <span className="site-booking-label">Install</span>
+        <span className="site-booking-label">Dates</span>
         <span>
-          {site.install_date
-            ? `${formatInstallDays(site)} ·${formatTimeRange(site.install_start_time, site.install_end_time)} · ${site.install_company || 'No firm booked'}`
-            : 'Not booked'}
+          {[
+            `Survey ${site.survey_date ? formatDate(site.survey_date) : 'not booked'}`,
+            site.install_date
+              ? `Install ${formatInstallDays(site)} · ${formatTimeRange(site.install_start_time, site.install_end_time)} · ${site.install_company || 'No firm booked'}`
+              : 'Install not booked',
+            `Go-live ${site.due_date ? formatDate(site.due_date) : '—'}`,
+          ].join(' · ')}
         </span>
       </div>
     );
   }
   return (
     <div className={`site-booking${site.install_date ? ' booked' : ''}`}>
-      <span className="site-booking-label">Install</span>
-      <div className="site-booking-field">
-        <span>Date</span>
-        <InstallDaysField
-          row={site}
-          idPrefix={`site-${site.id}`}
-          disabled={busy}
-          onSave={(days) => onSave(site, 'install_days', days)}
-        />
+      <span className="site-booking-label">Dates</span>
+      {/* The site's three dates side by side, in the order they happen
+          (migration 056): survey, install, go-live. */}
+      <div className="site-booking-dates">
+        <label className="site-booking-field">
+          <span>Survey date</span>
+          <DateSaveInput
+            value={site.survey_date}
+            onSave={(v) => onSave(site, 'survey_date', v)}
+            title="When the site survey is booked"
+          />
+        </label>
+        <div className="site-booking-field">
+          <span>Install date</span>
+          <InstallDaysField
+            row={site}
+            idPrefix={`site-${site.id}`}
+            disabled={busy}
+            onSave={(days) => onSave(site, 'install_days', days)}
+          />
+        </div>
+        <label className="site-booking-field">
+          <span>Due date (go-live)</span>
+          <DateSaveInput
+            value={site.due_date}
+            onSave={(v) => onSave(site, 'due_date', v)}
+            title="When the screens need to be live"
+          />
+        </label>
       </div>
+      <span className="site-booking-label">Install</span>
       <label className="site-booking-field">
         <span>Firm</span>
         <select value={site.install_company || ''} disabled={busy} onChange={(e) => onSave(site, 'install_company', e.target.value || null)}>
@@ -175,6 +203,11 @@ export function ProjectSitesPanel({ project, sites, surveysBySite, actorName, re
       // Before migration 054 the column doesn't exist; a single day still saves.
       if (!('install_extra_dates' in site) && !values.install_extra_dates.length) delete values.install_extra_dates;
       return patch(site, values, 'Site install date', `${name}: ${formatInstallDays(site) || 'Not booked'} → ${formatInstallDays(cols) || 'Not booked'}`);
+    }
+    if (field === 'survey_date' || field === 'due_date') {
+      const label = field === 'survey_date' ? 'Site survey date' : 'Site go-live date';
+      const before = site[field] ? formatDate(site[field]) : 'None';
+      return patch(site, { [field]: value }, label, `${name}: ${before} → ${value ? formatDate(value) : 'None'}`);
     }
     if (field === 'install_company') {
       return patch(site, { install_company: value }, 'Site install firm', `${name}: ${site.install_company || 'Nobody'} → ${value || 'Nobody'}`);

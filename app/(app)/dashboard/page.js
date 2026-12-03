@@ -48,11 +48,15 @@ export default async function DashboardPage({ searchParams }) {
     .order(sort.column, { ascending: sort.ascending })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
-  const [{ data: surveys, error, count }, { data: clients }, { data: statsRows }] = await Promise.all([
+  const [{ data: surveys, error, count }, { data: clients }, { data: statsRows }, { data: flagRows }] = await Promise.all([
     query,
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
     supabase.from('surveys').select('submitted_at, clients(name)').is('archived_at', null),
+    // Surveys billable because they haven't gone ahead in 16 weeks
+    // (migration 056); empty until that migration has run.
+    supabase.from('survey_charge_flags').select('survey_id'),
   ]);
+  const toCharge = new Set((flagRows || []).map((f) => f.survey_id));
 
   const stats = computeStats(statsRows || []);
   const total = count || 0;
@@ -103,6 +107,7 @@ export default async function DashboardPage({ searchParams }) {
                 {s.clients?.name ? <span className="client-badge">{s.clients.name}</span> : null}
                 {s.archived_at ? <span className="client-badge archived-badge">Archived</span> : null}
                 {s.engineer_company === 'Client self survey' ? <span className="client-badge intake-badge">Self survey</span> : null}
+                {toCharge.has(s.id) ? <span className="client-badge charge-badge" title="Not gone ahead 16 weeks after the survey — can be billed">To charge</span> : null}
               </div>
               <div className="meta">{s.engineer_first} {s.engineer_last} · {formatDate(s.survey_date)} · {formatDateTime(s.submitted_at)}</div>
             </div>

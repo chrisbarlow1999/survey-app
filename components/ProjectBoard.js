@@ -26,6 +26,18 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
   const [overStatus, setOverStatus] = useState(null);
   const [savingId, setSavingId] = useState(null);
   const [error, setError] = useState('');
+  // Archive columns the person has opened (see the render below).
+  const [openArchives, setOpenArchives] = useState([]);
+  useEffect(() => {
+    try { setOpenArchives(JSON.parse(localStorage.getItem('board-open-archives') || '[]')); } catch { /* none */ }
+  }, []);
+  function toggleArchive(key) {
+    setOpenArchives((prev) => {
+      const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
+      try { localStorage.setItem('board-open-archives', JSON.stringify(next)); } catch { /* this visit only */ }
+      return next;
+    });
+  }
   // Holds the order a click just produced, so a card moves the instant you
   // press the arrow instead of after the server round trip. Cleared as soon as
   // fresh props arrive, which is the real order taking over again.
@@ -211,38 +223,54 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
         </div>
       )}
       <div className="board">
-        {columns.map((col) => (
-          <div
-            key={col.key}
-            className={`board-col${overStatus === col.key ? ' drop-target' : ''}`}
-            onDragOver={(e) => { if (canEdit) { e.preventDefault(); setOverStatus(col.key); } }}
-            onDragLeave={() => setOverStatus((s) => (s === col.key ? null : s))}
-            onDrop={(e) => onDrop(e, col.key)}
-          >
-            <div className="board-col-head">
-              <span className={`board-col-dot tone-${col.tone}`} />
-              {col.label}
-              <span className="board-col-count">{col.cards.length}</span>
-            </div>
-            {col.cards.length > 0 && (
-              <div className="board-col-screens">
-                {col.screens} screen{col.screens === 1 ? '' : 's'}
-                {col.unestimated > 0 ? ` · ${col.unestimated} not estimated` : ''}
+        {columns.map((col) => {
+          // Complete and Cancelled are an archive at the end of the board:
+          // folded down to a count until opened, but still a place to drop a
+          // card. Which ones are open is remembered on this browser.
+          const archive = isClosed(col.key);
+          const folded = archive && !openArchives.includes(col.key);
+          return (
+            <div
+              key={col.key}
+              className={`board-col${archive ? ' board-col-archive' : ''}${folded ? ' folded' : ''}${overStatus === col.key ? ' drop-target' : ''}`}
+              onDragOver={(e) => { if (canEdit) { e.preventDefault(); setOverStatus(col.key); } }}
+              onDragLeave={() => setOverStatus((s) => (s === col.key ? null : s))}
+              onDrop={(e) => onDrop(e, col.key)}
+            >
+              <div className="board-col-head">
+                <span className={`board-col-dot tone-${col.tone}`} />
+                {col.label}
+                <span className="board-col-count">{col.cards.length}</span>
               </div>
-            )}
-            <div className="board-col-body">
-              {col.cards.map((p, i) => renderCard(p, i, col))}
-              {col.cards.length === 0 && <div className="board-col-empty">Nothing here</div>}
+              {col.hint && <div className="board-col-hint">{col.hint}</div>}
+              {archive && (
+                <button type="button" className="board-archive-toggle" onClick={() => toggleArchive(col.key)} aria-expanded={!folded}>
+                  {folded ? `Show ${col.cards.length} archived` : 'Fold away'}
+                </button>
+              )}
+              {!folded && col.cards.length > 0 && (
+                <div className="board-col-screens">
+                  {col.screens} screen{col.screens === 1 ? '' : 's'}
+                  {col.unestimated > 0 ? ` · ${col.unestimated} not estimated` : ''}
+                </div>
+              )}
+              {!folded && (
+                <div className="board-col-body">
+                  {col.cards.map((p, i) => renderCard(p, i, col))}
+                  {col.cards.length === 0 && <div className="board-col-empty">Nothing here</div>}
+                </div>
+              )}
+              {folded && <div className="board-col-folded-note">Drop a card here to {col.key === 'complete' ? 'complete' : 'cancel'} it</div>}
+              {/* The board only carries recent closures (see the board page);
+                  say so, and point at the rest. */}
+              {closedWindowDays && archive && (
+                <a className="board-col-more" href={`/projects?status=${col.key}`}>
+                  Last {closedWindowDays} days · See all {col.label.toLowerCase()}
+                </a>
+              )}
             </div>
-            {/* The board only carries recent closures (see the board page);
-                say so, and point at the rest. */}
-            {closedWindowDays && isClosed(col.key) && (
-              <a className="board-col-more" href={`/projects?status=${col.key}`}>
-                Last {closedWindowDays} days · See all {col.label.toLowerCase()}
-              </a>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );

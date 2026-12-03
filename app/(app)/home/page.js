@@ -112,6 +112,24 @@ export default async function HomePage() {
       .is('archived_at', null).gte('submitted_at', monthStart),
   ]);
 
+  // Surveys now billable because they haven't gone ahead in 16 weeks
+  // (migration 056), flagged to the project's owner. Ones on no project, or a
+  // project nobody owns, have no PM, so they go to super admins. Errors, and
+  // so shows nothing, until the migration has run.
+  let chargeFlags = [];
+  if (!isClientViewer) {
+    let q = supabase
+      .from('survey_charge_flags')
+      .select('survey_id, survey_date, chargeable_from, site_location, site_name, project_title, project_id')
+      .order('survey_date', { ascending: true })
+      .limit(PANEL_LIMIT);
+    q = profile?.role === 'super_admin'
+      ? q.or(`owner_id.eq.${user.id},owner_id.is.null`)
+      : q.eq('owner_id', user.id);
+    const { data } = await q;
+    chargeFlags = data || [];
+  }
+
   const projects = openProjects || [];
   const overdueProjects = projects.filter((p) => p.due_date && p.due_date < today).length;
   const mine = projects.filter((p) => p.owner_id === user.id).length;
@@ -255,6 +273,25 @@ export default async function HomePage() {
                 </a>
               );
             })}
+          </div>
+        )}
+
+        {!isClientViewer && chargeFlags.length > 0 && (
+          <div className="panel charge-flag-panel">
+            <h2>Surveys to charge for <span className="panel-count">{chargeFlags.length}</span></h2>
+            <p className="hint">
+              Surveyed over 16 weeks ago and not gone ahead, so the survey can be billed. Open one to mark
+              it charged, or not charging.
+            </p>
+            {chargeFlags.map((f) => (
+              <a className="sub-row" key={f.survey_id} href={`/dashboard/${f.survey_id}`}>
+                <div>
+                  <div className="site">{f.site_name || f.site_location || 'Untitled site'}</div>
+                  <div className="meta">{f.project_title || 'Not linked to a project'} · surveyed {formatDate(f.survey_date)}</div>
+                </div>
+                <div className="count home-overdue">Since {formatDate(f.chargeable_from)}</div>
+              </a>
+            ))}
           </div>
         )}
 
