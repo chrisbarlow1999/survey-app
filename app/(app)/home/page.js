@@ -3,8 +3,11 @@ import { formatDate, formatDateTime } from '../../../lib/formatDate';
 import { PROJECT_STATUSES, statusLabel, statusTone, CLOSED_STATUSES } from '../../../lib/projectStatus';
 import { screenTotals, screensByStatus } from '../../../lib/screenCount';
 import { valueTotals, valueByStatus, formatGBP, formatGBPShort } from '../../../lib/money';
+import { CollapsibleSection, SectionControls } from '../../../components/CollapsibleSection';
 
 export const dynamic = 'force-dynamic';
+
+const HOME_SECTION_IDS = ['home-pipeline', 'home-tasks', 'home-charges', 'home-approvals', 'home-unassigned', 'home-quiet', 'home-latest'];
 
 // Days without a logged activity before a project counts as having gone quiet.
 const QUIET_DAYS = 14;
@@ -223,8 +226,12 @@ export default async function HomePage() {
         </div>
       </div>
 
+      {/* Every box can be minimised to its heading, remembered on this browser. */}
+      <SectionControls ids={HOME_SECTION_IDS} />
+
       <div className="home-grid">
         {!isClientViewer && (
+          <CollapsibleSection id="home-pipeline" label="pipeline by stage">
           <div className="panel">
             <h2>Pipeline by stage</h2>
             <p className="hint">
@@ -252,9 +259,11 @@ export default async function HomePage() {
               </a>
             ))}
           </div>
+          </CollapsibleSection>
         )}
 
         {!isClientViewer && (
+          <CollapsibleSection id="home-tasks" label="your tasks">
           <div className="panel">
             <h2>Your tasks {tasks.length > 0 && <span className="panel-count">{tasks.length}</span>}</h2>
             <p className="hint">Open tasks on projects you own, due within the next week.</p>
@@ -274,9 +283,11 @@ export default async function HomePage() {
               );
             })}
           </div>
+          </CollapsibleSection>
         )}
 
         {!isClientViewer && chargeFlags.length > 0 && (
+          <CollapsibleSection id="home-charges" label="surveys to charge for">
           <div className="panel charge-flag-panel">
             <h2>Surveys to charge for <span className="panel-count">{chargeFlags.length}</span></h2>
             <p className="hint">
@@ -293,9 +304,11 @@ export default async function HomePage() {
               </a>
             ))}
           </div>
+          </CollapsibleSection>
         )}
 
         {!isClientViewer && (
+          <CollapsibleSection id="home-approvals" label="client approvals">
           <div className="panel">
             <h2>
               Client approvals
@@ -331,9 +344,11 @@ export default async function HomePage() {
               );
             })}
           </div>
+          </CollapsibleSection>
         )}
 
         {!isClientViewer && (
+          <CollapsibleSection id="home-unassigned" label="unassigned requests">
           <div className="panel">
             <h2>
               Unassigned requests
@@ -356,9 +371,11 @@ export default async function HomePage() {
               </a>
             ))}
           </div>
+          </CollapsibleSection>
         )}
 
         {!isClientViewer && (
+          <CollapsibleSection id="home-quiet" label="gone quiet">
           <div className="panel">
             <h2>
               Gone quiet
@@ -383,8 +400,10 @@ export default async function HomePage() {
               </a>
             ))}
           </div>
+          </CollapsibleSection>
         )}
 
+        <CollapsibleSection id="home-latest" label="latest from site">
         <div className="panel">
           <h2>Latest from site</h2>
           <p className="hint">The most recent surveys, installs and visits submitted.</p>
@@ -402,6 +421,7 @@ export default async function HomePage() {
             </a>
           ))}
         </div>
+        </CollapsibleSection>
       </div>
     </main>
   );

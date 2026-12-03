@@ -1,5 +1,5 @@
 import './globals.css';
-import { Snowfall } from '../components/Snowfall';
+import { SeasonalTheme } from '../components/SeasonalTheme';
 
 export const metadata = {
   title: 'ScreenFlow',
@@ -23,7 +23,7 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         {children}
-        <Snowfall />
+        <SeasonalTheme />
       </body>
     </html>
   );

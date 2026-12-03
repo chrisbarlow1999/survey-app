@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
-// Minimise any section of the project page down to its heading, to focus on
-// one thing at a time. Wraps an existing panel without changing it: when
+// Minimise any section of the project page (or a box on the Home page, with
+// ids prefixed "home-") down to its heading, to focus on one thing at a time. Wraps an existing panel without changing it: when
 // folded, everything in the panel except its heading is hidden (see
 // .collapsible-section in globals.css).
 //
