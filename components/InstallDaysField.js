@@ -23,6 +23,38 @@ export function InstallDaysField({ row, disabled, onSave, inputClassName, idPref
   const [month, setMonth] = useState(() => startOfMonth(saved[0] || todayIso()));
   const wrapRef = useRef(null);
 
+  // The single-day box keeps what's being typed locally. A date box fires a
+  // change for every digit of the year (0002, 0020, 0202, 2026), so saving on
+  // each one wrote nonsense dates and greyed the box out mid-typing. Now a
+  // complete, sensible date saves after a short pause, or when the box loses
+  // focus, and only if it differs from what's stored.
+  const storedDate = row?.install_date || '';
+  const [typed, setTyped] = useState(storedDate);
+  const pendingRef = useRef(null);
+  const timerRef = useRef(null);
+  useEffect(() => { setTyped(storedDate); }, [storedDate]);
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  const sensible = (v) => v === '' || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '2000-01-01' && v <= '2100-12-31');
+
+  // The timer fires after later renders, so it reads the latest props via refs.
+  const latest = useRef({ onSave, storedDate });
+  latest.current = { onSave, storedDate };
+
+  function flushSave() {
+    clearTimeout(timerRef.current);
+    const v = pendingRef.current;
+    pendingRef.current = null;
+    if (v === null || !sensible(v) || v === latest.current.storedDate) return;
+    latest.current.onSave(v ? [v] : []);
+  }
+
+  function scheduleSave(v) {
+    pendingRef.current = v;
+    clearTimeout(timerRef.current);
+    if (sensible(v)) timerRef.current = setTimeout(flushSave, 800);
+  }
+
   function openPicker() {
     setPicked(new Set(saved));
     setMonth(startOfMonth(saved[0] || todayIso()));
@@ -95,9 +127,12 @@ export function InstallDaysField({ row, disabled, onSave, inputClassName, idPref
             type="date"
             min="2000-01-01"
             max="2100-12-31"
-            value={row?.install_date || ''}
-            disabled={disabled}
-            onChange={(e) => onSave(e.target.value ? [e.target.value] : [])}
+            value={typed}
+            onChange={(e) => {
+              setTyped(e.target.value);
+              scheduleSave(e.target.value);
+            }}
+            onBlur={() => flushSave()}
           />
         )}
         <label className="install-days-check" htmlFor={checkId}>
