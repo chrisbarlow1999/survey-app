@@ -17,6 +17,52 @@ function inSeason(d = new Date()) {
   return m === 11 || (m === 0 && day <= 6);
 }
 
+// A faint winter scene in the bottom corner, behind every box: a snowbank
+// along the bottom and a few pine trees with a star on the tallest. Drawn in
+// the theme's own colours at low strength (.festive-backdrop in globals.css),
+// so it shows in the gaps between panels without competing with them.
+function Tree({ x, base, height, star }) {
+  const w = height * 0.62;
+  const tiers = [0, 0.3, 0.56];
+  return (
+    <g>
+      <rect x={x - height * 0.045} y={base - height * 0.12} width={height * 0.09} height={height * 0.14} className="fb-trunk" />
+      {tiers.map((t, i) => {
+        const top = base - height + t * height;
+        const bottom = base - height * 0.1 - (2 - i) * height * 0.16 + (i === 2 ? 0 : 0);
+        const half = (w / 2) * (0.62 + i * 0.19);
+        return (
+          <g key={i}>
+            <path d={`M${x} ${top} L${x + half} ${bottom} L${x - half} ${bottom} Z`} className="fb-tree" />
+            {/* Snow resting on each tier's lower edge. */}
+            <path d={`M${x - half} ${bottom} Q${x - half / 2} ${bottom - 5} ${x} ${bottom - 2} Q${x + half / 2} ${bottom - 6} ${x + half} ${bottom} Z`} className="fb-snow" />
+          </g>
+        );
+      })}
+      {star && (
+        <path
+          d={`M${x} ${base - height - 13} l3.2 6.6 7.2 1 -5.2 5 1.3 7.2 -6.5 -3.4 -6.5 3.4 1.3 -7.2 -5.2 -5 7.2 -1 z`}
+          className="fb-star"
+        />
+      )}
+    </g>
+  );
+}
+
+function FestiveBackdrop() {
+  return (
+    <div className="festive-backdrop no-print" aria-hidden="true">
+      <svg viewBox="0 0 520 300" preserveAspectRatio="xMaxYMax meet" className="fb-scene">
+        <Tree x={300} base={262} height={190} star />
+        <Tree x={410} base={270} height={128} />
+        <Tree x={208} base={274} height={96} />
+        <Tree x={480} base={276} height={78} />
+        <path d="M0 300 L0 272 Q120 252 250 262 Q380 272 520 250 L520 300 Z" className="fb-ground" />
+      </svg>
+    </div>
+  );
+}
+
 function readOff() {
   try { return localStorage.getItem(STORAGE_KEY) === '1'; } catch { return false; }
 }
@@ -147,12 +193,13 @@ export function Snowfall() {
 
   return (
     <>
+      {running && <FestiveBackdrop />}
       {running && <canvas ref={canvasRef} className="snowfall no-print" aria-hidden="true" />}
-      <button type="button" className="snowfall-toggle no-print" onClick={toggle} aria-pressed={!off} title={off ? 'Turn the snow on' : 'Turn the snow off'}>
+      <button type="button" className="snowfall-toggle no-print" onClick={toggle} aria-pressed={!off} title={off ? 'Turn the snow and trees on' : 'Turn the snow and trees off'}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9 4l3 2 3-2M9 20l3-2 3 2M4 10.5l1-3.5-3.5-1M20 10.5l-1-3.5 3.5-1M4 13.5l1 3.5-3.5 1M20 13.5l-1 3.5 3.5 1" />
         </svg>
-        <span>{off ? 'Snow off' : 'Snow on'}</span>
+        <span>{off ? 'Festive off' : 'Festive on'}</span>
       </button>
     </>
   );
