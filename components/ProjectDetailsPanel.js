@@ -284,7 +284,12 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
 
   // Click-to-edit text field. Enter commits, Escape abandons, blur commits —
   // the same contract as a spreadsheet cell.
-  function TextField({ label, fieldKey, placeholder, multiline }) {
+  //
+  // Called as a plain function ({textField({...})}), never as <TextField />.
+  // Declared inside this component, a JSX component would be a brand-new type
+  // on every render, so React would throw the input away on each keystroke and
+  // mount a fresh one with the cursor at the start — typing came out backwards.
+  function textField({ label, fieldKey, placeholder, multiline }) {
     const editing = editingKey === fieldKey;
     const value = values[fieldKey];
     if (!canEdit) {
@@ -337,7 +342,8 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     );
   }
 
-  function SelectField({ label, fieldKey, options, render }) {
+  // Same reason as textField: a plain function, not a component.
+  function selectField({ label, fieldKey, options, render }) {
     const value = values[fieldKey];
     if (!canEdit) {
       return (
@@ -393,37 +399,35 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
       {canEdit && <p className="hint">Click any field to change it — everything saves as you go.</p>}
 
       <div className="kv-grid">
-        <SelectField
-          label="Status"
-          fieldKey="status"
-          options={PROJECT_STATUSES.map((s) => ({ value: s.key, label: s.label }))}
-        />
-        <SelectField
-          label="Owner"
-          fieldKey="owner_id"
-          options={[{ value: '', label: 'Unassigned' }, ...owners.map((o) => ({ value: o.id, label: o.full_name || o.email }))]}
-          render={ownerName}
-        />
-        <SelectField
-          label="Client"
-          fieldKey="client_id"
-          options={clients.map((c) => ({ value: c.id, label: c.name }))}
-          render={clientName}
-        />
-        {(clientSectors.length > 0 || values.sector_id) && (
-          <SelectField
-            label="Sector"
-            fieldKey="sector_id"
-            options={[{ value: '', label: 'None' }, ...clientSectors.map((s) => ({ value: s.id, label: s.name }))]}
-            render={sectorName}
-          />
-        )}
-        <SelectField
-          label="Priority"
-          fieldKey="priority"
-          options={PROJECT_PRIORITIES.map((p) => ({ value: p.key, label: p.label }))}
-          render={priorityLabel}
-        />
+        {selectField({
+          label: 'Status',
+          fieldKey: 'status',
+          options: PROJECT_STATUSES.map((s) => ({ value: s.key, label: s.label })),
+        })}
+        {selectField({
+          label: 'Owner',
+          fieldKey: 'owner_id',
+          options: [{ value: '', label: 'Unassigned' }, ...owners.map((o) => ({ value: o.id, label: o.full_name || o.email }))],
+          render: ownerName,
+        })}
+        {selectField({
+          label: 'Client',
+          fieldKey: 'client_id',
+          options: clients.map((c) => ({ value: c.id, label: c.name })),
+          render: clientName,
+        })}
+        {(clientSectors.length > 0 || values.sector_id) && selectField({
+          label: 'Sector',
+          fieldKey: 'sector_id',
+          options: [{ value: '', label: 'None' }, ...clientSectors.map((s) => ({ value: s.id, label: s.name }))],
+          render: sectorName,
+        })}
+        {selectField({
+          label: 'Priority',
+          fieldKey: 'priority',
+          options: PROJECT_PRIORITIES.map((p) => ({ value: p.key, label: p.label })),
+          render: priorityLabel,
+        })}
         <div className={`kv inline-kv${savingKey === 'due_date' ? ' saving' : ''}`}>
           <div className="k">Due Date</div>
           {canEdit ? (
@@ -504,12 +508,12 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
             <div className="v">{formatInstallDays(values) || '—'}</div>
           )}
         </div>
-        <SelectField
-          label="Install Firm"
-          fieldKey="install_company"
-          options={[{ value: '', label: 'Nobody booked' }, ...companyOptions(companies, values.install_company, { withOther: false })]}
-          render={(v) => v || 'Nobody booked'}
-        />
+        {selectField({
+          label: 'Install Firm',
+          fieldKey: 'install_company',
+          options: [{ value: '', label: 'Nobody booked' }, ...companyOptions(companies, values.install_company, { withOther: false })],
+          render: (v) => v || 'Nobody booked',
+        })}
         {/* Only offered once there's a date: migration 041 refuses a time with
             no day to sit on, and the calendar would have nowhere to put it. */}
         <div className={`kv inline-kv${savingKey === 'install_start_time' ? ' saving' : ''}`}>
@@ -539,16 +543,16 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
           )}
         </div>
         </>)}
-        <TextField label="Reference" fieldKey="reference" placeholder="Add a job number…" />
-        <TextField label="Site" fieldKey="site_location" placeholder="Add a site…" />
-        <TextField label="Address" fieldKey="address" placeholder="Add an address…" multiline />
+        {textField({ label: 'Reference', fieldKey: 'reference', placeholder: 'Add a job number…' })}
+        {textField({ label: 'Site', fieldKey: 'site_location', placeholder: 'Add a site…' })}
+        {textField({ label: 'Address', fieldKey: 'address', placeholder: 'Add an address…', multiline: true })}
       </div>
 
-      <TextField label="Description" fieldKey="description" placeholder="Add a description…" multiline />
+      {textField({ label: 'Description', fieldKey: 'description', placeholder: 'Add a description…', multiline: true })}
 
       <div className="kv-grid">
-        <TextField label="Requested By" fieldKey="requested_by" placeholder="Add a name…" />
-        <TextField label="Requester Email" fieldKey="requester_email" placeholder="Add an email…" />
+        {textField({ label: 'Requested By', fieldKey: 'requested_by', placeholder: 'Add a name…' })}
+        {textField({ label: 'Requester Email', fieldKey: 'requester_email', placeholder: 'Add an email…' })}
       </div>
 
       <p className="project-raised">Raised {formatDateTime(project.created_at)}</p>
