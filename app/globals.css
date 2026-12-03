@@ -1939,6 +1939,26 @@ a.attachment-name:hover{text-decoration:underline;}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .festive-backdrop{--fb-fade:0.14;--fb-tree:#3fae7a;--fb-ground:#3a4a66;--fb-snow:#dfe8f7;--fb-snowman:#dfe8f7;--fb-snowman-edge:#8ea3c4;--fb-hat:#0d1017;--fb-sky:#dfe8f7;--fb-shoot:#ffffff;}}
 @media (prefers-reduced-motion:reduce){.fb-shooting{display:none;}}
 
+/* Fairy lights down the sidebar's right edge (SidebarLights in Snowfall.js).
+   Centred on the 236px sidebar's border, above the shell so they show over it. */
+.sidebar-lights{position:fixed;top:0;left:226px;width:20px;height:100vh;pointer-events:none;z-index:3;}
+.sidebar-lights-wire{position:absolute;inset:0;width:100%;height:100%;}
+.sidebar-lights-wire path{fill:none;stroke:var(--border-strong);stroke-width:1;}
+.sidebar-light{
+  position:absolute;width:5px;height:7px;margin-top:-1px;border-radius:50% 50% 45% 45%;
+  background:var(--bulb);opacity:0.55;
+  box-shadow:0 0 4px var(--bulb);
+  animation:sidebar-twinkle 3.4s ease-in-out infinite;
+}
+/* The little cap where each bulb meets the wire. */
+.sidebar-light::before{content:"";position:absolute;left:1px;top:-2px;width:3px;height:2px;border-radius:1px;background:var(--text-tertiary);}
+@keyframes sidebar-twinkle{
+  0%,100%{opacity:0.45;box-shadow:0 0 3px var(--bulb);}
+  50%{opacity:0.9;box-shadow:0 0 7px var(--bulb);}
+}
+@media (max-width:860px){.sidebar-lights{display:none;}}
+@media (prefers-reduced-motion:reduce){.sidebar-light{animation:none;opacity:0.7;}}
+
 /* Schedule → Map (components/InstallMap.js). */
 .install-map-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:start;}
 .install-map-wrap{min-width:0;}

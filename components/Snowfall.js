@@ -111,6 +111,42 @@ function ShootingStars() {
   );
 }
 
+// A string of fairy lights hanging down the sidebar's right-hand edge: a
+// gently swaying wire with small bulbs in four colours, each twinkling slowly
+// on its own beat. Sits over the sidebar's border, so it never covers a menu
+// item, and ignores the mouse. Desktop only (.sidebar-lights in globals.css).
+const LIGHT_COLOURS = ['#e5484d', '#f5b82e', '#2fa36b', '#3b82f6'];
+const LIGHT_COUNT = 22;
+
+function SidebarLights() {
+  return (
+    <div className="sidebar-lights no-print" aria-hidden="true">
+      <svg viewBox="0 0 20 100" preserveAspectRatio="none" className="sidebar-lights-wire">
+        <path
+          d={`M10 0 ${Array.from({ length: LIGHT_COUNT }, (_, i) => {
+            const y = ((i + 0.5) / LIGHT_COUNT) * 100;
+            return `Q${i % 2 ? 4 : 16} ${y - 100 / LIGHT_COUNT / 2} 10 ${y + 100 / LIGHT_COUNT / 2}`;
+          }).join(' ')}`}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      {Array.from({ length: LIGHT_COUNT }, (_, i) => (
+        <span
+          key={i}
+          className="sidebar-light"
+          style={{
+            top: `${((i + 0.5) / LIGHT_COUNT) * 100}%`,
+            left: i % 2 ? '4px' : '11px',
+            '--bulb': LIGHT_COLOURS[i % LIGHT_COLOURS.length],
+            animationDelay: `${(i * 0.73) % 3.6}s`,
+            animationDuration: `${3 + (i % 3) * 0.7}s`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 function FestiveBackdrop() {
   return (
     <div className="festive-backdrop no-print" aria-hidden="true">
@@ -281,6 +317,7 @@ export function Snowfall() {
   return (
     <>
       {running && <FestiveBackdrop />}
+      {running && <SidebarLights />}
       {running && <canvas ref={canvasRef} className="snowfall no-print" aria-hidden="true" />}
       <button type="button" className="snowfall-toggle no-print" onClick={toggle} aria-pressed={!off} title={off ? 'Turn the snow and trees on' : 'Turn the snow and trees off'}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
