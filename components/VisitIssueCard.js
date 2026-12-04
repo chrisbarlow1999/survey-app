@@ -1,5 +1,7 @@
 'use client';
 
+import { PhotoInput } from './PhotoInput';
+
 // One fault dealt with on a visit: what was wrong, what the engineer did, and
 // proof it's working afterwards. onPhotoChange takes which photo is being set
 // ('problem' | 'working') since there are two per issue.
@@ -19,7 +21,7 @@ export function VisitIssueCard({ issue, index, showRemove, onRemove, onChange, o
       <div className="field-row">
         <div className="field" style={{ flex: '1 1 100%' }}>
           <label>Photo of the Problem</label>
-          <input type="file" accept="image/*" onChange={(e) => { onPhotoChange('problem', e.target.files[0]); e.target.value = ''; }} />
+          <PhotoInput onFiles={(files) => onPhotoChange('problem', files[0])} takeLabel={issue.problemPreview ? 'Retake photo' : 'Take photo'} />
           {issue.problemPreview && (
             <img src={issue.problemPreview} alt="The problem" className="proof-photo" />
           )}
@@ -34,7 +36,7 @@ export function VisitIssueCard({ issue, index, showRemove, onRemove, onChange, o
       <div className="field-row">
         <div className="field" style={{ flex: '1 1 100%' }}>
           <label>Photo of the Screen Working</label>
-          <input type="file" accept="image/*" onChange={(e) => { onPhotoChange('working', e.target.files[0]); e.target.value = ''; }} />
+          <PhotoInput onFiles={(files) => onPhotoChange('working', files[0])} takeLabel={issue.workingPreview ? 'Retake photo' : 'Take photo'} />
           {issue.workingPreview && (
             <img src={issue.workingPreview} alt="Screen working" className="proof-photo" />
           )}

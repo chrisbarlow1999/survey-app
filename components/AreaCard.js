@@ -4,6 +4,7 @@ import { CUSTOM_SCREEN_KEY, OTHER_MOUNT, screenOptions, mountOptions, screenDims
 import { useHardware } from '../lib/useHardware';
 import { BlueprintDiagram } from './BlueprintDiagram';
 import { PhotoWithOverlay } from './PhotoWithOverlay';
+import { PhotoInput } from './PhotoInput';
 
 // One area (e.g. "Reception wall") holding several screens. Size, orientation
 // and mount type are shared across the area — an area mixing screen sizes is
@@ -41,7 +42,7 @@ export function AreaCard({
           <div className="field-row">
             <div className="field" style={{ flex: '1 1 100%' }}>
               <label>Photo of Area</label>
-              <input type="file" accept="image/*" onChange={(e) => { onPhotoChange(e.target.files[0]); e.target.value = ''; }} />
+              <PhotoInput onFiles={(files) => onPhotoChange(files[0])} takeLabel={area.photoPreview ? 'Retake photo' : 'Take photo'} />
               {area.photoPreview && (
                 <>
                   <PhotoWithOverlay
@@ -144,7 +145,7 @@ export function AreaCard({
           <div className="field-row" style={{ marginTop: 14 }}>
             <div className="field" style={{ flex: '1 1 100%' }}>
               <label>Additional Photos (power, network, etc.)</label>
-              <input type="file" accept="image/*" multiple onChange={(e) => { onAdditionalPhotosAdd(e.target.files); e.target.value = ''; }} />
+              <PhotoInput onFiles={onAdditionalPhotosAdd} multiple takeLabel="Take another photo" chooseLabel="Choose photos" />
               {area.additionalPhotos.length > 0 && (
                 <div className="additional-photos-grid">
                   {area.additionalPhotos.map((p) => (

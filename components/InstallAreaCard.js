@@ -1,5 +1,7 @@
 'use client';
 
+import { PhotoInput } from './PhotoInput';
+
 // One area ("Bar wall") with each screen in it signed off separately — the
 // proof photo is per screen, since that's the evidence the install happened.
 export function InstallAreaCard({
@@ -37,7 +39,7 @@ export function InstallAreaCard({
             <div className="field-row">
               <div className="field" style={{ flex: '1 1 100%' }}>
                 <label>Proof Photo</label>
-                <input type="file" accept="image/*" onChange={(e) => { onScreenPhotoChange(screen.id, e.target.files[0]); e.target.value = ''; }} />
+                <PhotoInput onFiles={(files) => onScreenPhotoChange(screen.id, files[0])} takeLabel={screen.photoPreview ? 'Retake photo' : 'Take photo'} />
                 {screen.photoPreview && (
                   <img src={screen.photoPreview} alt="Installed screen" className="install-proof-photo" />
                 )}
