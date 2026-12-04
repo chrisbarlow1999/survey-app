@@ -149,9 +149,12 @@ export function SeasonalTheme() {
 
   return (
     <>
-      {running && <Backdrop key={themeKey} themeKey={themeKey} shooting={theme.shooting} />}
-      {running && theme.lights && <SidebarLights colours={theme.lights} />}
-      {running && <canvas key={themeKey} ref={canvasRef} className="snowfall no-print" aria-hidden="true" />}
+      {/* Keys must differ between these siblings. Both once used the theme
+          name alone, and with two children sharing a key React could take
+          the snow away on "Theme off" but leave the scene behind. */}
+      {running && <Backdrop key={`scene-${themeKey}`} themeKey={themeKey} shooting={theme.shooting} />}
+      {running && theme.lights && <SidebarLights key={`lights-${themeKey}`} colours={theme.lights} />}
+      {running && <canvas key={`particles-${themeKey}`} ref={canvasRef} className="snowfall no-print" aria-hidden="true" />}
       <button
         type="button"
         className="snowfall-toggle no-print"
