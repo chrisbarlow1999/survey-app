@@ -1,4 +1,6 @@
 import { createClient } from '../../../lib/supabaseServer';
+import { SearchSelect } from '../../../components/SearchSelect';
+import { clientOptions } from '../../../lib/searchOptions';
 import { computeStats } from '../../../lib/stats';
 import { StatsStrip } from '../../../components/StatsStrip';
 import { ExportCsvButton } from '../../../components/ExportCsvButton';
@@ -59,12 +61,7 @@ export default async function VisitsPage({ searchParams }) {
       <div className="panel" style={{ padding: '16px' }}>
         <form className="filter-row" method="get">
           <input type="text" name="q" placeholder="Search site or engineer…" defaultValue={q} />
-          <select name="client" defaultValue={clientId}>
-            <option value="">All Clients</option>
-            {(clients || []).map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
+          <SearchSelect name="client" defaultValue={clientId} emptyLabel="All Clients" ariaLabel="Client" options={clientOptions(clients)} />
           <input type="date" name="from" defaultValue={from} title="From date" />
           <input type="date" name="to" defaultValue={to} title="To date" />
           <select name="sort" defaultValue={sort.value} title="Sort by">

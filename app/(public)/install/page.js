@@ -4,6 +4,8 @@ import { companyOptions, OTHER_COMPANY, resolveCompany } from '../../../lib/engi
 import { useEngineerCompanies } from '../../../lib/useEngineerCompanies';
 
 import { useEffect, useState } from 'react';
+import { SearchSelect } from '../../../components/SearchSelect';
+import { clientOptions } from '../../../lib/searchOptions';
 import { createClient } from '../../../lib/supabaseClient';
 import { InstallAreaCard } from '../../../components/InstallAreaCard';
 import { SignaturePad } from '../../../components/SignaturePad';
@@ -227,10 +229,7 @@ export default function NewInstallationPage() {
             </div>
             <div className="field" style={{ flex: 1, minWidth: 200 }}>
               <label className="req">Client</label>
-              <select value={form.clientId} onChange={(e) => setField('clientId', e.target.value)}>
-                <option value="">Please select</option>
-                {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <SearchSelect ariaLabel="Client" value={form.clientId} onChange={(v) => setField('clientId', v)} options={clientOptions(clients)} placeholder="Type the client's name…" />
             </div>
           </div>
           <div className="field-row">

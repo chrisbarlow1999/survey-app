@@ -39,7 +39,7 @@ export default async function VisitReportPage({ params }) {
 
   // Only same-client projects are offered by the link picker below.
   const { data: linkableProjects } = canEdit && visit.client_id
-    ? await supabase.from('projects').select('id, title, reference').eq('client_id', visit.client_id).is('archived_at', null).order('created_at', { ascending: false })
+    ? await supabase.from('projects').select('id, title, reference, site_location, status').eq('client_id', visit.client_id).is('archived_at', null).order('created_at', { ascending: false })
     : { data: [] };
 
   async function signed(path) {

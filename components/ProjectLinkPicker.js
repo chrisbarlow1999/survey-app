@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { logProjectActivity } from '../lib/logProjectActivity';
+import { statusLabel } from '../lib/projectStatus';
+import { SearchSelect } from './SearchSelect';
 
 // Attaches a survey / install / visit to a project after the fact. Engineers
 // filling in the public forms have no idea which project a job belongs to, so
@@ -93,12 +95,21 @@ export function ProjectLinkPicker({ table, recordId, currentProjectId, currentSi
     <div className="kv no-print" style={{ borderColor: 'var(--accent-cyan)' }}>
       <div className="k">Project</div>
       <div className="project-link-row">
-        <select value={value} onChange={(e) => chooseProject(e.target.value)} disabled={busy}>
-          <option value="">Not linked to a project</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>{p.title}{p.reference ? ` (${p.reference})` : ''}</option>
-          ))}
-        </select>
+        {/* Type to find a project by name, job reference or site; a long
+            client list would otherwise be an endless drop-down. */}
+        <SearchSelect
+          ariaLabel="Project"
+          value={value}
+          onChange={chooseProject}
+          disabled={busy}
+          emptyLabel="Not linked to a project"
+          placeholder="Type a project, reference or site…"
+          options={projects.map((p) => ({
+            value: p.id,
+            label: p.reference ? `${p.title} (${p.reference})` : p.title,
+            hint: [p.site_location, p.status ? statusLabel(p.status) : null].filter(Boolean).join(' · ') || undefined,
+          }))}
+        />
         {withSites && sites.length > 0 && (
           <select value={siteValue} onChange={(e) => setSiteValue(e.target.value)} disabled={busy} aria-label="Site">
             <option value="">No particular site</option>

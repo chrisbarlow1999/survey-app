@@ -40,7 +40,7 @@ export default async function InstallationReportPage({ params }) {
 
   // Only same-client projects are offered by the link picker below.
   const { data: linkableProjects } = canEdit && installation.client_id
-    ? await supabase.from('projects').select('id, title, reference').eq('client_id', installation.client_id).is('archived_at', null).order('created_at', { ascending: false })
+    ? await supabase.from('projects').select('id, title, reference, site_location, status').eq('client_id', installation.client_id).is('archived_at', null).order('created_at', { ascending: false })
     : { data: [] };
 
   // Signed URLs for every proof photo, one per screen within each area.

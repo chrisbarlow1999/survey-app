@@ -1,4 +1,6 @@
 import { createClient } from '../../../lib/supabaseServer';
+import { SearchSelect } from '../../../components/SearchSelect';
+import { clientOptions } from '../../../lib/searchOptions';
 import { formatDate } from '../../../lib/formatDate';
 import { NOT_RECORDED } from '../../../lib/engineerCompanies';
 
@@ -102,12 +104,7 @@ export default async function CompaniesPage({ searchParams }) {
           those in by editing the record if you need the history to be complete.
         </p>
         <form className="filter-row" method="get">
-          <select name="client" defaultValue={clientId}>
-            <option value="">All Clients</option>
-            {(clients || []).map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
+          <SearchSelect name="client" defaultValue={clientId} emptyLabel="All Clients" ariaLabel="Client" options={clientOptions(clients)} />
           <input type="date" name="from" defaultValue={from} title="Submitted from" min="2000-01-01" max="2100-12-31" />
           <input type="date" name="to" defaultValue={to} title="Submitted to" min="2000-01-01" max="2100-12-31" />
           <button className="btn btn-primary" type="submit">Filter</button>

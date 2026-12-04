@@ -1,4 +1,6 @@
 import { ArchiveFilter } from './ArchiveFilter';
+import { SearchSelect } from './SearchSelect';
+import { clientOptions } from '../lib/searchOptions';
 import { PROJECT_STATUSES, STATUS_GROUPS } from '../lib/projectStatus';
 import { PROJECT_SORT_OPTIONS, resolveProjectSort } from '../lib/listQuery';
 import { groupSectors } from '../lib/sectors';
@@ -50,12 +52,7 @@ export function ProjectFilters({ params, clients, sectors = [], owners, basePath
         {params?.view && <input type="hidden" name="view" value={params.view} />}
         {params?.start && <input type="hidden" name="start" value={params.start} />}
         <input type="text" name="q" placeholder="Search title, reference or site…" defaultValue={q} />
-        <select name="client" defaultValue={clientId}>
-          <option value="">All Clients</option>
-          {(clients || []).map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </select>
+        <SearchSelect name="client" defaultValue={clientId} emptyLabel="All Clients" ariaLabel="Client" options={clientOptions(clients)} />
         <SectorSelect groups={sectorGroups} value={sectorId} />
         {/* The empty value is the view's default: open work on List and
             Table, everything on the schedule and screen pipeline. */}

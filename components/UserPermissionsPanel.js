@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { SearchSelect } from './SearchSelect';
+import { clientOptions } from '../lib/searchOptions';
 import { createClient } from '../lib/supabaseClient';
 import { suggestPassword } from '../lib/suggestPassword';
 import { logAdminAction } from '../lib/logAdminAction';
@@ -343,14 +345,14 @@ export function UserPermissionsPanel({ currentUserId, initialProfiles, clients, 
                 <div className="field-row" style={{ marginTop: 8, marginBottom: 0 }}>
                   <div className="field" style={{ flex: '1 1 260px' }}>
                     <label>Client (read-only access)</label>
-                    <select
+                    <SearchSelect
+                      ariaLabel="Client (read-only access)"
                       value={viewerClientFor(p.id)}
-                      onChange={(e) => handleViewerClientChange(p.id, e.target.value)}
+                      onChange={(v) => handleViewerClientChange(p.id, v)}
                       disabled={busyKey === `viewer:${p.id}`}
-                    >
-                      <option value="">Please select</option>
-                      {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
+                      options={clientOptions(clients)}
+                      placeholder="Type the client's name…"
+                    />
                   </div>
                 </div>
               )

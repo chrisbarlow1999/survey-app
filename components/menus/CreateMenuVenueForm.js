@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { SearchSelect } from '../SearchSelect';
+import { clientOptions } from '../../lib/searchOptions';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../../lib/supabaseClient';
 
@@ -93,10 +95,7 @@ export function CreateMenuVenueForm({ clients, venues }) {
         </select>
 
         {mode === 'blank' ? (
-          <select value={clientId} onChange={(e) => setClientId(e.target.value)} aria-label="Client">
-            <option value="">Client…</option>
-            {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          <SearchSelect ariaLabel="Client" value={clientId} onChange={setClientId} emptyLabel="Client…" options={clientOptions(clients)} placeholder="Type the client's name…" />
         ) : (
           <select value={sourceId} onChange={(e) => setSourceId(e.target.value)} aria-label="Venue to copy">
             <option value="">Venue to copy…</option>

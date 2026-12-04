@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { SearchSelect } from './SearchSelect';
+import { clientOptions } from '../lib/searchOptions';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { VENUE_KINDS } from '../lib/events';
@@ -87,10 +89,7 @@ export function EventVenueManager({ venues, clients, canEdit }) {
             <div className="field-row">
               <div className="field">
                 <label className="req">Client</label>
-                <select value={form.client_id} onChange={(e) => setField('client_id', e.target.value)}>
-                  <option value="">Choose…</option>
-                  {(clients || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                <SearchSelect ariaLabel="Client" value={form.client_id} onChange={(v) => setField('client_id', v)} emptyLabel="Choose…" options={clientOptions(clients)} placeholder="Type the client's name…" />
               </div>
               <div className="field" style={{ flex: 2, minWidth: 220 }}>
                 <label className="req">Venue name</label>

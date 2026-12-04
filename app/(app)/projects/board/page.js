@@ -1,4 +1,6 @@
 import { createClient } from '../../../../lib/supabaseServer';
+import { SearchSelect } from '../../../../components/SearchSelect';
+import { clientOptions } from '../../../../lib/searchOptions';
 import { ProjectBoard } from '../../../../components/ProjectBoard';
 import { ProjectViewTabs } from '../../../../components/ProjectViewTabs';
 import { SectorSelect } from '../../../../components/ProjectFilters';
@@ -95,10 +97,7 @@ export default async function ProjectBoardPage({ searchParams }) {
       <div className="panel" style={{ padding: '14px 16px' }}>
         <form className="filter-row" method="get">
           <input type="text" name="q" placeholder="Search title, reference or site…" defaultValue={q} />
-          <select name="client" defaultValue={clientId}>
-            <option value="">All Clients</option>
-            {(clients || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          <SearchSelect name="client" defaultValue={clientId} emptyLabel="All Clients" ariaLabel="Client" options={clientOptions(clients)} />
           <SectorSelect
             groups={groupSectors(clientId ? sectors.filter((s) => s.client_id === clientId) : sectors)}
             value={sectorId}

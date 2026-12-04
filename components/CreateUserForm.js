@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { SearchSelect } from './SearchSelect';
+import { clientOptions } from '../lib/searchOptions';
 import { suggestPassword } from '../lib/suggestPassword';
 
 export function CreateUserForm({ clients }) {
@@ -139,10 +141,7 @@ export function CreateUserForm({ clients }) {
             <div className="field-row">
               <div className="field" style={{ flex: '1 1 100%' }}>
                 <label className="req">Client</label>
-                <select value={viewerClientId} onChange={(e) => setViewerClientId(e.target.value)}>
-                  <option value="">Please select</option>
-                  {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                <SearchSelect ariaLabel="Client" value={viewerClientId} onChange={setViewerClientId} options={clientOptions(clients)} placeholder="Type the client's name…" />
                 <p className="hint" style={{ margin: '6px 0 0' }}>
                   This account will only ever see this one client's surveys and installations,
                   read-only — no editing or deleting.

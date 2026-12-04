@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { SearchSelect } from './SearchSelect';
+import { clientOptions } from '../lib/searchOptions';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { AttachmentPicker } from './AttachmentPicker';
@@ -165,14 +167,14 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
         <div className="field-row">
           <div className="field" style={{ flex: 1, minWidth: 200 }}>
             <label className="req">Client</label>
-            <select
+            <SearchSelect
+              ariaLabel="Client"
               value={form.clientId}
               // A sector belongs to one client, so a new client starts with none.
-              onChange={(e) => setForm((f) => ({ ...f, clientId: e.target.value, sectorId: '' }))}
-            >
-              <option value="">Please select</option>
-              {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+              onChange={(v) => setForm((f) => ({ ...f, clientId: v, sectorId: '' }))}
+              options={clientOptions(clients)}
+              placeholder="Type the client's name…"
+            />
           </div>
           {clientSectors.length > 0 && (
             <div className="field" style={{ flex: 1, minWidth: 180 }}>

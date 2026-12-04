@@ -49,7 +49,7 @@ export default async function ReportPage({ params }) {
 
   // Only same-client projects are offered by the link picker below.
   const { data: linkableProjects } = canEdit && survey.client_id
-    ? await supabase.from('projects').select('id, title, reference').eq('client_id', survey.client_id).is('archived_at', null).order('created_at', { ascending: false })
+    ? await supabase.from('projects').select('id, title, reference, site_location, status').eq('client_id', survey.client_id).is('archived_at', null).order('created_at', { ascending: false })
     : { data: [] };
 
   // Signed URLs for photos — the bucket is private, so each photo needs a short-lived link.

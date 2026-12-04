@@ -1,4 +1,6 @@
 import { createClient } from '../../../lib/supabaseServer';
+import { SearchSelect } from '../../../components/SearchSelect';
+import { clientOptions } from '../../../lib/searchOptions';
 import { EventList } from '../../../components/EventList';
 import { SuggestEventsButton } from '../../../components/SuggestEventsButton';
 import { needsChasing } from '../../../lib/events';
@@ -112,10 +114,7 @@ export default async function EventsPage({ searchParams }) {
           source before you email a client about it.
         </p>
         <form className="filter-row" method="get">
-          <select name="client" defaultValue={clientId}>
-            <option value="">All Clients</option>
-            {(clients || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          <SearchSelect name="client" defaultValue={clientId} emptyLabel="All Clients" ariaLabel="Client" options={clientOptions(clients)} />
           <select name="weeks" defaultValue={String(weeks)}>
             {RANGES.map((r) => <option key={r.weeks} value={r.weeks}>{r.label}</option>)}
           </select>

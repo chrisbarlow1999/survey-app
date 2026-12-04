@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { SearchSelect } from './SearchSelect';
+import { clientOptions } from '../lib/searchOptions';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { logAdminAction } from '../lib/logAdminAction';
@@ -241,10 +243,7 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
         </div>
         <div className="field" style={{ flex: '1 1 180px' }}>
           <label>Applies To</label>
-          <select value={newClient} onChange={(e) => setNewClient(e.target.value)}>
-            <option value="">All clients</option>
-            {scopeClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          <SearchSelect ariaLabel="Client" value={newClient} onChange={setNewClient} emptyLabel="All clients" options={clientOptions(scopeClients)} placeholder="Type the client's name…" />
         </div>
         <button className="btn btn-primary" type="submit" disabled={busy}>Add Template</button>
       </form>
@@ -308,10 +307,14 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
                   </div>
                   <div className="field" style={{ flex: '1 1 170px' }}>
                     <label>Applies To</label>
-                    <select value={valueOf(t, 'client_id') || ''} onChange={(e) => patch(t, 'client_id', e.target.value)}>
-                      <option value="">All clients</option>
-                      {(editable ? scopeClients : clients).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
+                    <SearchSelect
+                      ariaLabel="Client"
+                      value={valueOf(t, 'client_id') || ''}
+                      onChange={(v) => patch(t, 'client_id', v)}
+                      emptyLabel="All clients"
+                      options={clientOptions(editable ? scopeClients : clients)}
+                      placeholder="Type the client's name…"
+                    />
                   </div>
                 </div>
 

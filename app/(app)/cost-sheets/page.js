@@ -1,4 +1,6 @@
 import { createClient } from '../../../lib/supabaseServer';
+import { SearchSelect } from '../../../components/SearchSelect';
+import { clientOptions } from '../../../lib/searchOptions';
 import { formatDate } from '../../../lib/formatDate';
 import { formatGBP, formatGBPShort } from '../../../lib/money';
 import { Pagination } from '../../../components/Pagination';
@@ -78,10 +80,7 @@ export default async function CostSheetsPage({ searchParams }) {
           approved one, that&apos;s the figure the job was won at.
         </p>
         <form className="filter-row" method="get">
-          <select name="client" defaultValue={clientId}>
-            <option value="">All Clients</option>
-            {(clients || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          <SearchSelect name="client" defaultValue={clientId} emptyLabel="All Clients" ariaLabel="Client" options={clientOptions(clients)} />
           <select name="status" defaultValue={status}>
             <option value="">All Statuses</option>
             {Object.entries(COST_SHEET_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}

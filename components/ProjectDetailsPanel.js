@@ -15,6 +15,7 @@ import { formatTimeRange } from '../lib/installCalendar';
 import { formatInstallDays, daysToColumns, lastInstallDay, installDaysError } from '../lib/installDays';
 import { InstallDaysField } from './InstallDaysField';
 import { DateSaveInput } from './DateSaveInput';
+import { SearchSelect } from './SearchSelect';
 
 // Planner-style editing: change a field in place, it saves, no Edit button and
 // no separate page. The full form still exists for creating a project and for
@@ -348,7 +349,9 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
   }
 
   // Same reason as textField: a plain function, not a component.
-  function selectField({ label, fieldKey, options, render }) {
+  // `searchable` swaps the drop-down for a type-to-search one, for lists
+  // that keep growing (clients).
+  function selectField({ label, fieldKey, options, render, searchable }) {
     const value = values[fieldKey];
     if (!canEdit) {
       return (
@@ -361,9 +364,20 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     return (
       <div className={`kv inline-kv${savingKey === fieldKey ? ' saving' : ''}`}>
         <div className="k">{label}</div>
-        <select className="inline-select" value={value} onChange={(e) => save(fieldKey, e.target.value)}>
-          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        {searchable ? (
+          <SearchSelect
+            className="inline-search"
+            ariaLabel={label}
+            value={value}
+            onChange={(v) => save(fieldKey, v)}
+            options={options.filter((o) => o.value !== '')}
+            emptyLabel={options.find((o) => o.value === '')?.label || `Choose a ${label.toLowerCase()}`}
+          />
+        ) : (
+          <select className="inline-select" value={value} onChange={(e) => save(fieldKey, e.target.value)}>
+            {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        )}
       </div>
     );
   }
@@ -419,6 +433,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
           label: 'Client',
           fieldKey: 'client_id',
           options: clients.map((c) => ({ value: c.id, label: c.name })),
+          searchable: true,
           render: clientName,
         })}
         {(clientSectors.length > 0 || values.sector_id) && selectField({

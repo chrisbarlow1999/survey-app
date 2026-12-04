@@ -4,6 +4,8 @@ import { companyOptions, OTHER_COMPANY, resolveCompany, splitCompany } from '../
 import { useEngineerCompanies } from '../lib/useEngineerCompanies';
 
 import { useState } from 'react';
+import { SearchSelect } from './SearchSelect';
+import { clientOptions } from '../lib/searchOptions';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { InstallAreaCard } from './InstallAreaCard';
@@ -199,10 +201,7 @@ export function EditInstallationForm({ installation, areasWithUrls, clients, edi
             </div>
           <div className="field" style={{ flex: 1, minWidth: 200 }}>
             <label className="req">Client</label>
-            <select value={form.clientId} onChange={(e) => setField('clientId', e.target.value)}>
-              <option value="">Please select</option>
-              {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            <SearchSelect ariaLabel="Client" value={form.clientId} onChange={(v) => setField('clientId', v)} options={clientOptions(clients)} placeholder="Type the client's name…" />
           </div>
         </div>
         <div className="field-row">
