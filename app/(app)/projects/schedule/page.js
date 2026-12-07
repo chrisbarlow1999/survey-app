@@ -10,7 +10,7 @@ import { screenTotals } from '../../../../lib/screenCount';
 import { engineerHours } from '../../../../lib/surveyScreens';
 import { buildMonthGrid, startOfWeek, addDays, startOfMonth, addMonths, monthLabel, todayIso } from '../../../../lib/installCalendar';
 import { InstallMap } from '../../../../components/InstallMap';
-import { extractPostcode, geocodePostcodes } from '../../../../lib/geocode';
+import { extractPostcode, geocodePostcodes, unplacedReason } from '../../../../lib/geocode';
 import { formatInstallDays } from '../../../../lib/installDays';
 import { loadSectors, projectClientLabel } from '../../../../lib/sectors';
 import { loadEngineerCompanies, activeCompanyNames } from '../../../../lib/engineerCompanies';
@@ -148,7 +148,8 @@ export default async function ProjectSchedulePage({ searchParams }) {
 
   // ---- Map view: where each install is ----
   // A site job uses its site's address, falling back to the project's; a
-  // project job uses the project's. Only the postcode in it is looked up.
+  // project job uses the project's. Only the postcode or Eircode in it is used
+  // (lib/geocode.js).
   const mapPoints = [];
   const unplaced = [];
   let regionCounts = [];
@@ -166,6 +167,7 @@ export default async function ProjectSchedulePage({ searchParams }) {
     const postcodeOf = (r) =>
       (r.site_id ? extractPostcode(siteAddress[r.site_id]) : null) || extractPostcode(projectAddress[r.project_id]);
 
+    const addressOf = (r) => [r.site_id ? siteAddress[r.site_id] : '', projectAddress[r.project_id]].filter(Boolean).join(' ');
     const withPostcode = rows.map((r) => ({ row: r, postcode: postcodeOf(r) }));
     const { places, failed } = await geocodePostcodes(withPostcode.map((x) => x.postcode));
     geocodeFailed = failed;
@@ -174,7 +176,7 @@ export default async function ProjectSchedulePage({ searchParams }) {
     for (const { row, postcode } of withPostcode) {
       const place = postcode ? places.get(postcode) : null;
       if (!place) {
-        unplaced.push({ row, reason: postcode ? `${postcode} not recognised` : 'No postcode in the address' });
+        unplaced.push({ row, reason: unplacedReason(addressOf(row), postcode) });
         continue;
       }
       regions.set(place.region, (regions.get(place.region) || 0) + 1);
@@ -321,12 +323,12 @@ export default async function ProjectSchedulePage({ searchParams }) {
                 </ul>
               )}
               {geocodeFailed && (
-                <p className="error-text">The postcode lookup couldn&apos;t be reached, so some installs may be missing from the map. Try again shortly.</p>
+                <p className="error-text">The UK postcode lookup couldn&apos;t be reached, so some UK installs may be missing from the map. Try again shortly.</p>
               )}
               {unplaced.length > 0 && (
                 <details className="install-map-unplaced">
                   <summary>{unplaced.length} install{unplaced.length === 1 ? '' : 's'} not on the map</summary>
-                  <p className="hint">Add a full postcode to the site&apos;s address to place it.</p>
+                  <p className="hint">Add a full UK postcode or Irish Eircode to the site&apos;s address to place it.</p>
                   {unplaced.map(({ row, reason }) => (
                     <a className="sub-row" key={row.job_key} href={projectHref(row.project_id, '/projects/schedule', params)}>
                       <div>

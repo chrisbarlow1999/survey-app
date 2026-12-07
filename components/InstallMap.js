@@ -14,7 +14,9 @@ const HEAT_JS = 'https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js';
 
 // The UK, Shetland to the Scillies, so the first view is always the whole
 // country however the installs happen to be spread.
-const UK_BOUNDS = [[49.8, -8.7], [60.9, 1.9]];
+// The UK and Ireland together: Shetland to the Scillies, and west far enough
+// for Kerry and Connemara.
+const UK_BOUNDS = [[49.8, -10.7], [60.9, 1.9]];
 
 function loadCss(href) {
   if (document.querySelector(`link[href="${href}"]`)) return;
@@ -146,7 +148,7 @@ export function InstallMap({ points }) {
           Show pins
         </label>
         <button type="button" className="btn btn-ghost" onClick={() => mapRef.current?.fitBounds(UK_BOUNDS)} disabled={!ready}>
-          Whole UK
+          UK &amp; Ireland
         </button>
       </div>
       {loadError ? (
