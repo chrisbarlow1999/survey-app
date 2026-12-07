@@ -8,7 +8,7 @@ import { InstallCalendar } from '../../../../components/InstallCalendar';
 import { projectHref } from '../../../../lib/projectBackLink';
 import { screenTotals } from '../../../../lib/screenCount';
 import { engineerHours } from '../../../../lib/surveyScreens';
-import { buildMonthGrid, startOfWeek, addDays, startOfMonth, addMonths, monthLabel, todayIso } from '../../../../lib/installCalendar';
+import { buildMonthGrid, startOfWeek, addDays, startOfMonth, addMonths, monthLabel, todayIso, formatTimeRange } from '../../../../lib/installCalendar';
 import { InstallMap } from '../../../../components/InstallMap';
 import { extractPostcode, geocodePostcodes, unplacedReason } from '../../../../lib/geocode';
 import { formatInstallDays } from '../../../../lib/installDays';
@@ -188,6 +188,8 @@ export default async function ProjectSchedulePage({ searchParams }) {
         site: row.site_location || '',
         client: projectClientLabel(row) || '',
         days: formatInstallDays(row) || '',
+        // "09:00–17:00"; left off for an all-day booking.
+        time: row.install_start_time ? formatTimeRange(row.install_start_time, row.install_end_time) : '',
         firm: (row.install_company || '').trim(),
         href: projectHref(row.project_id, '/projects/schedule', params),
       });

@@ -51,9 +51,39 @@ function popupFor(jobs) {
     const title = document.createElement('strong');
     title.textContent = j.title;
     const meta = document.createElement('span');
-    meta.textContent = [j.site, j.client, j.days, j.firm || 'No firm booked'].filter(Boolean).join(' · ');
+    meta.textContent = [j.site, j.client, j.days, j.time, j.firm || 'No firm booked'].filter(Boolean).join(' · ');
     a.append(title, meta);
     root.appendChild(a);
+  }
+  return root;
+}
+
+// What shows when you hover over a pin: each install's site, install date(s)
+// and team, so the schedule can be read off the map without clicking. A pin
+// covering many installs lists the first few and counts the rest. Built as
+// DOM, like the popup, so nothing typed into a record is parsed as HTML.
+const TOOLTIP_LIMIT = 5;
+
+function tooltipFor(jobs) {
+  const root = document.createElement('div');
+  root.className = 'install-map-tooltip';
+  for (const j of jobs.slice(0, TOOLTIP_LIMIT)) {
+    const row = document.createElement('div');
+    row.className = 'install-map-tooltip-row';
+    const name = document.createElement('strong');
+    name.textContent = j.site || j.title;
+    const when = document.createElement('span');
+    when.textContent = `Install: ${j.days || 'not booked'}${j.time ? ` · ${j.time}` : ''}`;
+    const team = document.createElement('span');
+    team.textContent = `Team: ${j.firm || 'No firm booked'}`;
+    row.append(name, when, team);
+    root.appendChild(row);
+  }
+  if (jobs.length > TOOLTIP_LIMIT) {
+    const more = document.createElement('div');
+    more.className = 'install-map-tooltip-more';
+    more.textContent = `and ${jobs.length - TOOLTIP_LIMIT} more — click to see them all`;
+    root.appendChild(more);
   }
   return root;
 }
@@ -133,7 +163,7 @@ export function InstallMap({ points }) {
           fillColor: '#111827',
           fillOpacity: 0.85,
         }).bindPopup(popupFor(jobs), { maxWidth: 280 });
-        pin.bindTooltip(jobs.length > 1 ? `${jobs.length} installs` : jobs[0].title);
+        pin.bindTooltip(tooltipFor(jobs), { direction: 'top', offset: [0, -6], opacity: 1 });
         pin.addTo(map);
         layersRef.current.push(pin);
       }
