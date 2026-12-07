@@ -11,7 +11,12 @@ export const metadata = {
 // the attribute off entirely and the stylesheet falls back to the OS setting.
 // Wrapped in try/catch because localStorage throws outright in some privacy
 // modes rather than returning null.
-const themeScript = `(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
+//
+// The same script also marks a page shown inside a frame — a project opened in
+// the board's pop-up (components/ProjectPeek.js) — so the sidebar, back link
+// and seasonal decorations are hidden from the first paint ([data-embedded]
+// in globals.css).
+const themeScript = `(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}try{if(window.self!==window.top){document.documentElement.dataset.embedded='1';}}catch(e){document.documentElement.dataset.embedded='1';}})();`;
 
 export default function RootLayout({ children }) {
   return (

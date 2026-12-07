@@ -115,6 +115,9 @@ export function SeasonalTheme() {
   // Decided after mount: the server doesn't know the visitor's date, their
   // choice, or whether they're previewing.
   useEffect(() => {
+    // Inside the board's project pop-up the page behind already has the
+    // theme; a second copy in the frame would double up.
+    if (document.documentElement.dataset.embedded) return undefined;
     const apply = (preview) => {
       setPreviewing(Boolean(preview));
       setThemeKey(preview || themeFor());

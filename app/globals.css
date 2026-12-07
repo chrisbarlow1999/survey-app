@@ -1934,6 +1934,27 @@ a.attachment-name:hover{text-decoration:underline;}
 .search-select-hint{font-size:12px;color:var(--text-tertiary);font-weight:400;}
 .search-select-none{padding:8px 10px;font-size:13px;color:var(--text-tertiary);}
 
+/* A project opened in a pop-up over the board (components/ProjectPeek.js). */
+.peek-backdrop{position:fixed;inset:0;z-index:60;background:rgba(16,24,40,0.45);display:flex;align-items:center;justify-content:center;padding:max(2vh,12px) max(2vw,12px);}
+.peek{width:min(1240px,100%);height:100%;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--border-strong);border-radius:var(--radius);box-shadow:var(--shadow-md);overflow:hidden;}
+.peek-head{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);}
+.peek-nav{display:flex;align-items:center;gap:6px;}
+.peek-nav .btn{padding:5px 11px;}
+.peek-count{font-size:12.5px;color:var(--text-tertiary);white-space:nowrap;}
+.peek-title{flex:1;min-width:0;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.peek-actions{display:flex;gap:8px;}
+.peek-actions .btn{padding:6px 14px;}
+.peek-body{position:relative;flex:1;min-height:0;}
+.peek-body iframe{width:100%;height:100%;border:0;display:block;background:var(--bg);}
+.peek-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-tertiary);font-size:14px;}
+@media (max-width:640px){.peek-title{display:none;}.peek-backdrop{padding:0;}.peek{border-radius:0;}}
+
+/* The page as it appears inside that pop-up: no sidebar, menu bar, back link
+   or seasonal decorations — just the project. */
+[data-embedded] .sidebar,[data-embedded] .sidebar-toggle,[data-embedded] .sidebar-backdrop,[data-embedded] .back-link{display:none !important;}
+[data-embedded] .shell{display:block;}
+[data-embedded] .shell-content main{padding-top:16px;}
+
 /* Admin → Themes (components/ThemePreviewPanel.js). */
 .theme-list{display:flex;flex-direction:column;gap:6px;}
 .theme-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);}

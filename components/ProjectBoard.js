@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { ProjectPeek } from './ProjectPeek';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { logProjectActivity } from '../lib/logProjectActivity';
@@ -26,6 +27,13 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
   const [overStatus, setOverStatus] = useState(null);
   const [savingId, setSavingId] = useState(null);
   const [error, setError] = useState('');
+  // The project open in the pop-up (ProjectPeek), as an index into peekItems.
+  const [peekIndex, setPeekIndex] = useState(null);
+  const closePeek = useCallback(() => {
+    setPeekIndex(null);
+    // Whatever was changed in the pop-up shows on the cards.
+    router.refresh();
+  }, [router]);
   // Archive columns the person has opened (see the render below).
   const [openArchives, setOpenArchives] = useState([]);
   useEffect(() => {
@@ -56,6 +64,13 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
     const { total, unestimated } = screenTotals(cards);
     return { ...s, cards, screens: total, unestimated };
   });
+
+  // Every card you can see, in board order (left to right, top to bottom), so
+  // Previous / Next in the pop-up walk the board the way you read it.
+  const peekItems = columns
+    .filter((col) => !(isClosed(col.key) && !openArchives.includes(col.key)))
+    .flatMap((col) => col.cards)
+    .map((p) => ({ id: p.id, title: p.title, href: projectHref(p.id, '/projects/board', params) }));
 
   // A project saved with a status no longer in the list would otherwise vanish
   // from the board entirely — surface it rather than lose it.
@@ -160,7 +175,21 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
         </div>
         {/* Carries the board and its filters, so the project's back link
             returns here rather than dumping you on the list. */}
-        <a className="board-card-title" href={projectHref(p.id, '/projects/board', params)}>{p.title}</a>
+        {/* A plain click opens the project in a pop-up over the board;
+            Ctrl/Cmd/middle-click still opens the full page in a new tab. */}
+        <a
+          className="board-card-title"
+          href={projectHref(p.id, '/projects/board', params)}
+          onClick={(e) => {
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const i = peekItems.findIndex((x) => x.id === p.id);
+            if (i < 0) return;
+            e.preventDefault();
+            setPeekIndex(i);
+          }}
+        >
+          {p.title}
+        </a>
         {p.site_location && <div className="board-card-site">{p.site_location}</div>}
         <div className="board-card-foot">
           {total > 0 && (
@@ -272,6 +301,15 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
           );
         })}
       </div>
+
+      {peekIndex !== null && (
+        <ProjectPeek
+          items={peekItems}
+          index={peekIndex}
+          onIndex={setPeekIndex}
+          onClose={closePeek}
+        />
+      )}
     </>
   );
 }
