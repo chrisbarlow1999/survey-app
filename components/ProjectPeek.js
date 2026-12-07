@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 // A project opened in a pop-up over the board, so checking several in a row
 // doesn't mean leaving the board each time.
@@ -42,7 +43,12 @@ export function ProjectPeek({ items, index, onIndex, onClose }) {
 
   if (!item) return null;
 
-  return (
+  // Drawn straight into <body> rather than inside the board. The page sits in
+  // its own layer (.shell in globals.css), and anything inside it, however
+  // high its z-index, stays under the seasonal decorations above that layer,
+  // like the sidebar lights. From <body>, the pop-up covers them; only the
+  // falling snow stays on top, deliberately.
+  return createPortal(
     <div className="peek-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="peek" role="dialog" aria-modal="true" aria-label={item.title}>
         <div className="peek-head">
@@ -80,6 +86,7 @@ export function ProjectPeek({ items, index, onIndex, onClose }) {
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1882,8 +1882,16 @@ a.attachment-name:hover{text-decoration:underline;}
 .install-days-hint{font-size:12px;color:var(--text-tertiary);margin:8px 0 0;}
 /* Seasonal snow (components/Snowfall.js). Above everything, but clicks pass
    straight through the canvas. */
+/* Layer order, bottom to top:
+     0   the faint scene behind the page (.festive-backdrop)
+     1   the page itself (.shell)
+     3   sidebar lights (.sidebar-lights)
+     50  the theme on/off button (.snowfall-toggle)
+     60  pop-ups drawn into <body>, e.g. a project from the board (.peek-backdrop)
+     top the falling snow/particles (.snowfall), which ignore the mouse
+   New seasonal decorations belong at 50 or below, so pop-ups cover them. */
 .snowfall{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000;}
-.snowfall-toggle{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:2147483001;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12px;color:var(--text-secondary);background:var(--surface);border:1px solid var(--border-strong);border-radius:999px;padding:5px 11px 5px 8px;box-shadow:var(--shadow-sm);cursor:pointer;opacity:0.85;}
+.snowfall-toggle{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:50;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12px;color:var(--text-secondary);background:var(--surface);border:1px solid var(--border-strong);border-radius:999px;padding:5px 11px 5px 8px;box-shadow:var(--shadow-sm);cursor:pointer;opacity:0.85;}
 .snowfall-toggle:hover{opacity:1;color:var(--text);}
 .snowfall-toggle svg{width:15px;height:15px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
 .snowfall-toggle[aria-pressed="false"] svg{stroke:var(--text-tertiary);}
