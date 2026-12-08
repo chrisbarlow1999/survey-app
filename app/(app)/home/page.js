@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { createClient } from '../../../lib/supabaseServer';
 import { formatDate, formatDateTime } from '../../../lib/formatDate';
 import { PROJECT_STATUSES, statusLabel, statusTone, CLOSED_STATUSES } from '../../../lib/projectStatus';
@@ -29,6 +30,10 @@ export default async function HomePage() {
   const { data: { user } } = await supabase.auth.getUser();
   const { data: profile } = await supabase
     .from('profiles').select('full_name, email, role').eq('id', user.id).single();
+
+  // Engineers (migration 057) have no projects or records to summarise; their
+  // landing page is their own jobs.
+  if (profile?.role === 'engineer') redirect('/my-jobs');
 
   const firstName = (profile?.full_name || '').split(' ')[0] || null;
   // Client viewers have no projects at all, so their home is just the records

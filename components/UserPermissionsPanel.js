@@ -248,6 +248,7 @@ export function UserPermissionsPanel({ currentUserId, initialProfiles, clients, 
                   <option value="user">User</option>
                   <option value="super_admin">Super Admin</option>
                   <option value="client_viewer">Client Viewer</option>
+                  <option value="engineer">Engineer (internal)</option>
                 </select>
               </div>
             </div>

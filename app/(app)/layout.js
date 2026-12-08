@@ -18,7 +18,7 @@ export default async function AppLayout({ children }) {
   }
 
   return (
-    <AppShell navItems={buildNav(role)} footer={<LogoutButton name={accountName} />}>
+    <AppShell navItems={buildNav(role)} role={role} footer={<LogoutButton name={accountName} />}>
       {children}
     </AppShell>
   );

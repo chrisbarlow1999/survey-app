@@ -41,10 +41,11 @@ function initialExpandedGroups(navItems, pathname) {
 // does a cheap client-side session check after the static page has already
 // loaded, and swaps in the full nav if one's found. Costs nothing for the
 // anonymous majority (no session → no swap, no extra network call).
-export function AppShell({ navItems, footer, checkSession, children }) {
+export function AppShell({ navItems, footer, checkSession, role, children }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [sessionNav, setSessionNav] = useState(null);
+  const [sessionRole, setSessionRole] = useState(null);
   const [accountName, setAccountName] = useState(null);
   const [expandedGroups, setExpandedGroups] = useState(() => initialExpandedGroups(navItems, pathname));
 
@@ -58,6 +59,7 @@ export function AppShell({ navItems, footer, checkSession, children }) {
       if (cancelled) return;
       const upgraded = buildNav(profile?.role || 'user');
       setSessionNav(upgraded);
+      setSessionRole(profile?.role || 'user');
       // The public nav only had Forms, so a group that's now active (never on a
       // public page today, but true if one moves) would otherwise stay shut.
       setExpandedGroups(initialExpandedGroups(upgraded, pathname));
@@ -73,6 +75,9 @@ export function AppShell({ navItems, footer, checkSession, children }) {
   // sessionNav appears once the client-side check finds one. Anonymous
   // visitors get no search box — they have nothing they're allowed to search.
   const authed = !checkSession || Boolean(sessionNav);
+  // Engineers (migration 057) can't see projects or records, so a search box
+  // would only ever come back empty for them.
+  const canSearch = authed && (sessionRole || role) !== 'engineer';
 
   function toggleGroup(label) {
     setExpandedGroups((s) => {
@@ -91,7 +96,7 @@ export function AppShell({ navItems, footer, checkSession, children }) {
 
       <aside className={`sidebar no-print${open ? ' open' : ''}`}>
         <a href="/" className="brand"><span className="mark"></span>ScreenFlow</a>
-        {authed && (
+        {canSearch && (
           <form className="sidebar-search" method="get" action="/search" role="search">
             <input
               type="search"

@@ -21,6 +21,9 @@ import { formatTimeRange } from '../lib/installCalendar';
 import { formatInstallDays, daysToColumns, installDaysError } from '../lib/installDays';
 import { InstallDaysField } from './InstallDaysField';
 import { DateSaveInput } from './DateSaveInput';
+import { EngineerPicker } from './EngineerPicker';
+import { useEngineers } from '../lib/useEngineers';
+import { engineerNames, isInternalTeam } from '../lib/engineers';
 
 function siteToForm(site) {
   const f = freshSiteDetails();
@@ -65,18 +68,27 @@ function hhmm(t) {
 // finish (046). This is what the schedule reads, so it's always on show rather
 // than tucked inside the site's details. Times only unlock once there's a day
 // for them to sit on.
+//
+// Survey and install each have their own team (migration 057): one firm can
+// survey and another install. When a team is our own, the engineers going are
+// picked by name, and the job lands on their rows in the schedule and in their
+// My Jobs.
 function SiteBooking({ site, readOnly, busy, onSave }) {
   const companies = useEngineerCompanies();
+  const engineers = useEngineers();
   const firms = companyOptions(companies, site.install_company, { withOther: false });
+  const surveyFirms = companyOptions(companies, site.survey_company, { withOther: false });
+  const hasSurveyTeam = 'survey_company' in site;
   if (readOnly) {
+    const who = (team, ids) => [team, engineerNames(ids, engineers)].filter(Boolean).join(': ');
     return (
       <div className="site-booking read-only">
         <span className="site-booking-label">Dates</span>
         <span>
           {[
-            `Survey ${site.survey_date ? formatDate(site.survey_date) : 'not booked'}`,
+            `Survey ${site.survey_date ? formatDate(site.survey_date) : 'not booked'}${site.survey_company ? ` (${who(site.survey_company, site.survey_engineer_ids)})` : ''}`,
             site.install_date
-              ? `Install ${formatInstallDays(site)} · ${formatTimeRange(site.install_start_time, site.install_end_time)} · ${site.install_company || 'No firm booked'}`
+              ? `Install ${formatInstallDays(site)} · ${formatTimeRange(site.install_start_time, site.install_end_time)} · ${who(site.install_company, site.install_engineer_ids) || 'No firm booked'}`
               : 'Install not booked',
             `Go-live ${site.due_date ? formatDate(site.due_date) : '—'}`,
           ].join(' · ')}
@@ -84,6 +96,8 @@ function SiteBooking({ site, readOnly, busy, onSave }) {
       </div>
     );
   }
+  const showSurveyEngineers = isInternalTeam(site.survey_company) || (site.survey_engineer_ids || []).length > 0;
+  const showInstallEngineers = isInternalTeam(site.install_company) || (site.install_engineer_ids || []).length > 0;
   return (
     <div className={`site-booking${site.install_date ? ' booked' : ''}`}>
       <span className="site-booking-label">Dates</span>
@@ -116,16 +130,51 @@ function SiteBooking({ site, readOnly, busy, onSave }) {
           />
         </label>
       </div>
-      <span className="site-booking-label">Install</span>
+      <span className="site-booking-label">Teams</span>
+      {hasSurveyTeam && (
+        <>
+          <label className="site-booking-field">
+            <span>Survey team</span>
+            <select value={site.survey_company || ''} disabled={busy} onChange={(e) => onSave(site, 'survey_company', e.target.value || null)}>
+              <option value="">Not decided</option>
+              {surveyFirms.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </label>
+          {showSurveyEngineers && (
+            <div className="site-booking-field">
+              <span>Survey engineers</span>
+              <EngineerPicker
+                label="Survey engineers"
+                engineers={engineers}
+                value={site.survey_engineer_ids || []}
+                disabled={busy}
+                onChange={(ids) => onSave(site, 'survey_engineer_ids', ids)}
+              />
+            </div>
+          )}
+        </>
+      )}
       <label className="site-booking-field">
-        <span>Firm</span>
+        <span>Install team</span>
         <select value={site.install_company || ''} disabled={busy} onChange={(e) => onSave(site, 'install_company', e.target.value || null)}>
           <option value="">Nobody booked</option>
           {firms.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </label>
+      {hasSurveyTeam && showInstallEngineers && (
+        <div className="site-booking-field">
+          <span>Install engineers</span>
+          <EngineerPicker
+            label="Install engineers"
+            engineers={engineers}
+            value={site.install_engineer_ids || []}
+            disabled={busy}
+            onChange={(ids) => onSave(site, 'install_engineer_ids', ids)}
+          />
+        </div>
+      )}
       <label className="site-booking-field">
-        <span>Start</span>
+        <span>Install start</span>
         <input
           type="time"
           value={hhmm(site.install_start_time)}
@@ -135,7 +184,7 @@ function SiteBooking({ site, readOnly, busy, onSave }) {
         />
       </label>
       <label className="site-booking-field">
-        <span>Finish</span>
+        <span>Install finish</span>
         <input
           type="time"
           value={hhmm(site.install_end_time)}
@@ -161,6 +210,8 @@ function Detail({ label, children }) {
 // single-site project using the fields above — adding a site here turns it into
 // a site-based one.
 export function ProjectSitesPanel({ project, sites, surveysBySite, actorName, readOnly }) {
+  // For naming engineers in the activity log.
+  const engineersRef = useEngineers();
   const supabase = createClient();
   const router = useRouter();
   const [openId, setOpenId] = useState(sites.length === 1 ? sites[0].id : null);
@@ -211,6 +262,13 @@ export function ProjectSitesPanel({ project, sites, surveysBySite, actorName, re
     }
     if (field === 'install_company') {
       return patch(site, { install_company: value }, 'Site install firm', `${name}: ${site.install_company || 'Nobody'} → ${value || 'Nobody'}`);
+    }
+    if (field === 'survey_company') {
+      return patch(site, { survey_company: value }, 'Site survey team', `${name}: ${site.survey_company || 'Not decided'} → ${value || 'Not decided'}`);
+    }
+    if (field === 'survey_engineer_ids' || field === 'install_engineer_ids') {
+      const which = field === 'survey_engineer_ids' ? 'Survey' : 'Install';
+      return patch(site, { [field]: value }, `Site ${which.toLowerCase()} engineers`, `${name}: ${engineerNames(value, engineersRef) || 'nobody'}`);
     }
     const start = field === 'install_start_time' ? value : hhmm(site.install_start_time) || null;
     const end = field === 'install_end_time' ? value : hhmm(site.install_end_time) || null;

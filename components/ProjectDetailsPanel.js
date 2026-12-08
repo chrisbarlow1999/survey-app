@@ -16,6 +16,9 @@ import { formatInstallDays, daysToColumns, lastInstallDay, installDaysError } fr
 import { InstallDaysField } from './InstallDaysField';
 import { DateSaveInput } from './DateSaveInput';
 import { SearchSelect } from './SearchSelect';
+import { EngineerPicker } from './EngineerPicker';
+import { useEngineers } from '../lib/useEngineers';
+import { engineerNames, isInternalTeam } from '../lib/engineers';
 
 // Planner-style editing: change a field in place, it saves, no Edit button and
 // no separate page. The full form still exists for creating a project and for
@@ -57,6 +60,7 @@ function InstallSummary({ sites }) {
 export function ProjectDetailsPanel({ project, clients, sectors = [], owners, actorName, canEdit, surveyedScreens = 0, sites = [] }) {
   const supabase = createClient();
   const companies = useEngineerCompanies();
+  const engineers = useEngineers();
   const router = useRouter();
 
   const [values, setValues] = useState({
@@ -69,6 +73,9 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     priority: project.priority || 'normal',
     due_date: project.due_date || '',
     survey_date: project.survey_date || '',
+    survey_company: project.survey_company || '',
+    survey_engineer_ids: project.survey_engineer_ids || [],
+    install_engineer_ids: project.install_engineer_ids || [],
     install_date: project.install_date || '',
     install_extra_dates: project.install_extra_dates || [],
     // Who is booked to do it, and when. Separate from the engineer_company
@@ -130,6 +137,9 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     }
     if (key === 'install_company') {
       return { action: 'Install firm changed', detail: `${from || 'Nobody'} → ${to || 'Nobody'}` };
+    }
+    if (key === 'survey_company') {
+      return { action: 'Survey team changed', detail: `${from || 'Not decided'} → ${to || 'Not decided'}` };
     }
     if (key === 'client_id') {
       return { action: 'Client changed', detail: `${clientName(from)} → ${clientName(to)}` };
@@ -215,7 +225,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
       ...(key === 'client_id' ? { sector_id: '' } : {}),
     }));
 
-    const nullable = ['reference', 'site_location', 'address', 'description', 'due_date', 'survey_date','install_date', 'install_company', 'install_start_time', 'install_end_time', 'owner_id', 'requested_by', 'requester_email', 'screen_count', 'value_gbp', 'sector_id'];
+    const nullable = ['reference', 'site_location', 'address', 'description', 'due_date', 'survey_date', 'survey_company', 'install_date', 'install_company', 'install_start_time', 'install_end_time', 'owner_id', 'requested_by', 'requester_email', 'screen_count', 'value_gbp', 'sector_id'];
     // screen_count is an integer column, so a cleared box has to be written as
     // null. Sending '' would be rejected outright, and sending 0 would claim
     // the project needs no screens.
@@ -244,6 +254,31 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     const entry = activityFor(key, previous, value);
     if (entry) await logProjectActivity(supabase, { projectId: project.id, actorName, ...entry });
 
+    setSavingKey(null);
+    router.refresh();
+  }
+
+  // Named engineers for the survey or install (migration 057). Lists, so they
+  // don't go through save(), which deals in single values.
+  async function saveEngineers(key, ids) {
+    const before = values[key];
+    setSavingKey(key);
+    setError('');
+    setValues((v) => ({ ...v, [key]: ids }));
+    const { error: updErr } = await supabase.from('projects').update({ [key]: ids }).eq('id', project.id);
+    if (updErr) {
+      console.error(updErr);
+      setValues((v) => ({ ...v, [key]: before }));
+      setError('Could not save the engineers.');
+      setSavingKey(null);
+      return;
+    }
+    await logProjectActivity(supabase, {
+      projectId: project.id,
+      actorName,
+      action: key === 'survey_engineer_ids' ? 'Survey engineers changed' : 'Install engineers changed',
+      detail: engineerNames(ids, engineers) || 'Nobody',
+    });
     setSavingKey(null);
     router.refresh();
   }
@@ -539,12 +574,40 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
             the Sites panel. Its own install fields are then a summary kept in
             step by the database, so they're shown, not edited, here. */}
         {sites.length === 0 && (<>
+        {/* Survey and install can be different teams (migration 057); our
+            own engineers are picked by name. */}
+        {'survey_company' in project && selectField({
+          label: 'Survey Team',
+          fieldKey: 'survey_company',
+          options: [{ value: '', label: 'Not decided' }, ...companyOptions(companies, values.survey_company, { withOther: false })],
+          render: (v) => v || 'Not decided',
+        })}
+        {'survey_company' in project && (isInternalTeam(values.survey_company) || values.survey_engineer_ids.length > 0) && (
+          <div className={`kv inline-kv${savingKey === 'survey_engineer_ids' ? ' saving' : ''}`}>
+            <div className="k">Survey Engineers</div>
+            {canEdit ? (
+              <EngineerPicker label="Survey engineers" engineers={engineers} value={values.survey_engineer_ids} onChange={(ids) => saveEngineers('survey_engineer_ids', ids)} />
+            ) : (
+              <div className="v">{engineerNames(values.survey_engineer_ids, engineers) || '—'}</div>
+            )}
+          </div>
+        )}
         {selectField({
-          label: 'Install Firm',
+          label: 'Install Team',
           fieldKey: 'install_company',
           options: [{ value: '', label: 'Nobody booked' }, ...companyOptions(companies, values.install_company, { withOther: false })],
           render: (v) => v || 'Nobody booked',
         })}
+        {'survey_company' in project && (isInternalTeam(values.install_company) || values.install_engineer_ids.length > 0) && (
+          <div className={`kv inline-kv${savingKey === 'install_engineer_ids' ? ' saving' : ''}`}>
+            <div className="k">Install Engineers</div>
+            {canEdit ? (
+              <EngineerPicker label="Install engineers" engineers={engineers} value={values.install_engineer_ids} onChange={(ids) => saveEngineers('install_engineer_ids', ids)} />
+            ) : (
+              <div className="v">{engineerNames(values.install_engineer_ids, engineers) || '—'}</div>
+            )}
+          </div>
+        )}
         {/* Only offered once there's a date: migration 041 refuses a time with
             no day to sit on, and the calendar would have nowhere to put it. */}
         <div className={`kv inline-kv${savingKey === 'install_start_time' ? ' saving' : ''}`}>

@@ -102,6 +102,7 @@ export function CreateUserForm({ clients }) {
               <option value="user">User</option>
               <option value="super_admin">Super Admin</option>
               <option value="client_viewer">Client Viewer</option>
+              <option value="engineer">Engineer (internal)</option>
             </select>
           </div>
         </div>
@@ -133,6 +134,12 @@ export function CreateUserForm({ clients }) {
         )}
         {role === 'super_admin' && (
           <p className="hint">Super admins see every client's surveys and installations — no need to pick specific ones.</p>
+        )}
+        {role === 'engineer' && (
+          <p className="hint">
+            For Linney&apos;s own engineers. They sign in to see the jobs they&apos;re booked on (My jobs) and
+            fill in the engineer forms, and nothing else. PMs can then pick them by name on the schedule.
+          </p>
         )}
         {role === 'client_viewer' && (
           clients.length === 0 ? (

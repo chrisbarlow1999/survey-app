@@ -26,7 +26,8 @@ export async function POST(request) {
     if (!email || !email.trim()) {
       return NextResponse.json({ error: 'Email is required.' }, { status: 400 });
     }
-    if (!['user', 'super_admin', 'client_viewer'].includes(role)) {
+    // 'engineer' (migration 057): an internal engineer who sees only their own jobs.
+    if (!['user', 'super_admin', 'client_viewer', 'engineer'].includes(role)) {
       return NextResponse.json({ error: 'Invalid role.' }, { status: 400 });
     }
     if (role === 'client_viewer' && (!Array.isArray(clientIds) || clientIds.length !== 1)) {
@@ -55,7 +56,9 @@ export async function POST(request) {
       const { error: roleErr } = await admin.from('profiles').update({ role }).eq('id', newUserId);
       if (roleErr) console.error('Failed to set role on new account', roleErr);
     }
-    if (role !== 'super_admin' && Array.isArray(clientIds) && clientIds.length) {
+    // Engineers never get client access: their jobs reach them through
+    // my_schedule(), not through the client's records.
+    if (role !== 'super_admin' && role !== 'engineer' && Array.isArray(clientIds) && clientIds.length) {
       const rows = clientIds.map((clientId) => ({ profile_id: newUserId, client_id: clientId }));
       const { error: grantErr } = await admin.from('profile_clients').insert(rows);
       if (grantErr) console.error('Failed to grant client access on new account', grantErr);
