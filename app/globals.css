@@ -1955,8 +1955,12 @@ a.attachment-name:hover{text-decoration:underline;}
 .photo-input-btn input[type=file]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;border:0;overflow:hidden;clip:rect(0,0,0,0);opacity:0;}
 
 /* Type-to-search drop-down for projects and clients (components/SearchSelect.js). */
-.search-select{position:relative;min-width:0;flex:1 1 220px;}
+/* No flex size of its own: inside a form field (a column) a flex-basis would
+   make it 220px TALL, leaving a gap under the box and pushing the list down.
+   Rows that lay it out side by side size it themselves, below. */
+.search-select{position:relative;min-width:0;}
 .filter-row .search-select{flex:0 1 220px;}
+.project-link-row .search-select{flex:1 1 220px;}
 .search-select-input{width:100%;padding-right:28px !important;cursor:pointer;text-overflow:ellipsis;}
 .search-select-input:focus{cursor:text;}
 .search-select-caret{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--text-tertiary);pointer-events:none;}
