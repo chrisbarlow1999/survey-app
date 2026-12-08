@@ -5,21 +5,37 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta name="robots" content="noindex" />
 <title>Upcoming Events</title>
+<script>
+  // ============================================================
+  //  SETTINGS: fill these in when the page is used as a file
+  //  loaded into the signage software.
+  //
+  //  APP_URL     the survey app's web address, for example
+  //              "https://screenflow.vercel.app" (no slash at the end).
+  //              Leave it empty if the overlay loads the page from the
+  //              app itself (https://<app>/screen/events.html).
+  //  SCREEN_KEY  the same value as SCREEN_KEY in Vercel.
+  //
+  //  The same settings can be given in the address instead:
+  //  events.html?key=...&api=https://...   (the address wins)
+  // ============================================================
+  window.SCREEN_SETTINGS = {
+    APP_URL: "",
+    SCREEN_KEY: "",
+    TITLE: "Upcoming Events",
+    DAYS_AHEAD: 90,        // how far ahead to show (7 to 365)
+    REFRESH_MINUTES: 10,   // how often to fetch new events
+    SECONDS_PER_PAGE: 12   // how long each page of the list stays up
+  };
+</script>
 <!--
-  Office events screen, for the signage software's HTML overlay.
+  Office events screen: a display only, nothing to touch.
 
-  It polls /api/screen/events (app/api/screen/events/route.js) and pages
-  through what comes back. Nothing to click: it runs unattended.
+  Shows events confirmed on /events in the survey app. Every few minutes it
+  asks /api/screen/events (app/api/screen/events/route.js) for the list, and
+  pages through it on its own if it doesn't all fit.
 
-  URL options:
-    ?key=...      required: must match SCREEN_KEY on the server
-    &demo=1       sample data, no key needed, to try it in the overlay
-    &days=90      how far ahead to look (7 to 365)
-    &refresh=10   minutes between updates (at least 2)
-    &page=12      seconds each page of events stays up
-    &title=...    heading text
-    &api=https://your-app.vercel.app
-                  only if this file is hosted somewhere other than the app
+  Add ?demo=1 to see sample events without any setup.
 -->
 <style>
   :root {
@@ -43,6 +59,7 @@
     color: var(--text);
     font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
     cursor: none;
+    user-select: none;
   }
   .screen {
     height: 100vh;
@@ -68,11 +85,7 @@
     letter-spacing: -0.02em;
     line-height: 1;
   }
-  .sub {
-    margin-top: 1vmin;
-    font-size: 2.1vmin;
-    color: var(--muted);
-  }
+  .sub { margin-top: 1vmin; font-size: 2.1vmin; color: var(--muted); }
   .clock { text-align: right; }
   .clock .time {
     font-size: 5.2vmin;
@@ -80,11 +93,7 @@
     font-variant-numeric: tabular-nums;
     line-height: 1;
   }
-  .clock .date {
-    margin-top: 1vmin;
-    font-size: 2.1vmin;
-    color: var(--muted);
-  }
+  .clock .date { margin-top: 1vmin; font-size: 2.1vmin; color: var(--muted); }
 
   /* ---------- Body: next event + list ---------- */
   main {
@@ -94,40 +103,50 @@
     gap: calc(var(--gap) * 1.6);
   }
   @media (orientation: portrait) {
-    main { grid-template-columns: 1fr; grid-template-rows: 38% 1fr; }
+    main { grid-template-columns: 1fr; grid-template-rows: 40% 1fr; }
   }
 
   .hero {
-    position: relative;
     min-height: 0;
     border-radius: 2vmin;
     overflow: hidden;
-    background: linear-gradient(135deg, #1e3a5f, #0f172a 70%);
+    background:
+      radial-gradient(circle at 85% 10%, rgba(56, 189, 248, 0.22), transparent 55%),
+      linear-gradient(160deg, #1b3354 0%, #111b2f 60%, #0d1526 100%);
+    border: 0.15vmin solid var(--line);
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    justify-content: space-between;
+    padding: 3.4vmin;
   }
-  .hero .img {
-    position: absolute;
-    inset: 0;
-    background-size: cover;
-    background-position: center;
+  .hero.is-today {
+    background:
+      radial-gradient(circle at 85% 10%, rgba(239, 68, 68, 0.28), transparent 55%),
+      linear-gradient(160deg, #3a1d2a 0%, #171a2c 60%, #0d1526 100%);
+    border-color: rgba(239, 68, 68, 0.5);
   }
-  .hero .img::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(8, 12, 22, 0.96) 0%, rgba(8, 12, 22, 0.7) 40%, rgba(8, 12, 22, 0.05) 75%);
-  }
-  .hero .body { position: relative; padding: 3vmin; }
   .hero .label {
-    display: inline-block;
-    font-size: 1.8vmin;
+    font-size: 2vmin;
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--accent);
-    margin-bottom: 1.2vmin;
+  }
+  .hero.is-today .label { color: #fca5a5; }
+  .hero .countdown {
+    margin-top: 1.4vmin;
+    font-size: 9vmin;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+  .hero .bigdate {
+    display: flex;
+    align-items: baseline;
+    gap: 1.6vmin;
+    margin-top: 1.6vmin;
+    color: #cbd5e1;
+    font-size: 2.6vmin;
   }
   .hero .title {
     margin: 0 0 1.4vmin;
@@ -139,15 +158,10 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .hero .meta { font-size: 2.4vmin; color: #cbd5e1; line-height: 1.45; }
-  .hero .when { margin-top: 2vmin; }
+  .hero .meta { font-size: 2.5vmin; color: #cbd5e1; line-height: 1.45; }
+  .hero .tags { margin-top: 1.8vmin; }
 
-  .list-wrap {
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap);
-  }
+  .list-wrap { min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
   .list {
     flex: 1;
     min-height: 0;
@@ -211,6 +225,7 @@
     font-weight: 600;
     vertical-align: 0.2vmin;
   }
+  .hero .tag { margin-left: 0; font-size: 2vmin; padding: 0.4vmin 1.2vmin; }
 
   .pill {
     display: inline-block;
@@ -232,6 +247,7 @@
   .empty {
     grid-column: 1 / -1;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
@@ -240,6 +256,7 @@
     line-height: 1.5;
     padding: 4vmin;
   }
+  .empty small { display: block; margin-top: 1.4vmin; font-size: 2vmin; color: #64748b; }
 
   footer {
     display: flex;
@@ -248,7 +265,7 @@
     font-size: 1.6vmin;
     color: #64748b;
   }
-  footer .warn { color: #fbbf24; }
+  .warn { color: #fbbf24; }
   .demo-flag {
     position: fixed;
     top: 1.4vmin;
@@ -269,7 +286,7 @@
   <header>
     <div>
       <h1 id="heading">Upcoming Events</h1>
-      <div class="sub" id="sub">Client stadiums</div>
+      <div class="sub" id="sub"></div>
     </div>
     <div class="clock">
       <div class="time" id="clockTime">--:--</div>
@@ -283,7 +300,7 @@
 
   <footer>
     <span id="updated"></span>
-    <span id="problems" class="warn"></span>
+    <span id="problem" class="warn"></span>
   </footer>
 </div>
 
@@ -291,19 +308,27 @@
 (function () {
   "use strict";
 
-  // ---------- Settings from the URL ----------
+  // ---------- Settings: the address wins over the block at the top ----------
+  var S = window.SCREEN_SETTINGS || {};
   var params = new URLSearchParams(location.search);
-  var KEY = params.get("key") || "";
+  function num(v, def) { var n = Number(v); return isFinite(n) && n > 0 ? n : def; }
+
+  var KEY = params.get("key") || S.SCREEN_KEY || "";
   var DEMO = params.get("demo") === "1";
-  var DAYS = params.get("days") || "";
-  var REFRESH_MIN = Math.max(2, Number(params.get("refresh")) || 10);
-  var PAGE_SEC = Math.max(5, Number(params.get("page")) || 12);
-  var API_BASE = (params.get("api") || "").replace(/\/+$/, "");
+  var DAYS = num(params.get("days"), num(S.DAYS_AHEAD, 90));
+  var REFRESH_MIN = Math.max(2, num(params.get("refresh"), num(S.REFRESH_MINUTES, 10)));
+  var PAGE_SEC = Math.max(5, num(params.get("page"), num(S.SECONDS_PER_PAGE, 12)));
+  var TITLE = params.get("title") || S.TITLE || "Upcoming Events";
+  var SERVED = /^https?:$/.test(location.protocol);
+  var API_BASE = (params.get("api") || S.APP_URL || (SERVED ? location.origin : "")).replace(/\/+$/, "");
   var STORE = "events-screen-cache";
 
-  if (params.get("title")) document.getElementById("heading").textContent = params.get("title");
+  document.getElementById("heading").textContent = TITLE;
+  document.title = TITLE;
 
-  var state = { events: [], updatedAt: null, problems: [], demo: false, stale: false, days: null };
+  var state = { events: [], updatedAt: null, demo: false, days: DAYS };
+  var stale = false;
+  var problem = "";
   var pageIndex = 0;
   var pageTimer = null;
 
@@ -314,23 +339,20 @@
     if (text != null) n.textContent = text;
     return n;
   }
-
   function pad(n) { return (n < 10 ? "0" : "") + n; }
-
   function localIso(d) {
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   }
 
-  // Event dates are plain YYYY-MM-DD at the venue (UK), so compare as calendar
-  // days rather than timestamps.
+  // Event dates are calendar days (YYYY-MM-DD), so compare days, not times.
   function dayNumber(iso) {
-    var p = iso.split("-");
+    var p = String(iso).split("-");
     return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000);
   }
   function daysUntil(iso) { return dayNumber(iso) - dayNumber(localIso(new Date())); }
 
   function parts(iso) {
-    var p = iso.split("-");
+    var p = String(iso).split("-");
     var d = new Date(+p[0], +p[1] - 1, +p[2]);
     return {
       dow: d.toLocaleDateString("en-GB", { weekday: "short" }),
@@ -340,34 +362,35 @@
     };
   }
 
+  function isOn(ev) {
+    return daysUntil(ev.date) <= 0 && ev.endDate && daysUntil(ev.endDate) >= 0;
+  }
+
   function whenLabel(ev) {
     var n = daysUntil(ev.date);
-    if (n <= 0) return { text: ev.endDate && daysUntil(ev.endDate) > 0 ? "On now" : "Today", cls: "today" };
+    if (n <= 0) return { text: isOn(ev) && n < 0 ? "On now" : "Today", cls: "today" };
     if (n === 1) return { text: "Tomorrow", cls: "soon" };
     if (n <= 7) return { text: "In " + n + " days", cls: "soon" };
     if (n < 28) return { text: "In " + n + " days", cls: "" };
-    var w = Math.round(n / 7);
-    return { text: "In " + w + " weeks", cls: "" };
+    return { text: "In " + Math.round(n / 7) + " weeks", cls: "" };
   }
 
   function dateRange(ev) {
     var a = parts(ev.date);
     if (!ev.endDate || ev.endDate === ev.date) return a.long;
-    var b = parts(ev.endDate);
-    return a.long + " – " + b.long;
+    return a.long + " – " + parts(ev.endDate).long;
   }
 
   function metaLine(ev) {
     var bits = [ev.venue];
-    if (ev.town && ev.venue.toLowerCase().indexOf(ev.town.toLowerCase()) === -1) bits.push(ev.town);
-    if (ev.time) bits.push(ev.time);
-    return bits.join(" · ");
+    if (ev.town && String(ev.venue).toLowerCase().indexOf(String(ev.town).toLowerCase()) === -1) bits.push(ev.town);
+    return bits.filter(Boolean).join(" · ");
   }
 
-  // Drop anything already over, in case the cache is from before midnight.
+  // Drop anything already over, in case the saved copy is from before midnight.
   function upcoming() {
     return state.events.filter(function (ev) {
-      return daysUntil(ev.endDate || ev.date) >= 0;
+      return ev && ev.title && ev.date && daysUntil(ev.endDate || ev.date) >= 0;
     });
   }
 
@@ -382,26 +405,27 @@
 
   // ---------- Rendering ----------
   function renderHero(ev) {
-    var hero = el("section", "hero");
-    if (ev.image && /^https:\/\//.test(ev.image)) {
-      var img = el("div", "img");
-      img.style.backgroundImage = "url(" + JSON.stringify(ev.image) + ")";
-      hero.appendChild(img);
-    }
-    var body = el("div", "body");
-    var n = daysUntil(ev.date);
-    body.appendChild(el("div", "label", n <= 0 ? "Happening today" : "Next up"));
-    body.appendChild(el("h2", "title", ev.title));
-    var meta = el("div", "meta");
-    meta.appendChild(el("div", null, dateRange(ev)));
-    meta.appendChild(el("div", null, metaLine(ev)));
-    body.appendChild(meta);
     var w = whenLabel(ev);
-    var when = el("div", "when");
-    when.appendChild(el("span", "pill " + w.cls, w.text));
-    if (ev.type) when.appendChild(el("span", "tag", ev.type));
-    body.appendChild(when);
-    hero.appendChild(body);
+    var today = w.cls === "today";
+    var hero = el("section", "hero" + (today ? " is-today" : ""));
+
+    var top = el("div");
+    top.appendChild(el("div", "label", today ? (w.text === "On now" ? "On now" : "Happening today") : "Next up"));
+    top.appendChild(el("div", "countdown", w.text));
+    var big = el("div", "bigdate");
+    big.appendChild(el("span", null, dateRange(ev)));
+    top.appendChild(big);
+    hero.appendChild(top);
+
+    var bottom = el("div");
+    bottom.appendChild(el("h2", "title", ev.title));
+    bottom.appendChild(el("div", "meta", metaLine(ev)));
+    if (ev.type) {
+      var tags = el("div", "tags");
+      tags.appendChild(el("span", "tag", ev.type));
+      bottom.appendChild(tags);
+    }
+    hero.appendChild(bottom);
     return hero;
   }
 
@@ -418,10 +442,12 @@
     row.appendChild(box);
 
     var info = el("div", "info");
-    var title = el("div", "title", ev.title);
-    info.appendChild(title);
+    info.appendChild(el("div", "title", ev.title));
     var meta = el("div", "meta", metaLine(ev));
-    if (ev.endDate && ev.endDate !== ev.date) meta.textContent += " · until " + parts(ev.endDate).day + " " + parts(ev.endDate).mon;
+    if (ev.endDate && ev.endDate !== ev.date) {
+      var e = parts(ev.endDate);
+      meta.textContent += " · until " + e.day + " " + e.mon;
+    }
     if (ev.type) meta.appendChild(el("span", "tag", ev.type));
     info.appendChild(meta);
     row.appendChild(info);
@@ -430,8 +456,8 @@
     return row;
   }
 
-  // How many rows fit in the list, measured rather than guessed, so the page
-  // works at whatever size the overlay gives it.
+  // How many rows fit, measured rather than guessed, so the page works at
+  // whatever size the overlay gives it.
   function rowsThatFit(list) {
     var probe = renderRow({ title: "x", date: localIso(new Date()), venue: "x" });
     probe.style.visibility = "hidden";
@@ -444,19 +470,26 @@
     return Math.max(1, Math.floor((avail + gap) / (rowH + gap)));
   }
 
+  function showMessage(main, text, small) {
+    var box = el("div", "empty", text);
+    if (small) box.appendChild(el("small", null, small));
+    main.appendChild(box);
+  }
+
   function render() {
     clearTimeout(pageTimer);
     var main = document.getElementById("main");
     main.innerHTML = "";
     var events = upcoming();
 
-    document.querySelector(".demo-flag") && document.querySelector(".demo-flag").remove();
+    var flag = document.querySelector(".demo-flag");
+    if (flag) flag.parentNode.removeChild(flag);
     if (state.demo) document.body.appendChild(el("div", "demo-flag", "SAMPLE DATA"));
 
     if (!events.length) {
-      main.appendChild(el("div", "empty", state.updatedAt
-        ? "No upcoming events found at the watched stadiums."
-        : "Waiting for event data…"));
+      if (state.updatedAt) showMessage(main, "No confirmed events coming up.", "Events confirmed on the Events page appear here.");
+      else if (problem) showMessage(main, "Waiting for event data…", problem);
+      else showMessage(main, "Loading events…");
       return;
     }
 
@@ -471,7 +504,7 @@
     main.appendChild(wrap);
 
     if (!rest.length) {
-      list.appendChild(el("div", "empty", "Nothing else coming up yet."));
+      showMessage(list, "Nothing else coming up yet.");
       return;
     }
 
@@ -506,47 +539,69 @@
   }
 
   function renderFooter() {
-    var updated = document.getElementById("updated");
-    var problems = document.getElementById("problems");
     var count = upcoming().length;
-    var days = state.days ? " in the next " + state.days + " days" : "";
-    document.getElementById("sub").textContent = count + " event" + (count === 1 ? "" : "s") + days;
+    var thisWeek = upcoming().filter(function (ev) { return daysUntil(ev.date) <= 7; }).length;
+    document.getElementById("sub").textContent = state.updatedAt
+      ? count + " event" + (count === 1 ? "" : "s") + " in the next " + (state.days || DAYS) + " days" +
+        (thisWeek ? " · " + thisWeek + " this week" : "")
+      : "";
 
+    var updated = document.getElementById("updated");
     if (state.updatedAt) {
       var t = new Date(state.updatedAt);
-      updated.textContent = (state.stale ? "Couldn't update — showing events from " : "Updated ") +
+      updated.textContent = (stale ? "Couldn't update. Showing events from " : "Updated ") +
         t.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " " + pad(t.getHours()) + ":" + pad(t.getMinutes());
-      updated.className = state.stale ? "warn" : "";
+      updated.className = stale ? "warn" : "";
     } else {
       updated.textContent = "";
     }
-    problems.textContent = state.problems.length ? state.problems[0] + (state.problems.length > 1 ? " (+" + (state.problems.length - 1) + " more)" : "") : "";
+    document.getElementById("problem").textContent = stale || !state.updatedAt ? problem : "";
   }
 
   // ---------- Data ----------
-  function apiUrl() {
-    var u = new URL((API_BASE || location.origin) + "/api/screen/events");
-    if (DEMO) u.searchParams.set("demo", "1");
-    else u.searchParams.set("key", KEY);
-    if (DAYS) u.searchParams.set("days", DAYS);
-    return u.toString();
-  }
 
-  function rangeDays(from, to) {
-    return from && to ? dayNumber(to) - dayNumber(from) : null;
+  // Sample events made in the page itself, so ?demo=1 works anywhere, even
+  // opened straight from a folder with nothing filled in.
+  function demoEvents() {
+    function day(n) { return localIso(new Date(Date.now() + n * 86400000)); }
+    return [
+      { title: "Sample: Stadium concert", date: day(0), venue: "Wembley Stadium", town: "London", type: "Concert" },
+      { title: "Sample: Cup final", date: day(1), venue: "Principality Stadium", town: "Cardiff", type: "Football" },
+      { title: "Sample: Boxing night", date: day(4), venue: "Tottenham Hotspur Stadium", town: "London", type: "Boxing" },
+      { title: "Sample: World tour", date: day(9), venue: "Etihad Stadium", town: "Manchester", type: "Concert" },
+      { title: "Sample: Rugby international", date: day(16), venue: "Principality Stadium", town: "Cardiff", type: "Rugby" },
+      { title: "Sample: Summer festival", date: day(30), endDate: day(32), venue: "London Stadium", town: "London", type: "Festival" },
+      { title: "Sample: Derby day", date: day(38), venue: "Old Trafford", town: "Manchester", type: "Football" },
+      { title: "Sample: Racing weekend", date: day(45), endDate: day(46), venue: "Aintree Racecourse", town: "Liverpool", type: "Racing" },
+      { title: "Sample: Charity match", date: day(52), venue: "Anfield", town: "Liverpool", type: "Football" }
+    ];
   }
 
   function load() {
-    if (!DEMO && !KEY) {
-      state.problems = ["No screen key in the URL: add ?key=… (or ?demo=1 to see sample data)."];
-      renderFooter();
-      render();
+    if (DEMO) {
+      state = { events: demoEvents(), updatedAt: new Date().toISOString(), demo: true, days: DAYS };
+      stale = false;
+      problem = "";
+      render(); renderFooter();
       return;
     }
-    fetch(apiUrl(), { cache: "no-store" })
+    if (!API_BASE) {
+      problem = "Setup needed: put the app's address in APP_URL at the top of this file.";
+      render(); renderFooter();
+      return;
+    }
+    if (!DEMO && !KEY) {
+      problem = "Setup needed: put the screen key in SCREEN_KEY at the top of this file.";
+      render(); renderFooter();
+      return;
+    }
+
+    var url = API_BASE + "/api/screen/events?" + (DEMO ? "demo=1" : "key=" + encodeURIComponent(KEY)) + "&days=" + DAYS;
+
+    fetch(url, { cache: "no-store" })
       .then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (body) {
-          if (!res.ok) throw new Error(body.error || ("Server returned " + res.status));
+          if (!res.ok) throw new Error(body.error || ("The app returned an error (" + res.status + ")."));
           return body;
         });
       })
@@ -554,41 +609,39 @@
         state = {
           events: Array.isArray(body.events) ? body.events : [],
           updatedAt: body.updatedAt || new Date().toISOString(),
-          problems: Array.isArray(body.problems) ? body.problems : [],
           demo: !!body.demo,
-          stale: false,
-          days: rangeDays(body.from, body.to)
+          days: body.days || DAYS
         };
-        try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
-        render();
-        renderFooter();
+        stale = false;
+        problem = "";
+        if (!state.demo) { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+        render(); renderFooter();
       })
       .catch(function (err) {
         // Keep showing what we had; just say it's out of date.
-        state.stale = !!state.updatedAt;
-        state.problems = [err.message || "Couldn't reach the events service."];
+        stale = !!state.updatedAt;
+        problem = (err && err.message && err.message !== "Failed to fetch")
+          ? err.message
+          : "Can't reach the app. Check the screen's internet connection.";
         if (!state.updatedAt) render();
         renderFooter();
       });
   }
 
-  // Start from the last good data, so a restart with no network isn't blank.
-  try {
-    var saved = JSON.parse(localStorage.getItem(STORE) || "null");
-    if (saved && Array.isArray(saved.events) && !DEMO) {
-      state = saved;
-      state.stale = false;
-      render();
-      renderFooter();
-    }
-  } catch (e) {}
+  // Start from the last good list, so a restart with no network isn't blank.
+  if (!DEMO) {
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (saved && Array.isArray(saved.events)) { state = saved; render(); renderFooter(); }
+    } catch (e) {}
+  }
 
   tick();
-  setInterval(tick, 1000 * 5);
+  setInterval(tick, 5000);
   load();
   setInterval(load, REFRESH_MIN * 60 * 1000);
 
-  // Re-flow when the overlay is resized, and re-check "today" just after midnight.
+  // Re-flow if the overlay is resized, and roll "today" over at midnight.
   var resizeTimer;
   window.addEventListener("resize", function () {
     clearTimeout(resizeTimer);
@@ -600,8 +653,8 @@
     if (today !== lastDay) { lastDay = today; render(); renderFooter(); }
   }, 60 * 1000);
 
-  // Players run for weeks; a reload every 12 hours keeps memory in check.
-  // Saved data covers the moment it takes to come back.
+  // Players run for weeks at a time; a reload every 12 hours keeps memory in
+  // check. The saved list covers the moment it takes to come back.
   setTimeout(function () { location.reload(); }, 12 * 60 * 60 * 1000);
 })();
 </script>

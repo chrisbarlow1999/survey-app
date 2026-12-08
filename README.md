@@ -997,44 +997,37 @@ edge rate limiter in front of the API.
 
 ## Office events screen
 
-A full-screen page for the HTML overlay in the signage software, showing what's
-coming up at the client stadiums. Built the way the system architect described:
-an HTML page whose JavaScript polls an API.
+A display-only page for the HTML overlay in the signage software, showing the
+events coming up at the client venues. Nothing to touch: it updates itself and
+pages through the list on its own. Built the way the system architect
+described: an HTML page whose JavaScript polls an API.
 
 - **Page:** `public/screen/events.html`, served at `/screen/events.html`
 - **API:** `app/api/screen/events/route.js`, at `/api/screen/events`
-- **Stadium list:** `lib/screenVenues.js`
 
-It shows Ticketmaster listings for each stadium, plus any event **confirmed**
-by hand on `/events`. Ticketmaster mostly has concerts, tours and some sport;
-most Premier League matches aren't on it, so add those on `/events` and
-confirm them.
+It shows only events **confirmed** on `/events`. The weekly AI draft and the
+checking happen there; the screen just reads the result every 10 minutes, so
+it never calls Claude and costs nothing to run.
 
 ### Setting it up
 
-1. Get a free Ticketmaster key: sign up at developer.ticketmaster.com, and the
-   **Consumer Key** of the default app is the key (5,000 calls a day, which is
-   plenty; the API caches for 15 minutes).
-2. In Vercel's Environment Variables (and `.env.local` to run it locally) set:
-   - `TICKETMASTER_API_KEY`: that Consumer Key
-   - `SCREEN_KEY`: any long random string. It goes in the screen's URL instead
-     of a sign-in; change it to switch old links off.
-   - `SUPABASE_SERVICE_ROLE_KEY` (already set): needed to include events
-     confirmed on `/events`. Without it the screen shows Ticketmaster only.
-3. Redeploy, then point the overlay at
-   `https://<your-app>/screen/events.html?key=<SCREEN_KEY>`
+1. In Vercel's Environment Variables set `SCREEN_KEY` to any long random
+   string, then redeploy. The page has to send it to get events; change it to
+   switch old copies of the page off. (`SUPABASE_SERVICE_ROLE_KEY` must also
+   be set; it already is for approval photos.)
+2. Either:
+   - **Load it from the app:** point the overlay at
+     `https://<your-app>/screen/events.html?key=<SCREEN_KEY>`, or
+   - **Load it as a file:** open `public/screen/events.html`, fill in
+     `APP_URL` and `SCREEN_KEY` in the settings block at the top, and give
+     that file to the scheduling team.
 
-Try it before any of that with `/screen/events.html?demo=1` (sample data, no key).
+Try it with no setup at all: `/screen/events.html?demo=1` (sample data).
 
-Other URL options: `&days=90` (7–365), `&refresh=10` (minutes between updates),
-`&page=12` (seconds per page), `&title=...`, and `&api=https://<your-app>` if
-the HTML file is uploaded into the signage software instead of loaded from the
-app.
+The settings block also has the title, how many days ahead to show, how often
+to refresh and how long each page stays up. Each can be given in the address
+instead (`&title=`, `&days=`, `&refresh=`, `&page=`, `&api=`), and the
+address wins.
 
-### Checking the stadium IDs
-
-The IDs in `lib/screenVenues.js` came from an example page and haven't been
-checked. To look one up:
-`/api/screen/events?key=<SCREEN_KEY>&find=Anfield` lists Ticketmaster's
-matching UK venues with their IDs and upcoming-event counts. If a stadium has a
-wrong ID, the screen's footer shows a warning for it.
+If the screen loses its connection it keeps showing the last list it had, and
+says at the bottom when that was from.
