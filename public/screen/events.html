@@ -23,7 +23,9 @@
     APP_URL: "",
     SCREEN_KEY: "",
     TITLE: "Upcoming Events",
-    DAYS_AHEAD: 90,        // how far ahead to show (7 to 365)
+    LAYOUT: "portrait",    // "portrait" always shows the portrait design;
+                           // "auto" picks by the shape of the screen
+    DAYS_AHEAD: 90,       // how far ahead to show (7 to 365)
     REFRESH_MINUTES: 10,   // how often to fetch new events
     SECONDS_PER_PAGE: 12   // how long each page of the list stays up
   };
@@ -101,9 +103,6 @@
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr);
     gap: calc(var(--gap) * 1.6);
-  }
-  @media (orientation: portrait) {
-    main { grid-template-columns: 1fr; grid-template-rows: 40% 1fr; }
   }
 
   .hero {
@@ -268,7 +267,7 @@
   .warn { color: #fbbf24; }
   .demo-flag {
     position: fixed;
-    top: 1.4vmin;
+    bottom: 1.2vmin;
     left: 50%;
     transform: translateX(-50%);
     padding: 0.6vmin 1.6vmin;
@@ -278,6 +277,58 @@
     font-size: 1.6vmin;
     font-weight: 700;
     letter-spacing: 0.1em;
+  }
+
+  /* ---------- Portrait screens (e.g. 1080 x 1920) ----------
+     One column: a compact "next up" panel on top, then a longer list with
+     bigger text, since a tall screen has room for more rows and is often
+     read from further away. vmin here is the screen's width. */
+  @media (orientation: portrait) {
+    :root { --gap: 1.8vmin; }
+    .screen { padding: 4vmin 4vmin 3vmin; }
+
+    h1 { font-size: 7vmin; }
+    .sub { font-size: 2.8vmin; }
+    .clock .time { font-size: 7vmin; }
+    .clock .date { font-size: 2.6vmin; }
+
+    main {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 3vmin;
+    }
+
+    .hero { justify-content: flex-start; padding: 4.5vmin; border-radius: 2.6vmin; }
+    .hero > div + div { margin-top: 4vmin; }
+    .hero .label { font-size: 2.6vmin; }
+    .hero .countdown { font-size: 13vmin; margin-top: 1.6vmin; }
+    .hero .bigdate { font-size: 3.4vmin; margin-top: 2vmin; }
+    .hero .title { font-size: 6vmin; -webkit-line-clamp: 2; margin-bottom: 1.6vmin; }
+    .hero .meta { font-size: 3.3vmin; }
+    .hero .tag { font-size: 2.6vmin; padding: 0.5vmin 1.6vmin; }
+    .hero .tags { margin-top: 2.4vmin; }
+
+    .row {
+      height: 12.5vmin;
+      grid-template-columns: 12vmin minmax(0, 1fr) auto;
+      gap: 2.6vmin;
+      padding-right: 2.6vmin;
+      border-radius: 1.8vmin;
+    }
+    .datebox .dow { font-size: 2vmin; }
+    .datebox .day { font-size: 5.2vmin; }
+    .datebox .mon { font-size: 2.1vmin; }
+    .info .title { font-size: 3.6vmin; }
+    .info .meta { font-size: 2.7vmin; margin-top: 0.8vmin; }
+    .tag { font-size: 2.1vmin; padding: 0.3vmin 1.2vmin; }
+    .pill { font-size: 2.7vmin; padding: 1vmin 2vmin; }
+
+    .dots { gap: 1.4vmin; min-height: 1.6vmin; }
+    .dots span { width: 1.6vmin; height: 1.6vmin; }
+    .empty { font-size: 4vmin; }
+    .empty small { font-size: 2.6vmin; }
+    footer { font-size: 2.2vmin; }
+    .demo-flag { font-size: 2.2vmin; padding: 0.8vmin 2vmin; }
   }
 </style>
 </head>
@@ -322,6 +373,30 @@
   var SERVED = /^https?:$/.test(location.protocol);
   var API_BASE = (params.get("api") || S.APP_URL || (SERVED ? location.origin : "")).replace(/\/+$/, "");
   var STORE = "events-screen-cache";
+  var LAYOUT = String(params.get("layout") || S.LAYOUT || "auto").toLowerCase();
+
+  // Portrait forced on a wide window: show the page as a 1080 x 1920 screen,
+  // scaled to fit and centred. The page loads itself in a frame of that shape,
+  // so the frame gets exactly the portrait design a real portrait screen
+  // would. On a portrait screen the frame fills it 1:1.
+  if (LAYOUT === "portrait" && params.get("frame") !== "1" && window.innerWidth > window.innerHeight) {
+    var src = new URL(location.href);
+    src.searchParams.set("frame", "1");
+    document.body.innerHTML = "";
+    document.body.style.background = "#000";
+    var frame = document.createElement("iframe");
+    frame.src = src.toString();
+    frame.setAttribute("scrolling", "no");
+    frame.style.cssText = "position:absolute;left:50%;top:50%;width:1080px;height:1920px;border:0;transform-origin:center center;";
+    document.body.appendChild(frame);
+    var fit = function () {
+      var scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+      frame.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return;
+  }
 
   document.getElementById("heading").textContent = TITLE;
   document.title = TITLE;
