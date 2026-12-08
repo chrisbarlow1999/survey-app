@@ -994,3 +994,47 @@ Only the third is real protection: the first two live in the browser and a
 script posting straight to PostgREST skips them. This stops casual abuse and
 runaway scripts, not a determined attacker — that would need a CAPTCHA or an
 edge rate limiter in front of the API.
+
+## Office events screen
+
+A full-screen page for the HTML overlay in the signage software, showing what's
+coming up at the client stadiums. Built the way the system architect described:
+an HTML page whose JavaScript polls an API.
+
+- **Page:** `public/screen/events.html`, served at `/screen/events.html`
+- **API:** `app/api/screen/events/route.js`, at `/api/screen/events`
+- **Stadium list:** `lib/screenVenues.js`
+
+It shows Ticketmaster listings for each stadium, plus any event **confirmed**
+by hand on `/events`. Ticketmaster mostly has concerts, tours and some sport;
+most Premier League matches aren't on it, so add those on `/events` and
+confirm them.
+
+### Setting it up
+
+1. Get a free Ticketmaster key: sign up at developer.ticketmaster.com, and the
+   **Consumer Key** of the default app is the key (5,000 calls a day, which is
+   plenty; the API caches for 15 minutes).
+2. In Vercel's Environment Variables (and `.env.local` to run it locally) set:
+   - `TICKETMASTER_API_KEY`: that Consumer Key
+   - `SCREEN_KEY`: any long random string. It goes in the screen's URL instead
+     of a sign-in; change it to switch old links off.
+   - `SUPABASE_SERVICE_ROLE_KEY` (already set): needed to include events
+     confirmed on `/events`. Without it the screen shows Ticketmaster only.
+3. Redeploy, then point the overlay at
+   `https://<your-app>/screen/events.html?key=<SCREEN_KEY>`
+
+Try it before any of that with `/screen/events.html?demo=1` (sample data, no key).
+
+Other URL options: `&days=90` (7–365), `&refresh=10` (minutes between updates),
+`&page=12` (seconds per page), `&title=...`, and `&api=https://<your-app>` if
+the HTML file is uploaded into the signage software instead of loaded from the
+app.
+
+### Checking the stadium IDs
+
+The IDs in `lib/screenVenues.js` came from an example page and haven't been
+checked. To look one up:
+`/api/screen/events?key=<SCREEN_KEY>&find=Anfield` lists Ticketmaster's
+matching UK venues with their IDs and upcoming-event counts. If a stadium has a
+wrong ID, the screen's footer shows a warning for it.

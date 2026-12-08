@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { logProjectActivity } from '../lib/logProjectActivity';
@@ -24,6 +24,8 @@ import { DateSaveInput } from './DateSaveInput';
 import { EngineerPicker } from './EngineerPicker';
 import { useEngineers } from '../lib/useEngineers';
 import { engineerNames, isInternalTeam } from '../lib/engineers';
+
+const SELF_SURVEY_KEY = 'project-show-self-survey';
 
 function siteToForm(site) {
   const f = freshSiteDetails();
@@ -212,6 +214,17 @@ function Detail({ label, children }) {
 export function ProjectSitesPanel({ project, sites, surveysBySite, actorName, readOnly }) {
   // For naming engineers in the activity log.
   const engineersRef = useEngineers();
+  // The self-survey link under each site is rarely used, so it's hidden until
+  // someone switches it on. Off by default; remembered on this browser.
+  const [showSelfSurvey, setShowSelfSurvey] = useState(false);
+  useEffect(() => {
+    try { setShowSelfSurvey(localStorage.getItem(SELF_SURVEY_KEY) === '1'); } catch { /* stays off */ }
+  }, []);
+  function toggleSelfSurvey(on) {
+    setShowSelfSurvey(on);
+    try { localStorage.setItem(SELF_SURVEY_KEY, on ? '1' : '0'); } catch { /* this visit only */ }
+  }
+  const anySelfSurvey = sites.some((s) => s.self_survey_token);
   const supabase = createClient();
   const router = useRouter();
   const [openId, setOpenId] = useState(sites.length === 1 ? sites[0].id : null);
@@ -439,6 +452,13 @@ export function ProjectSitesPanel({ project, sites, surveysBySite, actorName, re
         </div>
       )}
 
+      {anySelfSurvey && (
+        <label className="install-days-check sites-self-survey-toggle" title="Shows each site's self-survey link inside its details">
+          <input type="checkbox" checked={showSelfSurvey} onChange={(e) => toggleSelfSurvey(e.target.checked)} />
+          Show self-survey links
+        </label>
+      )}
+
       <div className="site-list">
         {sites.map((site, i) => {
           const open = openId === site.id;
@@ -546,7 +566,7 @@ export function ProjectSitesPanel({ project, sites, surveysBySite, actorName, re
                     )}
                   </div>
 
-                  {site.self_survey_token && (
+                  {site.self_survey_token && showSelfSurvey && (
                     <div className="client-panel-section">
                       <div className="k">Self-survey link</div>
                       <p className="hint" style={{ margin: '2px 0 8px' }}>
