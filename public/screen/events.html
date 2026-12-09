@@ -31,7 +31,9 @@
     QUIET_HOURS: "19:00-07:00", // screen goes dark between these times,
                            // to save the panel; "" keeps it on all the time
     REFRESH_MINUTES: 10,   // how often to fetch new data
-    SECONDS_PER_PAGE: 12   // how long each page stays up
+    SECONDS_PER_PAGE: 12,  // how long each page stays up
+    REMOTE_HOLD_SECONDS: 60 // after a left/right press on the remote, stay on
+                           // that page this long before carrying on
   };
 </script>
 <!--
@@ -413,6 +415,27 @@
     letter-spacing: 0.1em;
   }
 
+  /* After a press on the remote: a short note, gone after a few seconds. */
+  .remote-toast {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 1.4vmin 2.6vmin;
+    border-radius: 99vmin;
+    background: rgba(15, 23, 42, 0.92);
+    border: 0.2vmin solid var(--accent);
+    color: var(--text);
+    font-size: 2.4vmin;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    z-index: 5;
+  }
+  .remote-toast.on { opacity: 1; }
+
   /* ---------- Quiet hours: dark, with a small note that moves ---------- */
   .quiet {
     position: fixed;
@@ -539,6 +562,17 @@
   var QUIET = params.has("quiet") ? params.get("quiet") : (S.QUIET_HOURS == null ? "" : String(S.QUIET_HOURS));
   var REFRESH_MIN = Math.max(2, num(params.get("refresh"), num(S.REFRESH_MINUTES, 10)));
   var PAGE_SEC = Math.max(5, num(params.get("page"), num(S.SECONDS_PER_PAGE, 12)));
+  var HOLD_SEC = Math.max(PAGE_SEC, num(params.get("hold"), num(S.REMOTE_HOLD_SECONDS, 60)));
+
+  // The remote: left/right (and the other keys remotes send for them) step
+  // back and forward through the pages. Returns 1, -1 or 0.
+  function remoteDirection(e) {
+    var k = e.key;
+    var c = e.keyCode;
+    if (k === "ArrowRight" || k === "Right" || k === "PageDown" || k === "MediaTrackNext" || k === "MediaFastForward" || c === 39 || c === 34 || c === 417) return 1;
+    if (k === "ArrowLeft" || k === "Left" || k === "PageUp" || k === "MediaTrackPrevious" || k === "MediaRewind" || c === 37 || c === 33 || c === 412) return -1;
+    return 0;
+  }
   var TITLE = params.get("title") || S.TITLE || "Upcoming Events";
   var SERVED = /^https?:$/.test(location.protocol);
   var API_BASE = (params.get("api") || S.APP_URL || (SERVED ? location.origin : "")).replace(/\/+$/, "");
@@ -565,6 +599,14 @@
     };
     fit();
     window.addEventListener("resize", fit);
+    // Remote presses land on this outer page; pass them to the page in the frame.
+    window.addEventListener("keydown", function (e) {
+      var dir = remoteDirection(e);
+      if (!dir) return;
+      e.preventDefault();
+      frame.contentWindow.postMessage({ type: "screen-remote", dir: dir }, "*");
+    });
+    try { window.focus(); } catch (err) {}
     return;
   }
 
@@ -980,38 +1022,97 @@
     for (var i = 1; i < 4; i += 1) document.body.classList.toggle("hv-" + i, headerVariant === i);
   }
 
+  // After a press on the remote the page stays put until this time, so
+  // whoever pressed it has time to read.
+  var holdUntil = 0;
+  var changing = false;
+
   // Every slide change fades out, rearranges the header and brings the next
-  // page in, even when there's only one page, so nothing stays put.
-  function advance() {
+  // (or, from the remote, the previous) page in, even when there's only one
+  // page, so nothing stays put.
+  function step(dir) {
+    if (changing || !current) return;
+    changing = true;
     clearTimeout(timer);
-    timer = setTimeout(function () {
-      var main = document.getElementById("main");
-      var header = document.querySelector("header");
-      main.classList.add("fading");
-      header.classList.add("fading");
-      setTimeout(function () {
-        setHeaderVariant(headerVariant + 1);
+    var main = document.getElementById("main");
+    var header = document.querySelector("header");
+    main.classList.add("fading");
+    header.classList.add("fading");
+    setTimeout(function () {
+      setHeaderVariant(headerVariant + 1);
+      if (dir > 0) {
         if (pageIdx + 1 < current.pages) {
           pageIdx += 1;
           current.show(pageIdx);
         } else {
           mountView((viewIdx + 1) % views.length, 0);
         }
-        main.classList.remove("fading");
-        header.classList.remove("fading");
-        advance();
-      }, 600);
-    }, PAGE_SEC * 1000);
+      } else if (pageIdx > 0) {
+        pageIdx -= 1;
+        current.show(pageIdx);
+      } else {
+        // Back from the first page: the last page of the view before.
+        mountView((viewIdx - 1 + views.length) % views.length, 999);
+      }
+      main.classList.remove("fading");
+      header.classList.remove("fading");
+      changing = false;
+      advance();
+    }, 600);
   }
 
+  function advance() {
+    clearTimeout(timer);
+    var wait = Math.max(PAGE_SEC * 1000, holdUntil - Date.now());
+    timer = setTimeout(function () { step(1); }, wait);
+  }
+
+  // A small note so people know the screen has paused, gone after 4 seconds.
+  var toastTimer = null;
+  function showToast(text) {
+    var t = document.getElementById("remoteToast");
+    if (!t) {
+      t = el("div", "remote-toast");
+      t.id = "remoteToast";
+      document.body.appendChild(t);
+    }
+    t.textContent = text;
+    t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("on"); }, 4000);
+  }
+
+  function remote(dir) {
+    // Dark for the night: leave it dark.
+    if (!dir || document.body.classList.contains("is-quiet")) return;
+    holdUntil = Date.now() + HOLD_SEC * 1000;
+    step(dir);
+    var mins = Math.round(HOLD_SEC / 60);
+    showToast((dir > 0 ? "Next" : "Back") + " · carries on by itself in " +
+      (HOLD_SEC < 90 ? HOLD_SEC + " seconds" : mins + " minutes"));
+  }
+
+  window.addEventListener("keydown", function (e) {
+    var dir = remoteDirection(e);
+    if (!dir) return;
+    e.preventDefault();
+    remote(dir);
+  });
+  // From the outer page, when the portrait frame is in use.
+  window.addEventListener("message", function (e) {
+    if (e.source !== window.parent || !e.data || e.data.type !== "screen-remote") return;
+    remote(e.data.dir > 0 ? 1 : -1);
+  });
+  try { window.focus(); } catch (err) {}
+
   // Rebuild after new data or a resize, staying on the same view if it's
-  // still there.
+  // still there (and on the same page if someone has just used the remote).
   function render() {
     var key = views[viewIdx] ? views[viewIdx].key : "events";
     views = activeViews();
     var idx = 0;
     views.forEach(function (v, i) { if (v.key === key) idx = i; });
-    mountView(idx, 0);
+    mountView(idx, Date.now() < holdUntil ? pageIdx : 0);
     renderFooter();
     var flag = document.querySelector(".demo-flag");
     if (flag) flag.parentNode.removeChild(flag);

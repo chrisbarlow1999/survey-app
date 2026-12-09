@@ -1022,6 +1022,12 @@ It rotates between two pages:
    day shows "+N more". Bank holidays, special days and team birthdays are
    marked on it too (see below). Turn it off with `SHOW_INSTALLS: false`.
 
+**Remote control:** left/right on the screen's remote (sent as arrow keys,
+Page Up/Down or the media back/forward keys) steps back and forward through
+the pages; the screen then stays on that page for `REMOTE_HOLD_SECONDS`
+(default 60) before rotating again. This only works if the signage player
+passes key presses through to the HTML overlay.
+
 **Bank holidays, special days and birthdays** appear on this calendar and on
 the app's Schedule (week and month views). Bank holidays come from GOV.UK's
 England and Wales list, or are worked out if that can't be reached. Special
