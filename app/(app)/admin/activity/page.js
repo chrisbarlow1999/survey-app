@@ -6,6 +6,8 @@ export const dynamic = 'force-dynamic';
 const ACTION_LABELS = {
   create_account: 'created account',
   rename_account: 'renamed account to',
+  set_birthday: 'set the birthday for',
+  remove_birthday: 'removed the birthday for',
   reset_password: 'reset password for',
   change_role: 'changed role for',
   deactivate_account: 'deactivated',

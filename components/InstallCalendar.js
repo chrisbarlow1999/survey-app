@@ -16,6 +16,23 @@ import {
   startOfWeek,
   startOfMonth,
 } from '../lib/installCalendar';
+import { extrasByDate } from '../lib/calendarExtras';
+
+// Bank holidays, special days and birthdays (lib/calendarExtras.js), as small
+// labels under a day's date. A bank holiday is worth seeing before booking
+// work on it; birthdays and special days are for the team.
+function DayMarks({ marks }) {
+  if (!marks?.length) return null;
+  return (
+    <span className="cal-marks">
+      {marks.map((m) => (
+        <span className={`cal-mark mark-${m.kind}`} key={`${m.kind}-${m.title}`} title={m.kind === 'bank' ? `Bank holiday: ${m.title}` : m.title}>
+          {m.kind === 'birthday' ? '🎂 ' : ''}{m.title}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 // The schedule: who is going where, and when.
 //
@@ -100,8 +117,10 @@ function JobBlock({ job, laneCls, entryHref, engineers, forEngineer }) {
   );
 }
 
-export function InstallCalendar({ projects, view, anchor, basePath, params, today, firms, engineers = [], entryHref, newJobHref }) {
+export function InstallCalendar({ projects, view, anchor, basePath, params, today, firms, engineers = [], entryHref, newJobHref, extras = [] }) {
   const rows = projects || [];
+  const marksOn = extrasByDate(extras);
+  const isBankHoliday = (d) => (marksOn.get(d) || []).some((m) => m.kind === 'bank');
   const byDay = bucketByDayAndCompany(rows);
   const lanes = lanesFor(rows, firms);
 
@@ -131,7 +150,7 @@ export function InstallCalendar({ projects, view, anchor, basePath, params, toda
             const isToday = cell.iso === today;
             return (
               <a
-                className={`cal-month-cell${cell.inMonth ? '' : ' outside'}${isToday ? ' today' : ''}${total > 0 ? ' has-jobs' : ''}`}
+                className={`cal-month-cell${cell.inMonth ? '' : ' outside'}${isToday ? ' today' : ''}${total > 0 ? ' has-jobs' : ''}${isBankHoliday(cell.iso) ? ' bank-holiday' : ''}`}
                 key={cell.iso}
                 // Clicking a day opens the week it sits in, which is where the
                 // times and site names are.
@@ -141,6 +160,7 @@ export function InstallCalendar({ projects, view, anchor, basePath, params, toda
                   {Number(cell.iso.slice(8, 10))}
                   {total > 0 && <span className="cal-month-total">{total}</span>}
                 </span>
+                <DayMarks marks={marksOn.get(cell.iso)} />
                 {byCompany.map((c) => {
                   const idx = lanes.indexOf(c.name);
                   return (
@@ -211,9 +231,10 @@ export function InstallCalendar({ projects, view, anchor, basePath, params, toda
           {days.map((d, i) => {
             const { total } = countsForDay(byDay, d);
             return (
-              <div className={`cal-week-head${d === today ? ' today' : ''}`} key={d}>
+              <div className={`cal-week-head${d === today ? ' today' : ''}${isBankHoliday(d) ? ' bank-holiday' : ''}`} key={d}>
                 <span className="cal-week-dayname">{DAY_NAMES[i]}</span>
                 <span className="cal-week-date">{formatDate(d).slice(0, 5)}</span>
+                <DayMarks marks={marksOn.get(d)} />
                 {/* The busy-day signal, across every team. */}
                 {total > 0 && <span className="cal-week-count">{total} job{total === 1 ? '' : 's'}</span>}
               </div>

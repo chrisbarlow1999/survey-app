@@ -6,8 +6,9 @@ import { clientOptions } from '../lib/searchOptions';
 import { createClient } from '../lib/supabaseClient';
 import { suggestPassword } from '../lib/suggestPassword';
 import { logAdminAction } from '../lib/logAdminAction';
+import { BirthdayPicker, birthdayLabel } from './BirthdayForm';
 
-export function UserPermissionsPanel({ currentUserId, initialProfiles, clients, initialGrants }) {
+export function UserPermissionsPanel({ currentUserId, initialProfiles, clients, initialGrants, birthdaysOn = false }) {
   const supabase = createClient();
   const [profiles, setProfiles] = useState(initialProfiles);
   const [grants, setGrants] = useState(
@@ -19,6 +20,32 @@ export function UserPermissionsPanel({ currentUserId, initialProfiles, clients, 
   const [resetDraft, setResetDraft] = useState('');
   const [nameOpenFor, setNameOpenFor] = useState(null); // profileId currently editing their name
   const [nameDraft, setNameDraft] = useState('');
+  const [bdayOpenFor, setBdayOpenFor] = useState(null); // profileId currently editing their birthday
+  const [bdayDraft, setBdayDraft] = useState({ month: null, day: null });
+
+  function openBirthdayEdit(p) {
+    setBdayOpenFor(p.id);
+    setBdayDraft({ month: p.birth_month || null, day: p.birth_day || null });
+  }
+
+  async function saveBirthday(profileId, next) {
+    const key = `bday:${profileId}`;
+    const prev = profiles;
+    const month = next.month && next.day ? next.month : null;
+    const day = next.month && next.day ? next.day : null;
+    setBusyKey(key);
+    setProfiles((p) => p.map((x) => (x.id === profileId ? { ...x, birth_month: month, birth_day: day } : x)));
+    const { error } = await supabase.from('profiles').update({ birth_month: month, birth_day: day }).eq('id', profileId);
+    setBusyKey(null);
+    if (error) {
+      alert('Could not save the birthday. Please try again.');
+      setProfiles(prev);
+    } else {
+      setBdayOpenFor(null);
+      // The date itself isn't copied into the log.
+      logAdminAction(supabase, month ? 'set_birthday' : 'remove_birthday', nameFor(profileId));
+    }
+  }
 
   function nameFor(profileId) {
     const p = profiles.find((x) => x.id === profileId);
@@ -222,6 +249,16 @@ export function UserPermissionsPanel({ currentUserId, initialProfiles, clients, 
                 >
                   {nameOpenFor === p.id ? 'Cancel' : 'Edit Name'}
                 </button>
+                {birthdaysOn && !isClientViewer && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => (bdayOpenFor === p.id ? setBdayOpenFor(null) : openBirthdayEdit(p))}
+                    title={p.birth_month ? `Birthday: ${birthdayLabel(p.birth_month, p.birth_day)}` : 'No birthday set'}
+                  >
+                    {bdayOpenFor === p.id ? 'Cancel' : p.birth_month ? `🎂 ${birthdayLabel(p.birth_month, p.birth_day)}` : 'Add Birthday'}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-ghost"
@@ -270,6 +307,31 @@ export function UserPermissionsPanel({ currentUserId, initialProfiles, clients, 
                   >
                     {busyKey === `name:${p.id}` ? 'Saving…' : 'Save Name'}
                   </button>
+                </div>
+              </div>
+            )}
+
+            {bdayOpenFor === p.id && (
+              <div className="panel" style={{ margin: '10px 0 0', padding: 12 }}>
+                <p className="hint" style={{ margin: '0 0 8px' }}>
+                  Shown on the schedule and the office screen&apos;s calendar (first name only there).
+                  Day and month only.
+                </p>
+                <BirthdayPicker month={bdayDraft.month} day={bdayDraft.day} disabled={busyKey === `bday:${p.id}`} onChange={setBdayDraft} />
+                <div className="actions-row" style={{ justifyContent: 'flex-start', marginTop: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => saveBirthday(p.id, bdayDraft)}
+                    disabled={busyKey === `bday:${p.id}` || !bdayDraft.month || !bdayDraft.day}
+                  >
+                    {busyKey === `bday:${p.id}` ? 'Saving…' : 'Save Birthday'}
+                  </button>
+                  {p.birth_month && (
+                    <button type="button" className="btn btn-ghost" onClick={() => saveBirthday(p.id, { month: null, day: null })} disabled={busyKey === `bday:${p.id}`}>
+                      Remove
+                    </button>
+                  )}
                 </div>
               </div>
             )}

@@ -16,6 +16,8 @@ import { formatInstallDays } from '../../../../lib/installDays';
 import { loadSectors, projectClientLabel } from '../../../../lib/sectors';
 import { loadEngineerCompanies, activeCompanyNames } from '../../../../lib/engineerCompanies';
 import { loadEngineers, engineerNames, isInternalTeam } from '../../../../lib/engineers';
+import { calendarExtras } from '../../../../lib/calendarExtras';
+import { loadBankHolidays } from '../../../../lib/bankHolidays';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,7 +89,7 @@ export default async function ProjectSchedulePage({ searchParams }) {
   // A site that's installed or cancelled is done, whatever the project says.
   const siteDone = (j) => j.site_status === 'installed' || j.site_status === 'cancelled';
 
-  const [{ data: booked, error }, { data: clients }, { data: owners }, { data: lateRows }, { data: unbookedRows }, sectors, companies, engineers] =
+  const [{ data: booked, error }, { data: clients }, { data: owners }, { data: lateRows }, { data: unbookedRows }, sectors, companies, engineers, bankHolidays, birthdayRows] =
     await Promise.all([
       // Anything with a day inside the range: it starts before the range ends
       // and its last day is on or after the range starts.
@@ -110,7 +112,21 @@ export default async function ProjectSchedulePage({ searchParams }) {
       loadSectors(supabase),
       loadEngineerCompanies(supabase),
       loadEngineers(supabase),
+      // Marked on the calendar (lib/calendarExtras.js). Birthdays are the ones
+      // people have added (migration 059); RLS already limits this to staff
+      // and engineers. Before 059 it errors and is simply left off.
+      loadBankHolidays(range.from, range.to),
+      supabase.from('profiles').select('full_name, birth_month, birth_day')
+        .in('role', ['user', 'super_admin', 'engineer']).eq('active', true).not('birth_month', 'is', null),
     ]);
+  const calendarMarks = calendarExtras({
+    from: range.from,
+    toExclusive: range.to,
+    bankHolidays,
+    people: (birthdayRows?.error ? [] : birthdayRows?.data || [])
+      .filter((p) => (p.full_name || '').trim())
+      .map((p) => ({ name: p.full_name.trim(), month: p.birth_month, day: p.birth_day })),
+  });
 
   const firms = activeCompanyNames(companies);
   // Engineers named with no team picked are ours, so they go under our team.
@@ -394,6 +410,7 @@ export default async function ProjectSchedulePage({ searchParams }) {
           engineers={engineers}
           entryHref={entryHref}
           newJobHref={newJobHref}
+          extras={calendarMarks}
         />
       )}
 

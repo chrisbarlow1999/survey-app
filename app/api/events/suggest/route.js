@@ -106,29 +106,41 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Give a valid date range.' }, { status: 400 });
   }
 
+  // 'new' searches only venues that have never been searched, so adding one
+  // venue doesn't mean paying to search the whole list again. 'all' is a
+  // full refresh. (ai_searched_at is from migration 058.)
+  const scope = body.scope === 'new' ? 'new' : 'all';
+
   // RLS applies as this user, so the watch list is the one they can see.
-  const { data: venues, error: venueErr } = await supabase
+  let venueQuery = supabase
     .from('event_venues')
     .select('id, name, kind, town, search_hint, clients(name)')
     .eq('active', true)
     .order('name', { ascending: true })
     .limit(MAX_VENUES);
+  if (scope === 'new') venueQuery = venueQuery.is('ai_searched_at', null);
+  const { data: venues, error: venueErr } = await venueQuery;
 
   if (venueErr) {
     return NextResponse.json({ error: `Could not read the watch list: ${venueErr.message}` }, { status: 500 });
   }
   if (!venues || venues.length === 0) {
     return NextResponse.json(
-      { error: 'No venues on the watch list yet. Add the venues you want watched first.' },
+      {
+        error: scope === 'new'
+          ? 'Every watched venue has been searched before. Choose "All venues" to search them again.'
+          : 'No venues on the watch list yet. Add the venues you want watched first.',
+      },
       { status: 400 }
     );
   }
 
-  // What we already have, so the model isn't asked to re-find it and the reader
-  // isn't shown the same fixture twice.
+  // What we already have at these venues, so the model isn't asked to re-find
+  // it and the reader isn't shown the same fixture twice.
   const { data: known } = await supabase
     .from('venue_events')
     .select('venue_id, event_date, title')
+    .in('venue_id', venues.map((v) => v.id))
     .gte('event_date', from)
     .lte('event_date', to);
 
@@ -226,6 +238,7 @@ Search each venue's own fixtures or what's-on page where you can. Then call reco
       from_date: from,
       to_date: to,
       venue_count: venues.length,
+      scope,
       model: MODEL,
       input_tokens: inputTokens,
       output_tokens: outputTokens,
@@ -294,6 +307,14 @@ Search each venue's own fixtures or what's-on page where you can. Then call reco
     inserted_count: inserted,
     skipped_count: skipped,
   });
+
+  // These venues have now been searched, even if nothing was found: "nothing
+  // on" is still an answer, and searching again would cost the same.
+  const { error: markErr } = await supabase
+    .from('event_venues')
+    .update({ ai_searched_at: new Date().toISOString() })
+    .in('id', venues.map((v) => v.id));
+  if (markErr) console.error('Could not record venue search time', markErr);
 
   return NextResponse.json({
     ok: true,

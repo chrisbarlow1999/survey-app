@@ -50,12 +50,29 @@ export default async function EventsPage({ searchParams }) {
   // same wrong fixture isn't re-suggested and re-read every week.
   if (!showDismissed) query = query.neq('status', 'dismissed');
 
-  const [{ data: raw, error }, { data: clients }, { data: watched }] = await Promise.all([
+  const [{ data: raw, error }, { data: clients }, { data: watched }, searched, lastRuns] = await Promise.all([
     query,
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
     supabase.from('event_venues').select('id, name, town, clients(name)').eq('active', true).order('name', { ascending: true }),
+    // For the AI draft's "only new venues" option (migration 058). Kept apart
+    // from the query above so the rest of the page works before 058 is run.
+    supabase.from('event_venues').select('name, ai_searched_at').eq('active', true).is('ai_searched_at', null).order('name', { ascending: true }),
+    supabase.from('event_ai_runs')
+      .select('ran_at, venue_count, inserted_count, ok, profiles(full_name)')
+      .order('ran_at', { ascending: false })
+      .limit(1),
   ]);
   const venueCount = (watched || []).length;
+  // null means "can't tell yet" (058 not run), so the option is hidden.
+  const newVenues = searched.error ? null : (searched.data || []).map((v) => v.name);
+  const lastRunRow = lastRuns.error ? null : (lastRuns.data || [])[0];
+  const lastRun = lastRunRow ? {
+    at: lastRunRow.ran_at,
+    by: lastRunRow.profiles?.full_name || null,
+    venues: lastRunRow.venue_count,
+    added: lastRunRow.inserted_count,
+    ok: lastRunRow.ok,
+  } : null;
   // For adding and importing events by hand: the watched venues, flattened.
   const venues = (watched || []).map((v) => ({
     id: v.id, name: v.name, town: v.town, client_name: v.clients?.name || null,
@@ -135,7 +152,7 @@ export default async function EventsPage({ searchParams }) {
 
       {canEdit && (
         <div className="panel" style={{ padding: '14px 16px' }}>
-          <SuggestEventsButton from={today} to={to} venueCount={venueCount || 0} />
+          <SuggestEventsButton from={today} to={to} venueCount={venueCount || 0} newVenues={newVenues} lastRun={lastRun} />
         </div>
       )}
 

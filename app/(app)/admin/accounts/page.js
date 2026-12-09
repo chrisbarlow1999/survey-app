@@ -22,11 +22,21 @@ export default async function AdminAccountsPage() {
     );
   }
 
-  const [{ data: profiles, error: profilesError }, { data: clients }, { data: grants }] = await Promise.all([
+  const [{ data: rawProfiles, error: profilesError }, { data: clients }, { data: grants }, birthdays] = await Promise.all([
     supabase.from('profiles').select('id, email, full_name, role, active, created_at').order('created_at', { ascending: true }),
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
     supabase.from('profile_clients').select('profile_id, client_id'),
+    // Separate so the page still works before migration 059 is run; the
+    // birthday control is left off until then.
+    supabase.from('profiles').select('id, birth_month, birth_day'),
   ]);
+  const birthdaysOn = !birthdays.error;
+  const bdayById = new Map((birthdays.data || []).map((b) => [b.id, b]));
+  const profiles = (rawProfiles || []).map((p) => ({
+    ...p,
+    birth_month: bdayById.get(p.id)?.birth_month || null,
+    birth_day: bdayById.get(p.id)?.birth_day || null,
+  }));
 
   return (
     <main>
@@ -55,6 +65,7 @@ export default async function AdminAccountsPage() {
             initialProfiles={profiles || []}
             clients={clients || []}
             initialGrants={grants || []}
+            birthdaysOn={birthdaysOn}
           />
         )}
       </div>

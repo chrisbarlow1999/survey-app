@@ -1019,11 +1019,21 @@ It rotates between two pages:
    from the same feed as the project schedule (`schedule_entries`): project
    installs and schedule jobs marked as installs, cancelled work left out.
    Each install is coloured by installer team, with a key underneath; a busy
-   day shows "+N more". Skipped when nothing is booked. Turn it off with
-   `SHOW_INSTALLS: false`.
+   day shows "+N more". Bank holidays, special days and team birthdays are
+   marked on it too (see below). Turn it off with `SHOW_INSTALLS: false`.
 
-To look after the panel, the two pages use different layouts, the whole
-picture drifts a few pixels every 90 seconds, and between `QUIET_HOURS`
+**Bank holidays, special days and birthdays** appear on this calendar and on
+the app's Schedule (week and month views). Bank holidays come from GOV.UK's
+England and Wales list, or are worked out if that can't be reached. Special
+days (Christmas Eve, Valentine's, Mother's Day, Halloween and so on) are
+listed in `lib/calendarExtras.js`; edit that list to add or remove one.
+Birthdays need migration 059: each person adds their own under **My account**
+(sidebar), or a super admin sets it in Admin > Accounts. Day and month only;
+the office screen shows first names.
+
+To look after the panel, the two pages use different layouts, the title and
+clock move round four positions (top or bottom, clock left or right) at every
+slide change, the whole picture drifts a few pixels every 90 seconds, and between `QUIET_HOURS`
 (default 19:00–07:00) the screen goes dark apart from a small moving note.
 Set `QUIET_HOURS: ""` to keep it on all the time.
 

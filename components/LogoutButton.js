@@ -19,6 +19,7 @@ export function LogoutButton({ name }) {
   return (
     <>
       {name && <div className="sidebar-account-name">{name}</div>}
+      <a className="sidebar-footer-link" href="/account">My account</a>
       <button className="sidebar-footer-link" onClick={handleLogout} disabled={loading}>
         {loading ? 'Signing out…' : 'Log Out'}
       </button>

@@ -107,6 +107,30 @@
   .clock .date { white-space: nowrap; }
   .sub { margin-top: 1vmin; font-size: 2.1vmin; color: var(--muted); }
   .clock { text-align: right; }
+
+  /* Header arrangements, changed at every slide so the brightest text (title
+     and clock) never sits on the same pixels for long:
+     hv-1 clock on the left, hv-2 header at the bottom, hv-3 both. */
+  .screen { grid-template-areas: "head" "main" "foot"; }
+  header { grid-area: head; transition: opacity 0.6s ease; }
+  main { grid-area: main; }
+  footer { grid-area: foot; }
+  header.fading { opacity: 0; }
+  body.hv-1 header, body.hv-3 header { flex-direction: row-reverse; }
+  body.hv-1 .clock, body.hv-3 .clock { text-align: left; }
+  body.hv-1 header > div:first-child, body.hv-3 header > div:first-child { text-align: right; }
+  body.hv-2 .screen, body.hv-3 .screen {
+    grid-template-areas: "main" "head" "foot";
+    grid-template-rows: 1fr auto auto;
+  }
+  body.hv-2 header, body.hv-3 header {
+    align-items: flex-start;
+    padding-bottom: 0;
+    padding-top: 1.6vmin;
+    border-bottom: 0;
+    border-top: 0.3vmin solid var(--line);
+  }
+  body.view-installs.hv-2 header, body.view-installs.hv-3 header { border-top-color: rgba(52, 211, 153, 0.35); }
   .clock .time {
     font-size: 5.2vmin;
     font-weight: 600;
@@ -323,7 +347,24 @@
     word-break: break-word;
   }
   .chip .t { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .more { flex: 0 0 auto; font-size: 1.4vmin; font-weight: 600; color: var(--muted); }
+  /* Bank holidays, special days and birthdays, above the installs. */
+  .xtra {
+    flex: 0 0 auto;
+    padding: 0.25vmin 0.6vmin;
+    border-radius: 0.5vmin;
+    font-size: 1.4vmin;
+    font-weight: 700;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+  .xtra.bank { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+  .xtra.special { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
+  .xtra.birthday { background: rgba(244, 114, 182, 0.2); color: #f9a8d4; }
+  .cell.bank-day { background: #1c1626; }  .more { flex: 0 0 auto; font-size: 1.4vmin; font-weight: 600; color: var(--muted); }
   .legend {
     flex: 0 0 auto;
     display: flex;
@@ -443,6 +484,7 @@
     .cell .num small { font-size: 1.9vmin; }
     .chip { font-size: 1.95vmin; -webkit-line-clamp: 3; padding: 0.4vmin 0.6vmin; border-left-width: 0.6vmin; }
     .more { font-size: 1.9vmin; }
+    .xtra { font-size: 1.85vmin; padding: 0.3vmin 0.6vmin; }
     .legend { font-size: 2.5vmin; gap: 1vmin 3vmin; }
     .legend i { width: 2.2vmin; height: 2.2vmin; }
 
@@ -613,6 +655,16 @@
     return out;
   }
 
+  // Bank holidays, special days and birthdays inside the calendar's range.
+  function calendarExtras() {
+    var span = state.installDays || INSTALL_DAYS;
+    return (state.extras || []).filter(function (x) {
+      if (!x || !x.date || !x.title) return false;
+      var n = daysUntil(x.date);
+      return n >= 0 && n < span;
+    });
+  }
+
   // ---------- Clock ----------
   function tick() {
     var now = new Date();
@@ -771,7 +823,7 @@
       var n = Object.keys(jobs).length;
       return {
         title: "Upcoming Installs",
-        sub: n + " install" + (n === 1 ? "" : "s") + " booked in the next " + (state.installDays || INSTALL_DAYS) + " days"
+        sub: (n ? n + " install" + (n === 1 ? "" : "s") : "No installs") + " booked in the next " + (state.installDays || INSTALL_DAYS) + " days"
       };
     },
     mount: function (main) {
@@ -781,6 +833,9 @@
       var teams = teamColours(items);
       var byDay = {};
       items.forEach(function (it) { (byDay[it.date] = byDay[it.date] || []).push(it); });
+      var extrasOn = {};
+      calendarExtras().forEach(function (x) { (extrasOn[x.date] = extrasOn[x.date] || []).push(x); });
+      var extraKinds = {};
 
       // Whole weeks, Monday to Sunday, from this week to the one holding the
       // last day. Days outside the range are shown dimmed and empty.
@@ -805,6 +860,11 @@
         if (i === 0 || +p[2] === 1) num.appendChild(el("small", null, parts(iso).mon));
         cell.appendChild(num);
         if (inRange) {
+          (extrasOn[iso] || []).forEach(function (x) {
+            extraKinds[x.kind] = true;
+            if (x.kind === "bank") cell.classList.add("bank-day");
+            cell.appendChild(el("div", "xtra " + x.kind, (x.kind === "birthday" ? "🎂 " : "") + x.title));
+          });
           (byDay[iso] || []).forEach(function (it) {
             var chip = el("div", "chip");
             chip.style.borderLeftColor = teams.colour[it.job.team || "No team yet"];
@@ -814,22 +874,26 @@
             ));
             cell.appendChild(chip);
           });
-          if (byDay[iso]) filled.push(cell);
+          if (byDay[iso] || extrasOn[iso]) filled.push(cell);
         }
         cal.appendChild(cell);
       });
       wrap.appendChild(cal);
 
-      if (teams.names.length) {
+      var KIND_KEY = [["bank", "Bank holiday", "rgba(239, 68, 68, 0.55)"], ["special", "Special day", "rgba(167, 139, 250, 0.6)"], ["birthday", "Birthday", "rgba(244, 114, 182, 0.6)"]];
+      var kindsShown = KIND_KEY.filter(function (k) { return extraKinds[k[0]]; });
+      if (teams.names.length || kindsShown.length) {
         var legend = el("div", "legend");
-        teams.names.forEach(function (n) {
+        function swatch(label, colour) {
           var s = el("span");
           var sw = el("i");
-          sw.style.background = teams.colour[n];
+          sw.style.background = colour;
           s.appendChild(sw);
-          s.appendChild(document.createTextNode(n));
+          s.appendChild(document.createTextNode(label));
           legend.appendChild(s);
-        });
+        }
+        teams.names.forEach(function (n) { swatch(n, teams.colour[n]); });
+        kindsShown.forEach(function (k) { swatch(k[1], k[2]); });
         wrap.appendChild(legend);
       }
       main.appendChild(wrap);
@@ -888,7 +952,7 @@
 
   function activeViews() {
     var v = [eventsView];
-    if (SHOW_INSTALLS && installDays().length) v.push(installsView);
+    if (SHOW_INSTALLS && (installDays().length || calendarExtras().length)) v.push(installsView);
     return v;
   }
 
@@ -909,14 +973,24 @@
     current.show(pageIdx);
   }
 
+  // Header arrangement, moved on at every slide (see hv-* in the styles).
+  var headerVariant = 0;
+  function setHeaderVariant(n) {
+    headerVariant = n % 4;
+    for (var i = 1; i < 4; i += 1) document.body.classList.toggle("hv-" + i, headerVariant === i);
+  }
+
+  // Every slide change fades out, rearranges the header and brings the next
+  // page in, even when there's only one page, so nothing stays put.
   function advance() {
     clearTimeout(timer);
     timer = setTimeout(function () {
-      var onlyOne = views.length === 1 && current.pages <= 1;
-      if (onlyOne) { advance(); return; }
       var main = document.getElementById("main");
+      var header = document.querySelector("header");
       main.classList.add("fading");
+      header.classList.add("fading");
       setTimeout(function () {
+        setHeaderVariant(headerVariant + 1);
         if (pageIdx + 1 < current.pages) {
           pageIdx += 1;
           current.show(pageIdx);
@@ -924,6 +998,7 @@
           mountView((viewIdx + 1) % views.length, 0);
         }
         main.classList.remove("fading");
+        header.classList.remove("fading");
         advance();
       }, 600);
     }, PAGE_SEC * 1000);
@@ -1037,6 +1112,14 @@
         { title: "Sample: Retail store", site: "Club shop", client: "Sample Client", team: "Second Crew", days: [day(20), day(21)], startTime: "08:30", endTime: null, screens: 9 },
         { title: "Sample: Video wall", site: "South Stand", client: "Sample Client", team: null, days: [day(24)], startTime: null, endTime: null, screens: 1 },
         { title: "Sample: Menu board swap", site: "Food court", client: "Sample Client", team: "Our team", days: [day(27)], startTime: "07:00", endTime: null, screens: 14 }
+      ],
+      extras: [
+        { date: day(2), kind: "birthday", title: "Sam’s birthday" },
+        { date: day(6), kind: "special", title: "Sample special day" },
+        { date: day(13), kind: "birthday", title: "Alex’s birthday" },
+        { date: day(18), kind: "bank", title: "Sample bank holiday" },
+        { date: day(18), kind: "special", title: "Sample special day" },
+        { date: day(23), kind: "special", title: "Sample special day" }
       ]
     };
   }
@@ -1045,7 +1128,7 @@
     if (DEMO) {
       var demo = demoData();
       var eventsUntil = localIso(new Date(Date.now() + DAYS * 86400000));
-      state = { events: demo.events.filter(function (ev) { return ev.date <= eventsUntil; }), installs: demo.installs, updatedAt: new Date().toISOString(), demo: true, days: DAYS, installDays: INSTALL_DAYS };
+      state = { events: demo.events.filter(function (ev) { return ev.date <= eventsUntil; }), installs: demo.installs, extras: demo.extras, updatedAt: new Date().toISOString(), demo: true, days: DAYS, installDays: INSTALL_DAYS };
       stale = false;
       problem = "";
       render();
@@ -1079,7 +1162,8 @@
           updatedAt: body.updatedAt || new Date().toISOString(),
           demo: false,
           days: body.days || DAYS,
-          installDays: body.installDays || INSTALL_DAYS
+          installDays: body.installDays || INSTALL_DAYS,
+          extras: Array.isArray(body.extras) ? body.extras : []
         };
         stale = false;
         problem = "";

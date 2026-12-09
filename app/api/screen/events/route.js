@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
+import { calendarExtras, shortNames } from '../../../../lib/calendarExtras';
+import { loadBankHolidays } from '../../../../lib/bankHolidays';
 
 // Feeds the office events screen (public/screen/events.html).
 //
@@ -9,7 +11,8 @@ import { NextResponse } from 'next/server';
 // Changing SCREEN_KEY in Vercel switches every old copy of the page off.
 //
 // It also returns the installs booked over the next 30 days (see
-// upcomingInstalls below), which the screen shows as a calendar page.
+// upcomingInstalls below), which the screen shows as a calendar page, with
+// bank holidays, special days and team birthdays marked on it.
 //
 // It returns only events someone has CONFIRMED on /events. The AI drafting
 // runs from the /events page, not from here: the screen polls this every few
@@ -67,6 +70,30 @@ async function upcomingInstalls(supabase, from, days) {
     });
   }
   return { installs: out, installDays: days };
+}
+
+// Bank holidays, special days and team birthdays for the install calendar
+// (lib/calendarExtras.js). Birthdays are opt-in (each person adds their own,
+// migration 059), and the screen gets first names and the date only.
+// Client viewers' accounts are never included.
+async function calendarExtrasFor(supabase, from, days) {
+  const toExclusive = isoDay(new Date(Date.parse(from) + days * 86400000));
+  const [bankHolidays, { data: people, error }] = await Promise.all([
+    loadBankHolidays(from, toExclusive),
+    supabase
+      .from('profiles')
+      .select('full_name, birth_month, birth_day')
+      .in('role', ['user', 'super_admin', 'engineer'])
+      .eq('active', true)
+      .not('birth_month', 'is', null),
+  ]);
+  // Before migration 059 the columns don't exist: show the holidays anyway.
+  if (error) console.error('Birthdays unavailable', error.message);
+  const named = shortNames((error ? [] : people || [])
+    .filter((p) => (p.full_name || '').trim())
+    .map((p) => ({ name: p.full_name, month: p.birth_month, day: p.birth_day })));
+  return calendarExtras({ from, toExclusive, people: named, bankHolidays })
+    .map(({ date, kind, title }) => ({ date, kind, title }));
 }
 
 const HEADERS = {
@@ -167,5 +194,12 @@ export async function GET(request) {
     console.error(err);
   }
 
-  return json({ demo: false, updatedAt: new Date().toISOString(), days, events, installDays, installs });
+  let extras = [];
+  try {
+    extras = await calendarExtrasFor(supabase, from, installDays);
+  } catch (err) {
+    console.error(err);
+  }
+
+  return json({ demo: false, updatedAt: new Date().toISOString(), days, events, installDays, installs, extras });
 }

@@ -2125,3 +2125,32 @@ a.attachment-name:hover{text-decoration:underline;}
 .ss-detour{display:flex;justify-content:center;margin:0 0 10px;}
 .ss-nav{display:flex;justify-content:space-between;gap:10px;margin:4px 0 32px;}
 .ss-nav .btn{min-width:120px;min-height:44px;}
+
+/* "Draft events with AI" confirmation (components/SuggestEventsButton.js). */
+.ai-cost-warning{margin:0 0 12px;padding:10px 12px;border:1px solid var(--caution-line);background:var(--caution-soft);border-radius:var(--radius-sm);font-size:14px;line-height:1.45;}
+.ai-cost-warning strong{color:var(--caution);}
+.ai-recent-warning{margin:0 0 12px;padding:10px 12px;border:1px solid var(--danger-line);background:var(--danger-soft);border-radius:var(--radius-sm);font-size:14px;line-height:1.45;}
+.ai-recent-warning strong{color:var(--danger);}
+.ai-scope{border:0;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;}
+.ai-scope legend{font-weight:600;font-size:14px;margin-bottom:6px;padding:0;}
+.ai-scope label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;}
+.ai-scope label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);}
+.ai-scope label.disabled{opacity:0.55;cursor:default;}
+.ai-scope input{margin-top:3px;}
+.ai-scope label > span{display:flex;flex-direction:column;gap:2px;font-size:14px;}
+
+/* Bank holidays, special days and birthdays on the schedule calendar
+   (components/InstallCalendar.js, lib/calendarExtras.js). */
+.cal-marks{display:flex;flex-direction:column;gap:2px;margin:1px 0;}
+.cal-mark{font-size:10.5px;line-height:1.35;font-weight:600;padding:0 6px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cal-mark.mark-bank{background:var(--danger-soft);color:var(--danger);border:1px solid var(--danger-line);}
+.cal-mark.mark-special{background:#F4F0FF;color:#6D28D9;border:1px solid #DDD3FB;}
+.cal-mark.mark-birthday{background:#FDF2F8;color:#BE185D;border:1px solid #FBCFE8;}
+.cal-month-cell.bank-holiday,.cal-week-head.bank-holiday{background:var(--danger-soft);}
+.cal-week-head .cal-marks{align-items:stretch;text-align:center;}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .cal-mark.mark-special{background:#221A3A;color:#C4B5FD;border-color:#3B2F63;}
+  :root:not([data-theme="light"]) .cal-mark.mark-birthday{background:#2E1424;color:#F9A8D4;border-color:#5B2343;}
+}
+:root[data-theme="dark"] .cal-mark.mark-special{background:#221A3A;color:#C4B5FD;border-color:#3B2F63;}
+:root[data-theme="dark"] .cal-mark.mark-birthday{background:#2E1424;color:#F9A8D4;border-color:#5B2343;}
