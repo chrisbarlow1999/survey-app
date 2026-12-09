@@ -273,6 +273,14 @@
     vertical-align: 0.2vmin;
   }
   .hero .tag { margin-left: 0; font-size: 2vmin; padding: 0.4vmin 1.2vmin; }
+  .row-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.6vmin;
+  }
+  .row-side .tag { margin-left: 0; white-space: nowrap; }
 
   .pill {
     display: inline-block;
@@ -497,7 +505,7 @@
     .info .title { font-size: 3.6vmin; }
     .info .meta { font-size: 2.7vmin; margin-top: 0.8vmin; }
     .tag { font-size: 2.1vmin; padding: 0.3vmin 1.2vmin; }
-    .pill { font-size: 2.7vmin; padding: 1vmin 2vmin; }
+    .pill { font-size: 2.7vmin; padding: 0.7vmin 2vmin; }
 
     /* Seven columns on a narrow screen: smaller type, chips allowed 3 lines. */
     .cal { gap: 0.8vmin; }
@@ -770,10 +778,14 @@
       var e = parts(ev.endDate);
       meta.textContent += " · until " + e.day + " " + e.mon;
     }
-    if (ev.type) meta.appendChild(el("span", "tag", ev.type));
     info.appendChild(meta);
     row.appendChild(info);
-    row.appendChild(el("span", "pill " + w.cls, w.text));
+    // Countdown with the event type under it, on the right, so the type is
+    // never cut off by a long event or venue name.
+    var side = el("div", "row-side");
+    side.appendChild(el("span", "pill " + w.cls, w.text));
+    if (ev.type) side.appendChild(el("span", "tag", ev.type));
+    row.appendChild(side);
     return row;
   }
 
