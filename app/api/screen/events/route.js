@@ -8,6 +8,9 @@ import { NextResponse } from 'next/server';
 // SCREEN_KEY constant at the top of the HTML) that must match SCREEN_KEY here.
 // Changing SCREEN_KEY in Vercel switches every old copy of the page off.
 //
+// It also returns the installs booked over the next two weeks (see
+// upcomingInstalls below), which the screen shows as a second page.
+//
 // It returns only events someone has CONFIRMED on /events. The AI drafting
 // runs from the /events page, not from here: the screen polls this every few
 // minutes, and none of that touches the Claude API or costs anything.
@@ -19,6 +22,52 @@ import { NextResponse } from 'next/server';
 export const dynamic = 'force-dynamic';
 
 const DEFAULT_DAYS = 90;
+const DEFAULT_INSTALL_DAYS = 14;
+
+// Installs booked in the next few days, from the same feed as the project
+// schedule (schedule_entries, migration 057): project installs and schedule
+// jobs marked as installs. Cancelled work is left out. A multi-day install is
+// listed on each of its days in range, so the screen can show "Day 2 of 3".
+// Only what the screen shows is returned: no addresses, contacts or notes.
+async function upcomingInstalls(supabase, from, days) {
+  const to = isoDay(new Date(Date.now() + days * 86400000));
+  const { data, error } = await supabase
+    .from('schedule_entries')
+    .select('entry_key, title, site_location, status, site_status, client_id, start_date, extra_dates, last_date, start_time, end_time, team, engineer_ids, screen_count, archived_at')
+    .eq('kind', 'install')
+    .is('archived_at', null)
+    .lte('start_date', to)
+    .gte('last_date', from)
+    .order('start_date', { ascending: true });
+  if (error) throw error;
+
+  const live = (data || []).filter((e) => e.status !== 'cancelled' && e.site_status !== 'cancelled');
+  const clientIds = [...new Set(live.map((e) => e.client_id).filter(Boolean))];
+  let clientName = {};
+  if (clientIds.length) {
+    const { data: clients } = await supabase.from('clients').select('id, name').in('id', clientIds);
+    clientName = Object.fromEntries((clients || []).map((c) => [c.id, c.name]));
+  }
+
+  const out = [];
+  for (const e of live) {
+    const allDays = [...new Set([e.start_date, ...(e.extra_dates || [])].filter(Boolean))].sort();
+    const inRange = allDays.filter((d) => d >= from && d <= to);
+    if (!inRange.length) continue;
+    out.push({
+      title: e.title || '',
+      site: e.site_location || null,
+      client: clientName[e.client_id] || null,
+      // Named engineers with no firm picked are our own team (same rule as the schedule).
+      team: e.team || ((e.engineer_ids || []).length ? 'Our team' : null),
+      days: allDays,
+      startTime: e.start_time ? String(e.start_time).slice(0, 5) : null,
+      endTime: e.end_time ? String(e.end_time).slice(0, 5) : null,
+      screens: e.screen_count || null,
+    });
+  }
+  return { installs: out, installDays: days };
+}
 
 const HEADERS = {
   // The page may be a local file in the signage software rather than served
@@ -107,5 +156,16 @@ export async function GET(request) {
       type: e.event_type || null,
     }));
 
-  return json({ demo: false, updatedAt: new Date().toISOString(), days, events });
+  // Installs are a second page on the screen. If they can't be read, the
+  // events still show and the page says installs are unavailable.
+  const idRaw = Number(searchParams.get('installDays'));
+  const installDays = Number.isFinite(idRaw) && idRaw >= 1 && idRaw <= 60 ? Math.round(idRaw) : DEFAULT_INSTALL_DAYS;
+  let installs = null;
+  try {
+    ({ installs } = await upcomingInstalls(supabase, from, installDays));
+  } catch (err) {
+    console.error(err);
+  }
+
+  return json({ demo: false, updatedAt: new Date().toISOString(), days, events, installDays, installs });
 }

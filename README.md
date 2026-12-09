@@ -1009,9 +1009,24 @@ described: an HTML page whose JavaScript polls an API.
 - **Page:** `public/screen/events.html`, served at `/screen/events.html`
 - **API:** `app/api/screen/events/route.js`, at `/api/screen/events`
 
-It shows only events **confirmed** on `/events`. The weekly AI draft and the
-checking happen there; the screen just reads the result every 10 minutes, so
-it never calls Claude and costs nothing to run.
+It rotates between two pages:
+
+1. **Events**: only those **confirmed** on `/events`. The weekly AI draft and
+   the checking happen there; the screen just reads the result every 10
+   minutes, so it never calls Claude and costs nothing to run.
+2. **Installs**: what's booked over the next two weeks, from the same feed as
+   the project schedule (`schedule_entries`): project installs and schedule
+   jobs marked as installs, grouped by day, cancelled work left out. Skipped
+   when nothing is booked. Turn it off with `SHOW_INSTALLS: false`.
+
+To look after the panel, the two pages use different layouts, the whole
+picture drifts a few pixels every 90 seconds, and between `QUIET_HOURS`
+(default 19:00–07:00) the screen goes dark apart from a small moving note.
+Set `QUIET_HOURS: ""` to keep it on all the time.
+
+Anyone holding the screen key can read both lists, so the installs page means
+the key now reveals client names, project titles and site names as well as
+events. Change `SCREEN_KEY` in Vercel if a copy of the file goes astray.
 
 ### Setting it up
 

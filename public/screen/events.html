@@ -25,19 +25,27 @@
     TITLE: "Upcoming Events",
     LAYOUT: "portrait",    // "portrait" always shows the portrait design;
                            // "auto" picks by the shape of the screen
-    DAYS_AHEAD: 90,       // how far ahead to show (7 to 365)
-    REFRESH_MINUTES: 10,   // how often to fetch new events
-    SECONDS_PER_PAGE: 12   // how long each page of the list stays up
+    DAYS_AHEAD: 90,        // how far ahead to show events (7 to 365)
+    SHOW_INSTALLS: true,   // a second page: installs from the project schedule
+    INSTALL_DAYS: 14,      // how far ahead to show installs (1 to 60)
+    QUIET_HOURS: "19:00-07:00", // screen goes dark between these times,
+                           // to save the panel; "" keeps it on all the time
+    REFRESH_MINUTES: 10,   // how often to fetch new data
+    SECONDS_PER_PAGE: 12   // how long each page stays up
   };
 </script>
 <!--
   Office events screen: a display only, nothing to touch.
 
-  Shows events confirmed on /events in the survey app. Every few minutes it
-  asks /api/screen/events (app/api/screen/events/route.js) for the list, and
-  pages through it on its own if it doesn't all fit.
+  Shows events confirmed on /events in the survey app, then the installs
+  booked over the next two weeks, and repeats. Every few minutes it asks
+  /api/screen/events (app/api/screen/events/route.js) for both lists.
 
-  Add ?demo=1 to see sample events without any setup.
+  Looking after the panel: the two pages have different layouts, the whole
+  picture drifts a few pixels every 90 seconds so nothing sits on the same
+  pixels for hours, and outside QUIET_HOURS the screen goes dark.
+
+  Add ?demo=1 to see sample data without any setup.
 -->
 <style>
   :root {
@@ -48,6 +56,7 @@
     --text: #f1f5f9;
     --muted: #94a3b8;
     --accent: #38bdf8;
+    --install: #34d399;
     --today: #ef4444;
     --soon: #f59e0b;
     --gap: 1.4vmin;
@@ -69,6 +78,7 @@
     grid-template-rows: auto 1fr auto;
     gap: var(--gap);
     padding: 2.6vmin 3vmin 2vmin;
+    transition: transform 3s ease;
   }
 
   /* ---------- Header ---------- */
@@ -80,13 +90,21 @@
     padding-bottom: 1.6vmin;
     border-bottom: 0.3vmin solid var(--line);
   }
+  body.view-installs header { border-bottom-color: rgba(52, 211, 153, 0.35); }
+  header > div:first-child { min-width: 0; }
   h1 {
     margin: 0;
     font-size: 5.2vmin;
     font-weight: 700;
     letter-spacing: -0.02em;
-    line-height: 1;
+    line-height: 1.15;
+    margin-bottom: -0.15em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
+  .clock { flex: 0 0 auto; }
+  .clock .date { white-space: nowrap; }
   .sub { margin-top: 1vmin; font-size: 2.1vmin; color: var(--muted); }
   .clock { text-align: right; }
   .clock .time {
@@ -97,14 +115,18 @@
   }
   .clock .date { margin-top: 1vmin; font-size: 2.1vmin; color: var(--muted); }
 
-  /* ---------- Body: next event + list ---------- */
+  /* ---------- Body ---------- */
   main {
     min-height: 0;
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr);
     gap: calc(var(--gap) * 1.6);
+    transition: opacity 0.6s ease;
   }
+  main.fading { opacity: 0; }
+  main.single { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 
+  /* ---------- Events page: next event + list ---------- */
   .hero {
     min-height: 0;
     border-radius: 2vmin;
@@ -242,6 +264,65 @@
   .dots { display: flex; gap: 1vmin; justify-content: center; min-height: 1.2vmin; }
   .dots span { width: 1.2vmin; height: 1.2vmin; border-radius: 50%; background: var(--line); }
   .dots span.on { background: var(--accent); }
+  body.view-installs .dots span.on { background: var(--install); }
+
+  /* ---------- Installs page: grouped by day ---------- */
+  .day-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: baseline;
+    gap: 1.6vmin;
+    padding: 1vmin 0.4vmin 0.2vmin;
+    border-bottom: 0.15vmin solid rgba(52, 211, 153, 0.25);
+  }
+  .day-head .dname { font-size: 3vmin; font-weight: 700; color: var(--install); }
+  .day-head .ddate { font-size: 2.1vmin; color: #cbd5e1; }
+  .day-head .dcount { margin-left: auto; font-size: 1.8vmin; color: var(--muted); }
+  .day-head.is-today .dname { color: #fca5a5; }
+
+  .irow {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 13vmin minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2vmin;
+    padding: 1.4vmin 2vmin 1.4vmin 0;
+    background: var(--panel);
+    border: 0.15vmin solid var(--line);
+    border-left: 0.6vmin solid var(--install);
+    border-radius: 1.4vmin;
+  }
+  .irow .time {
+    text-align: center;
+    font-size: 2.4vmin;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+  }
+  .irow .time small { display: block; font-size: 1.6vmin; font-weight: 500; color: var(--muted); }
+  .irow .side { text-align: right; white-space: nowrap; }
+  .irow .team {
+    display: inline-block;
+    padding: 0.5vmin 1.4vmin;
+    border-radius: 99vmin;
+    background: rgba(52, 211, 153, 0.14);
+    color: var(--install);
+    font-size: 1.9vmin;
+    font-weight: 700;
+  }
+  .irow .screens { display: block; margin-top: 0.6vmin; font-size: 1.7vmin; color: var(--muted); }
+  .irow .nth {
+    display: inline-block;
+    margin-top: 0.6vmin;
+    padding: 0.2vmin 0.8vmin;
+    white-space: nowrap;
+    border-radius: 0.8vmin;
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+    font-size: 1.6vmin;
+    font-weight: 600;
+    vertical-align: 0.2vmin;
+  }
 
   .empty {
     grid-column: 1 / -1;
@@ -279,6 +360,24 @@
     letter-spacing: 0.1em;
   }
 
+  /* ---------- Quiet hours: dark, with a small note that moves ---------- */
+  .quiet {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: none;
+    z-index: 10;
+  }
+  body.is-quiet .quiet { display: block; }
+  body.is-quiet .screen, body.is-quiet .demo-flag { visibility: hidden; }
+  .quiet span {
+    position: absolute;
+    font-size: 2vmin;
+    color: #1f2937;
+    white-space: nowrap;
+    transition: left 2s ease, top 2s ease;
+  }
+
   /* ---------- Portrait screens (e.g. 1080 x 1920) ----------
      One column: a compact "next up" panel on top, then a longer list with
      bigger text, since a tall screen has room for more rows and is often
@@ -297,6 +396,7 @@
       grid-template-rows: auto minmax(0, 1fr);
       gap: 3vmin;
     }
+    main.single { grid-template-rows: minmax(0, 1fr); }
 
     .hero { justify-content: flex-start; padding: 4.5vmin; border-radius: 2.6vmin; }
     .hero > div + div { margin-top: 4vmin; }
@@ -323,17 +423,29 @@
     .tag { font-size: 2.1vmin; padding: 0.3vmin 1.2vmin; }
     .pill { font-size: 2.7vmin; padding: 1vmin 2vmin; }
 
+    .day-head { padding-top: 1.6vmin; }
+    .day-head .dname { font-size: 4.2vmin; }
+    .day-head .ddate { font-size: 2.9vmin; }
+    .day-head .dcount { font-size: 2.4vmin; }
+    .irow { grid-template-columns: 15vmin minmax(0, 1fr) auto; gap: 2.4vmin; padding: 2vmin 2.4vmin 2vmin 0; border-radius: 1.8vmin; border-left-width: 0.8vmin; }
+    .irow .time { font-size: 3.2vmin; }
+    .irow .time small { font-size: 2.1vmin; }
+    .irow .team { font-size: 2.5vmin; padding: 0.6vmin 1.8vmin; }
+    .irow .screens { font-size: 2.3vmin; }
+    .irow .nth { font-size: 1.9vmin; padding: 0.3vmin 0.8vmin; }
+
     .dots { gap: 1.4vmin; min-height: 1.6vmin; }
     .dots span { width: 1.6vmin; height: 1.6vmin; }
     .empty { font-size: 4vmin; }
     .empty small { font-size: 2.6vmin; }
     footer { font-size: 2.2vmin; }
     .demo-flag { font-size: 2.2vmin; padding: 0.8vmin 2vmin; }
+    .quiet span { font-size: 2.8vmin; }
   }
 </style>
 </head>
 <body>
-<div class="screen">
+<div class="screen" id="screen">
   <header>
     <div>
       <h1 id="heading">Upcoming Events</h1>
@@ -346,7 +458,7 @@
   </header>
 
   <main id="main">
-    <div class="empty">Loading events…</div>
+    <div class="empty">Loading…</div>
   </main>
 
   <footer>
@@ -354,6 +466,7 @@
     <span id="problem" class="warn"></span>
   </footer>
 </div>
+<div class="quiet" id="quiet"><span id="quietText"></span></div>
 
 <script>
 (function () {
@@ -367,6 +480,9 @@
   var KEY = params.get("key") || S.SCREEN_KEY || "";
   var DEMO = params.get("demo") === "1";
   var DAYS = num(params.get("days"), num(S.DAYS_AHEAD, 90));
+  var INSTALL_DAYS = num(params.get("installDays"), num(S.INSTALL_DAYS, 14));
+  var SHOW_INSTALLS = params.has("installs") ? params.get("installs") !== "0" : S.SHOW_INSTALLS !== false;
+  var QUIET = params.has("quiet") ? params.get("quiet") : (S.QUIET_HOURS == null ? "" : String(S.QUIET_HOURS));
   var REFRESH_MIN = Math.max(2, num(params.get("refresh"), num(S.REFRESH_MINUTES, 10)));
   var PAGE_SEC = Math.max(5, num(params.get("page"), num(S.SECONDS_PER_PAGE, 12)));
   var TITLE = params.get("title") || S.TITLE || "Upcoming Events";
@@ -398,14 +514,11 @@
     return;
   }
 
-  document.getElementById("heading").textContent = TITLE;
   document.title = TITLE;
 
-  var state = { events: [], updatedAt: null, demo: false, days: DAYS };
+  var state = { events: [], installs: null, updatedAt: null, demo: false, days: DAYS, installDays: INSTALL_DAYS };
   var stale = false;
   var problem = "";
-  var pageIndex = 0;
-  var pageTimer = null;
 
   // ---------- Helpers ----------
   function el(tag, cls, text) {
@@ -419,7 +532,7 @@
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   }
 
-  // Event dates are calendar days (YYYY-MM-DD), so compare days, not times.
+  // Dates are calendar days (YYYY-MM-DD), so compare days, not times.
   function dayNumber(iso) {
     var p = String(iso).split("-");
     return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000);
@@ -450,6 +563,13 @@
     return { text: "In " + Math.round(n / 7) + " weeks", cls: "" };
   }
 
+  function dayName(iso) {
+    var n = daysUntil(iso);
+    if (n === 0) return "Today";
+    if (n === 1) return "Tomorrow";
+    return parts(iso).long.split(" ")[0];
+  }
+
   function dateRange(ev) {
     var a = parts(ev.date);
     if (!ev.endDate || ev.endDate === ev.date) return a.long;
@@ -463,10 +583,29 @@
   }
 
   // Drop anything already over, in case the saved copy is from before midnight.
-  function upcoming() {
-    return state.events.filter(function (ev) {
+  function upcomingEvents() {
+    return (state.events || []).filter(function (ev) {
       return ev && ev.title && ev.date && daysUntil(ev.endDate || ev.date) >= 0;
     });
+  }
+
+  // One entry per install per day, for the days still to come in range.
+  function installDays() {
+    var out = [];
+    (state.installs || []).forEach(function (job) {
+      var days = (job.days || []).slice().sort();
+      days.forEach(function (d, i) {
+        var n = daysUntil(d);
+        if (n < 0 || n > (state.installDays || INSTALL_DAYS)) return;
+        out.push({ job: job, date: d, nth: i + 1, of: days.length });
+      });
+    });
+    out.sort(function (a, b) {
+      return a.date.localeCompare(b.date) ||
+        String(a.job.startTime || "99").localeCompare(String(b.job.startTime || "99")) ||
+        String(a.job.title).localeCompare(String(b.job.title));
+    });
+    return out;
   }
 
   // ---------- Clock ----------
@@ -474,16 +613,28 @@
     var now = new Date();
     document.getElementById("clockTime").textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
     document.getElementById("clockDate").textContent = now.toLocaleDateString("en-GB", {
-      weekday: "long", day: "numeric", month: "long", year: "numeric"
+      weekday: "short", day: "numeric", month: "long"
     });
   }
 
-  // ---------- Rendering ----------
+  function showMessage(target, text, small) {
+    var box = el("div", "empty", text);
+    if (small) box.appendChild(el("small", null, small));
+    target.appendChild(box);
+  }
+
+  function dotsFor(dots, count, idx) {
+    dots.innerHTML = "";
+    if (count > 1) for (var j = 0; j < count; j += 1) dots.appendChild(el("span", j === idx ? "on" : ""));
+  }
+
+  // =====================================================================
+  //  Page 1: events (next event large, the rest in a list)
+  // =====================================================================
   function renderHero(ev) {
     var w = whenLabel(ev);
     var today = w.cls === "today";
     var hero = el("section", "hero" + (today ? " is-today" : ""));
-
     var top = el("div");
     top.appendChild(el("div", "label", today ? (w.text === "On now" ? "On now" : "Happening today") : "Next up"));
     top.appendChild(el("div", "countdown", w.text));
@@ -491,7 +642,6 @@
     big.appendChild(el("span", null, dateRange(ev)));
     top.appendChild(big);
     hero.appendChild(top);
-
     var bottom = el("div");
     bottom.appendChild(el("h2", "title", ev.title));
     bottom.appendChild(el("div", "meta", metaLine(ev)));
@@ -504,18 +654,16 @@
     return hero;
   }
 
-  function renderRow(ev) {
+  function renderEventRow(ev) {
     var row = el("div", "row");
     var w = whenLabel(ev);
     if (w.cls === "today") row.classList.add("is-today");
-
     var p = parts(ev.date);
     var box = el("div", "datebox");
     box.appendChild(el("div", "dow", p.dow));
     box.appendChild(el("div", "day", String(p.day)));
     box.appendChild(el("div", "mon", p.mon));
     row.appendChild(box);
-
     var info = el("div", "info");
     info.appendChild(el("div", "title", ev.title));
     var meta = el("div", "meta", metaLine(ev));
@@ -526,152 +674,389 @@
     if (ev.type) meta.appendChild(el("span", "tag", ev.type));
     info.appendChild(meta);
     row.appendChild(info);
-
     row.appendChild(el("span", "pill " + w.cls, w.text));
     return row;
   }
 
-  // How many rows fit, measured rather than guessed, so the page works at
-  // whatever size the overlay gives it.
-  function rowsThatFit(list) {
-    var probe = renderRow({ title: "x", date: localIso(new Date()), venue: "x" });
-    probe.style.visibility = "hidden";
-    list.appendChild(probe);
-    var rowH = probe.getBoundingClientRect().height;
+  var eventsView = {
+    key: "events",
+    header: function () {
+      var list = upcomingEvents();
+      var week = list.filter(function (ev) { return daysUntil(ev.date) <= 7; }).length;
+      return {
+        title: TITLE,
+        sub: state.updatedAt
+          ? list.length + " event" + (list.length === 1 ? "" : "s") + " in the next " + (state.days || DAYS) + " days" +
+            (week ? " · " + week + " this week" : "")
+          : ""
+      };
+    },
+    // Builds the page and returns how many pages the list needs, plus a
+    // function to show one of them.
+    mount: function (main) {
+      main.className = "";
+      var events = upcomingEvents();
+      if (!events.length) {
+        main.className = "single";
+        if (state.updatedAt) showMessage(main, "No confirmed events coming up.", "Events confirmed on the Events page appear here.");
+        else if (problem) showMessage(main, "Waiting for event data…", problem);
+        else showMessage(main, "Loading events…");
+        return { pages: 1, show: function () {} };
+      }
+      main.appendChild(renderHero(events[0]));
+      var rest = events.slice(1);
+      var wrap = el("section", "list-wrap");
+      var list = el("div", "list");
+      var dots = el("div", "dots");
+      wrap.appendChild(list);
+      wrap.appendChild(dots);
+      main.appendChild(wrap);
+      if (!rest.length) {
+        showMessage(list, "Nothing else coming up yet.");
+        return { pages: 1, show: function () {} };
+      }
+      var pages = paginate(list, rest.map(function (ev) { return function () { return renderEventRow(ev); }; }));
+      return {
+        pages: pages.length,
+        show: function (idx) {
+          list.innerHTML = "";
+          pages[idx].forEach(function (make) { list.appendChild(make()); });
+          dotsFor(dots, pages.length, idx);
+        }
+      };
+    }
+  };
+
+  // =====================================================================
+  //  Page 2: installs over the next two weeks, grouped by day
+  // =====================================================================
+  function renderDayHead(date, count, continued) {
+    var head = el("div", "day-head" + (daysUntil(date) === 0 ? " is-today" : ""));
+    head.appendChild(el("span", "dname", dayName(date)));
+    var p = parts(date);
+    head.appendChild(el("span", "ddate", p.day + " " + p.mon + (continued ? " (continued)" : "")));
+    head.appendChild(el("span", "dcount", count + " install" + (count === 1 ? "" : "s")));
+    return head;
+  }
+
+  function renderInstallRow(item) {
+    var job = item.job;
+    var row = el("div", "irow");
+    var time = el("div", "time");
+    if (job.startTime) {
+      time.textContent = job.startTime;
+      if (job.endTime) time.appendChild(el("small", null, "to " + job.endTime));
+    } else {
+      time.textContent = "All day";
+    }
+    if (item.of > 1) {
+      var nth = el("div");
+      nth.appendChild(el("span", "nth", "Day " + item.nth + " of " + item.of));
+      time.appendChild(nth);
+    }
+    row.appendChild(time);
+
+    var info = el("div", "info");
+    info.appendChild(el("div", "title", job.title || job.site || "Install"));
+    var bits = [];
+    if (job.site && job.site !== job.title) bits.push(job.site);
+    if (job.client) bits.push(job.client);
+    info.appendChild(el("div", "meta", bits.join(" · ")));
+    row.appendChild(info);
+
+    var side = el("div", "side");
+    if (job.team) side.appendChild(el("span", "team", job.team));
+    if (job.screens) side.appendChild(el("span", "screens", job.screens + " screen" + (job.screens === 1 ? "" : "s")));
+    row.appendChild(side);
+    return row;
+  }
+
+  var installsView = {
+    key: "installs",
+    header: function () {
+      var items = installDays();
+      var jobs = {};
+      items.forEach(function (it) { jobs[it.job.title + "|" + it.job.days.join(",")] = true; });
+      var n = Object.keys(jobs).length;
+      var span = state.installDays || INSTALL_DAYS;
+      return {
+        title: "Upcoming Installs",
+        sub: n + " install" + (n === 1 ? "" : "s") + " booked in the next " + (span === 14 ? "2 weeks" : span + " days")
+      };
+    },
+    mount: function (main) {
+      main.className = "single";
+      var items = installDays();
+      var wrap = el("section", "list-wrap");
+      var list = el("div", "list");
+      var dots = el("div", "dots");
+      wrap.appendChild(list);
+      wrap.appendChild(dots);
+      main.appendChild(wrap);
+
+      // Day headings and install rows in one run, so a page can break
+      // between days; a day split across pages repeats its heading.
+      var counts = {};
+      items.forEach(function (it) { counts[it.date] = (counts[it.date] || 0) + 1; });
+      var makers = [];
+      var lastDate = null;
+      items.forEach(function (it) {
+        if (it.date !== lastDate) {
+          lastDate = it.date;
+          var d = it.date;
+          makers.push({ head: d, make: function (cont) { return renderDayHead(d, counts[d], cont); } });
+        }
+        makers.push({ day: it.date, make: function () { return renderInstallRow(it); } });
+      });
+      var pages = paginateGrouped(list, makers);
+      return {
+        pages: pages.length,
+        show: function (idx) {
+          list.innerHTML = "";
+          pages[idx].forEach(function (make) { list.appendChild(make()); });
+          dotsFor(dots, pages.length, idx);
+        }
+      };
+    }
+  };
+
+  // ---------- Fitting rows to the space ----------
+  // Measured rather than guessed, so the page works at whatever size the
+  // overlay gives it. Each maker builds one element.
+  function heightOf(list, node) {
+    node.style.visibility = "hidden";
+    list.appendChild(node);
+    var h = node.getBoundingClientRect().height;
+    list.removeChild(node);
+    return h;
+  }
+
+  function paginate(list, makers) {
     var gap = parseFloat(getComputedStyle(list).rowGap) || 0;
     var avail = list.getBoundingClientRect().height;
-    list.removeChild(probe);
-    if (!rowH) return 6;
-    return Math.max(1, Math.floor((avail + gap) / (rowH + gap)));
+    var pages = [];
+    var page = [];
+    var used = 0;
+    makers.forEach(function (make) {
+      var h = heightOf(list, make()) + gap;
+      if (page.length && used + h > avail + gap) { pages.push(page); page = []; used = 0; }
+      page.push(make);
+      used += h;
+    });
+    if (page.length) pages.push(page);
+    return pages.length ? pages : [[]];
   }
 
-  function showMessage(main, text, small) {
-    var box = el("div", "empty", text);
-    if (small) box.appendChild(el("small", null, small));
-    main.appendChild(box);
+  function paginateGrouped(list, items) {
+    var gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    var avail = list.getBoundingClientRect().height;
+    var pages = [];
+    var page = [];
+    var used = 0;
+    for (var i = 0; i < items.length; i += 1) {
+      var it = items[i];
+      var h = heightOf(list, it.make(false)) + gap;
+      // Never leave a heading alone at the bottom of a page.
+      var needed = it.head && items[i + 1] ? h + heightOf(list, items[i + 1].make(false)) + gap : h;
+      if (page.length && used + needed > avail + gap) {
+        pages.push(page);
+        page = [];
+        used = 0;
+        if (!it.head) {
+          // A day carried over: repeat its heading, marked as continued.
+          var day = it.day;
+          var head = items.filter(function (x) { return x.head === day; })[0];
+          if (head) {
+            page.push(function () { return head.make(true); });
+            used += heightOf(list, head.make(true)) + gap;
+          }
+        }
+      }
+      page.push(it.make.bind(null, false));
+      used += h;
+    }
+    if (page.length) pages.push(page);
+    return pages.length ? pages : [[]];
   }
 
-  function render() {
-    clearTimeout(pageTimer);
+  // =====================================================================
+  //  Rotation: each page of each view in turn, then round again
+  // =====================================================================
+  var views = [];
+  var viewIdx = 0;
+  var pageIdx = 0;
+  var current = null;
+  var timer = null;
+
+  function activeViews() {
+    var v = [eventsView];
+    if (SHOW_INSTALLS && installDays().length) v.push(installsView);
+    return v;
+  }
+
+  function setHeader(view) {
+    var h = view.header();
+    document.getElementById("heading").textContent = h.title;
+    document.getElementById("sub").textContent = h.sub;
+    document.body.classList.toggle("view-installs", view.key === "installs");
+  }
+
+  function mountView(idx, page) {
     var main = document.getElementById("main");
     main.innerHTML = "";
-    var events = upcoming();
+    viewIdx = idx;
+    setHeader(views[idx]);
+    current = views[idx].mount(main);
+    pageIdx = Math.min(page || 0, current.pages - 1);
+    current.show(pageIdx);
+  }
 
+  function advance() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      var onlyOne = views.length === 1 && current.pages <= 1;
+      if (onlyOne) { advance(); return; }
+      var main = document.getElementById("main");
+      main.classList.add("fading");
+      setTimeout(function () {
+        if (pageIdx + 1 < current.pages) {
+          pageIdx += 1;
+          current.show(pageIdx);
+        } else {
+          mountView((viewIdx + 1) % views.length, 0);
+        }
+        main.classList.remove("fading");
+        advance();
+      }, 600);
+    }, PAGE_SEC * 1000);
+  }
+
+  // Rebuild after new data or a resize, staying on the same view if it's
+  // still there.
+  function render() {
+    var key = views[viewIdx] ? views[viewIdx].key : "events";
+    views = activeViews();
+    var idx = 0;
+    views.forEach(function (v, i) { if (v.key === key) idx = i; });
+    mountView(idx, 0);
+    renderFooter();
     var flag = document.querySelector(".demo-flag");
     if (flag) flag.parentNode.removeChild(flag);
     if (state.demo) document.body.appendChild(el("div", "demo-flag", "SAMPLE DATA"));
-
-    if (!events.length) {
-      if (state.updatedAt) showMessage(main, "No confirmed events coming up.", "Events confirmed on the Events page appear here.");
-      else if (problem) showMessage(main, "Waiting for event data…", problem);
-      else showMessage(main, "Loading events…");
-      return;
-    }
-
-    main.appendChild(renderHero(events[0]));
-    var rest = events.slice(1);
-
-    var wrap = el("section", "list-wrap");
-    var list = el("div", "list");
-    var dots = el("div", "dots");
-    wrap.appendChild(list);
-    wrap.appendChild(dots);
-    main.appendChild(wrap);
-
-    if (!rest.length) {
-      showMessage(list, "Nothing else coming up yet.");
-      return;
-    }
-
-    var perPage = rowsThatFit(list);
-    var pages = [];
-    for (var i = 0; i < rest.length; i += perPage) pages.push(rest.slice(i, i + perPage));
-    if (pageIndex >= pages.length) pageIndex = 0;
-
-    function show(idx) {
-      list.innerHTML = "";
-      pages[idx].forEach(function (ev) { list.appendChild(renderRow(ev)); });
-      dots.innerHTML = "";
-      if (pages.length > 1) {
-        pages.forEach(function (_, j) { dots.appendChild(el("span", j === idx ? "on" : "")); });
-      }
-    }
-    show(pageIndex);
-
-    if (pages.length > 1) {
-      (function cycle() {
-        pageTimer = setTimeout(function () {
-          list.classList.add("fading");
-          setTimeout(function () {
-            pageIndex = (pageIndex + 1) % pages.length;
-            show(pageIndex);
-            list.classList.remove("fading");
-            cycle();
-          }, 600);
-        }, PAGE_SEC * 1000);
-      })();
-    }
+    advance();
   }
 
   function renderFooter() {
-    var count = upcoming().length;
-    var thisWeek = upcoming().filter(function (ev) { return daysUntil(ev.date) <= 7; }).length;
-    document.getElementById("sub").textContent = state.updatedAt
-      ? count + " event" + (count === 1 ? "" : "s") + " in the next " + (state.days || DAYS) + " days" +
-        (thisWeek ? " · " + thisWeek + " this week" : "")
-      : "";
-
     var updated = document.getElementById("updated");
     if (state.updatedAt) {
       var t = new Date(state.updatedAt);
-      updated.textContent = (stale ? "Couldn't update. Showing events from " : "Updated ") +
+      updated.textContent = (stale ? "Couldn't update. Showing data from " : "Updated ") +
         t.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " " + pad(t.getHours()) + ":" + pad(t.getMinutes());
       updated.className = stale ? "warn" : "";
     } else {
       updated.textContent = "";
     }
-    document.getElementById("problem").textContent = stale || !state.updatedAt ? problem : "";
+    var note = stale || !state.updatedAt ? problem : "";
+    if (!note && SHOW_INSTALLS && state.updatedAt && state.installs === null) note = "Installs couldn't be loaded.";
+    document.getElementById("problem").textContent = note;
   }
 
-  // ---------- Data ----------
+  // =====================================================================
+  //  Looking after the panel
+  // =====================================================================
+  // Drift: the whole picture moves a few pixels round a small loop, one step
+  // every 90 seconds, so the header, clock and edges never sit on exactly the
+  // same pixels for hours. Too small and slow to notice.
+  var DRIFT = [[0, 0], [3, 2], [5, -1], [2, -4], [-2, -3], [-5, 0], [-3, 3], [1, 5], [4, 3], [-1, -2]];
+  var driftStep = 0;
+  function drift() {
+    driftStep = (driftStep + 1) % DRIFT.length;
+    var unit = Math.min(window.innerWidth, window.innerHeight) / 1080;
+    var d = DRIFT[driftStep];
+    document.getElementById("screen").style.transform =
+      "translate(" + (d[0] * unit).toFixed(1) + "px," + (d[1] * unit).toFixed(1) + "px)";
+  }
 
-  // Sample events made in the page itself, so ?demo=1 works anywhere, even
+  // Quiet hours: dark outside working hours, with a small dim note that
+  // moves every minute (a still note would mark the panel itself).
+  function parseQuiet(s) {
+    var m = String(s || "").match(/^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$/);
+    if (!m) return null;
+    return { from: +m[1] * 60 + +m[2], to: +m[3] * 60 + +m[4], until: pad(+m[3]) + ":" + m[4] };
+  }
+  var QUIET_RANGE = DEMO ? null : parseQuiet(QUIET);
+  function inQuiet() {
+    if (!QUIET_RANGE) return false;
+    var now = new Date();
+    var mins = now.getHours() * 60 + now.getMinutes();
+    var a = QUIET_RANGE.from;
+    var b = QUIET_RANGE.to;
+    return a <= b ? (mins >= a && mins < b) : (mins >= a || mins < b);
+  }
+  function checkQuiet() {
+    var q = inQuiet();
+    document.body.classList.toggle("is-quiet", q);
+    if (q) {
+      var t = document.getElementById("quietText");
+      t.textContent = "Back at " + QUIET_RANGE.until;
+      t.style.left = (5 + Math.random() * 70).toFixed(1) + "%";
+      t.style.top = (5 + Math.random() * 85).toFixed(1) + "%";
+    }
+  }
+
+  // =====================================================================
+  //  Data
+  // =====================================================================
+  // Sample data made in the page itself, so ?demo=1 works anywhere, even
   // opened straight from a folder with nothing filled in.
-  function demoEvents() {
+  function demoData() {
     function day(n) { return localIso(new Date(Date.now() + n * 86400000)); }
-    return [
-      { title: "Sample: Stadium concert", date: day(0), venue: "Wembley Stadium", town: "London", type: "Concert" },
-      { title: "Sample: Cup final", date: day(1), venue: "Principality Stadium", town: "Cardiff", type: "Football" },
-      { title: "Sample: Boxing night", date: day(4), venue: "Tottenham Hotspur Stadium", town: "London", type: "Boxing" },
-      { title: "Sample: World tour", date: day(9), venue: "Etihad Stadium", town: "Manchester", type: "Concert" },
-      { title: "Sample: Rugby international", date: day(16), venue: "Principality Stadium", town: "Cardiff", type: "Rugby" },
-      { title: "Sample: Summer festival", date: day(30), endDate: day(32), venue: "London Stadium", town: "London", type: "Festival" },
-      { title: "Sample: Derby day", date: day(38), venue: "Old Trafford", town: "Manchester", type: "Football" },
-      { title: "Sample: Racing weekend", date: day(45), endDate: day(46), venue: "Aintree Racecourse", town: "Liverpool", type: "Racing" },
-      { title: "Sample: Charity match", date: day(52), venue: "Anfield", town: "Liverpool", type: "Football" }
-    ];
+    return {
+      events: [
+        { title: "Sample: Stadium concert", date: day(0), venue: "Wembley Stadium", town: "London", type: "Concert" },
+        { title: "Sample: Cup final", date: day(1), venue: "Principality Stadium", town: "Cardiff", type: "Football" },
+        { title: "Sample: Boxing night", date: day(4), venue: "Tottenham Hotspur Stadium", town: "London", type: "Boxing" },
+        { title: "Sample: World tour", date: day(9), venue: "Etihad Stadium", town: "Manchester", type: "Concert" },
+        { title: "Sample: Rugby international", date: day(16), venue: "Principality Stadium", town: "Cardiff", type: "Rugby" },
+        { title: "Sample: Summer festival", date: day(30), endDate: day(32), venue: "London Stadium", town: "London", type: "Festival" },
+        { title: "Sample: Derby day", date: day(38), venue: "Old Trafford", town: "Manchester", type: "Football" },
+        { title: "Sample: Racing weekend", date: day(45), endDate: day(46), venue: "Aintree Racecourse", town: "Liverpool", type: "Racing" },
+        { title: "Sample: Charity match", date: day(52), venue: "Anfield", town: "Liverpool", type: "Football" }
+      ],
+      installs: [
+        { title: "Sample: Concourse menu boards", site: "North Stand", client: "Sample Client", team: "Our team", days: [day(0)], startTime: "08:00", endTime: "16:00", screens: 12 },
+        { title: "Sample: Hospitality lounge", site: "Level 3", client: "Sample Client", team: "Partner Installs", days: [day(0), day(1)], startTime: "09:00", endTime: null, screens: 6 },
+        { title: "Sample: Kiosk refresh", site: "Main concourse", client: "Sample Client", team: "Our team", days: [day(1)], startTime: "07:30", endTime: "12:00", screens: 4 },
+        { title: "Sample: Café screens", site: "Head office", client: "Sample Client", team: "Our team", days: [day(3)], startTime: null, endTime: null, screens: 3 },
+        { title: "Sample: Stadium rollout", site: "East Stand", client: "Sample Client", team: "Partner Installs", days: [day(6), day(7), day(8)], startTime: "08:00", endTime: "17:00", screens: 24 },
+        { title: "Sample: Bar menu boards", site: "Fan zone", client: "Sample Client", team: "Our team", days: [day(10)], startTime: "10:00", endTime: "14:00", screens: 5 },
+        { title: "Sample: Reception display", site: "Training ground", client: "Sample Client", team: "Our team", days: [day(13)], startTime: "09:30", endTime: null, screens: 1 }
+      ]
+    };
   }
 
   function load() {
     if (DEMO) {
-      state = { events: demoEvents(), updatedAt: new Date().toISOString(), demo: true, days: DAYS };
+      var demo = demoData();
+      state = { events: demo.events, installs: demo.installs, updatedAt: new Date().toISOString(), demo: true, days: DAYS, installDays: INSTALL_DAYS };
       stale = false;
       problem = "";
-      render(); renderFooter();
+      render();
       return;
     }
     if (!API_BASE) {
       problem = "Setup needed: put the app's address in APP_URL at the top of this file.";
-      render(); renderFooter();
+      render();
       return;
     }
-    if (!DEMO && !KEY) {
+    if (!KEY) {
       problem = "Setup needed: put the screen key in SCREEN_KEY at the top of this file.";
-      render(); renderFooter();
+      render();
       return;
     }
 
-    var url = API_BASE + "/api/screen/events?" + (DEMO ? "demo=1" : "key=" + encodeURIComponent(KEY)) + "&days=" + DAYS;
+    var url = API_BASE + "/api/screen/events?key=" + encodeURIComponent(KEY) +
+      "&days=" + DAYS + "&installDays=" + INSTALL_DAYS;
 
     fetch(url, { cache: "no-store" })
       .then(function (res) {
@@ -683,14 +1068,16 @@
       .then(function (body) {
         state = {
           events: Array.isArray(body.events) ? body.events : [],
+          installs: Array.isArray(body.installs) ? body.installs : (body.installs === null ? null : []),
           updatedAt: body.updatedAt || new Date().toISOString(),
-          demo: !!body.demo,
-          days: body.days || DAYS
+          demo: false,
+          days: body.days || DAYS,
+          installDays: body.installDays || INSTALL_DAYS
         };
         stale = false;
         problem = "";
-        if (!state.demo) { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
-        render(); renderFooter();
+        try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
+        render();
       })
       .catch(function (err) {
         // Keep showing what we had; just say it's out of date.
@@ -699,20 +1086,24 @@
           ? err.message
           : "Can't reach the app. Check the screen's internet connection.";
         if (!state.updatedAt) render();
-        renderFooter();
+        else renderFooter();
       });
   }
 
-  // Start from the last good list, so a restart with no network isn't blank.
+  // Start from the last good data, so a restart with no network isn't blank.
   if (!DEMO) {
     try {
       var saved = JSON.parse(localStorage.getItem(STORE) || "null");
-      if (saved && Array.isArray(saved.events)) { state = saved; render(); renderFooter(); }
+      if (saved && Array.isArray(saved.events)) { state = saved; state.demo = false; }
     } catch (e) {}
   }
 
   tick();
   setInterval(tick, 5000);
+  checkQuiet();
+  setInterval(checkQuiet, 60 * 1000);
+  setInterval(drift, 90 * 1000);
+  render();
   load();
   setInterval(load, REFRESH_MIN * 60 * 1000);
 
@@ -720,16 +1111,16 @@
   var resizeTimer;
   window.addEventListener("resize", function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () { pageIndex = 0; render(); }, 300);
+    resizeTimer = setTimeout(render, 300);
   });
   var lastDay = localIso(new Date());
   setInterval(function () {
     var today = localIso(new Date());
-    if (today !== lastDay) { lastDay = today; render(); renderFooter(); }
+    if (today !== lastDay) { lastDay = today; render(); }
   }, 60 * 1000);
 
   // Players run for weeks at a time; a reload every 12 hours keeps memory in
-  // check. The saved list covers the moment it takes to come back.
+  // check. The saved data covers the moment it takes to come back.
   setTimeout(function () { location.reload(); }, 12 * 60 * 60 * 1000);
 })();
 </script>
