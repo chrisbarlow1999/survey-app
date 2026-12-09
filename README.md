@@ -1011,13 +1011,16 @@ described: an HTML page whose JavaScript polls an API.
 
 It rotates between two pages:
 
-1. **Events**: only those **confirmed** on `/events`. The weekly AI draft and
-   the checking happen there; the screen just reads the result every 10
-   minutes, so it never calls Claude and costs nothing to run.
-2. **Installs**: what's booked over the next two weeks, from the same feed as
-   the project schedule (`schedule_entries`): project installs and schedule
-   jobs marked as installs, grouped by day, cancelled work left out. Skipped
-   when nothing is booked. Turn it off with `SHOW_INSTALLS: false`.
+1. **Events**: those **confirmed** on `/events` for the next 10 days
+   (`DAYS_AHEAD`). The weekly AI draft and the checking happen there; the
+   screen just reads the result every 10 minutes, so it never calls Claude
+   and costs nothing to run.
+2. **Installs**: a one-page calendar of the next 30 days (`INSTALL_DAYS`),
+   from the same feed as the project schedule (`schedule_entries`): project
+   installs and schedule jobs marked as installs, cancelled work left out.
+   Each install is coloured by installer team, with a key underneath; a busy
+   day shows "+N more". Skipped when nothing is booked. Turn it off with
+   `SHOW_INSTALLS: false`.
 
 To look after the panel, the two pages use different layouts, the whole
 picture drifts a few pixels every 90 seconds, and between `QUIET_HOURS`

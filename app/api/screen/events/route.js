@@ -8,8 +8,8 @@ import { NextResponse } from 'next/server';
 // SCREEN_KEY constant at the top of the HTML) that must match SCREEN_KEY here.
 // Changing SCREEN_KEY in Vercel switches every old copy of the page off.
 //
-// It also returns the installs booked over the next two weeks (see
-// upcomingInstalls below), which the screen shows as a second page.
+// It also returns the installs booked over the next 30 days (see
+// upcomingInstalls below), which the screen shows as a calendar page.
 //
 // It returns only events someone has CONFIRMED on /events. The AI drafting
 // runs from the /events page, not from here: the screen polls this every few
@@ -21,8 +21,8 @@ import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
-const DEFAULT_DAYS = 90;
-const DEFAULT_INSTALL_DAYS = 14;
+const DEFAULT_DAYS = 10;
+const DEFAULT_INSTALL_DAYS = 30;
 
 // Installs booked in the next few days, from the same feed as the project
 // schedule (schedule_entries, migration 057): project installs and schedule
