@@ -331,6 +331,10 @@ hand-synced copies.
     AI-drafted event lands as `suggested` and counts towards nothing until a
     person confirms it. The draft route also needs `ANTHROPIC_API_KEY` set;
     without it the page still works and events can be added by hand.
+    Events can also be added one at a time, or imported from a client's
+    Excel/CSV list (`components/EventImport.js`, read by
+    `/api/events/read-sheet`). Both are saved as confirmed, since a person or
+    the client is the source. No migration needed for either.
 
 50. Also run `supabase/043_client_tracking.sql` — **before deploying the code
     that goes with it**, because the request form now sends columns this adds

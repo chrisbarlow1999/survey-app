@@ -3,6 +3,7 @@ import { SearchSelect } from '../../../components/SearchSelect';
 import { clientOptions } from '../../../lib/searchOptions';
 import { EventList } from '../../../components/EventList';
 import { SuggestEventsButton } from '../../../components/SuggestEventsButton';
+import { EventEntry } from '../../../components/EventEntry';
 import { needsChasing } from '../../../lib/events';
 import { todayIso, addDays } from '../../../lib/installCalendar';
 
@@ -49,11 +50,16 @@ export default async function EventsPage({ searchParams }) {
   // same wrong fixture isn't re-suggested and re-read every week.
   if (!showDismissed) query = query.neq('status', 'dismissed');
 
-  const [{ data: raw, error }, { data: clients }, { count: venueCount }] = await Promise.all([
+  const [{ data: raw, error }, { data: clients }, { data: watched }] = await Promise.all([
     query,
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
-    supabase.from('event_venues').select('id', { count: 'exact', head: true }).eq('active', true),
+    supabase.from('event_venues').select('id, name, town, clients(name)').eq('active', true).order('name', { ascending: true }),
   ]);
+  const venueCount = (watched || []).length;
+  // For adding and importing events by hand: the watched venues, flattened.
+  const venues = (watched || []).map((v) => ({
+    id: v.id, name: v.name, town: v.town, client_name: v.clients?.name || null,
+  }));
 
   // Flattened so the list component doesn't have to know the join shape.
   const events = (raw || []).map((e) => ({
@@ -130,6 +136,12 @@ export default async function EventsPage({ searchParams }) {
       {canEdit && (
         <div className="panel" style={{ padding: '14px 16px' }}>
           <SuggestEventsButton from={today} to={to} venueCount={venueCount || 0} />
+        </div>
+      )}
+
+      {canEdit && (
+        <div className="panel" style={{ padding: '14px 16px' }}>
+          <EventEntry venues={venues} todayIso={today} />
         </div>
       )}
 
