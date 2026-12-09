@@ -1022,11 +1022,16 @@ It rotates between two pages:
    day shows "+N more". Bank holidays, special days and team birthdays are
    marked on it too (see below). Turn it off with `SHOW_INSTALLS: false`.
 
-**Remote control:** left/right on the screen's remote (sent as arrow keys,
-Page Up/Down or the media back/forward keys) steps back and forward through
-the pages; the screen then stays on that page for `REMOTE_HOLD_SECONDS`
-(default 60) before rotating again. This only works if the signage player
-passes key presses through to the HTML overlay.
+**Remote control:** fast forward / rewind (also skip and Page Down/Up)
+change to the next / previous page from anywhere, even while picking days.
+On the events page, left/right do the same. On the install calendar, any button starts picking days:
+the arrows move a highlight (up/down by a week), OK opens everything on that
+day (including installs that didn't fit in the box), Back closes it and then
+stops picking; left off the first day or right off the last leaves the
+calendar. After `REMOTE_HOLD_SECONDS` (default 60) with no presses the screen
+goes back to rotating. The remote's keys arrive as arrow keys, Enter and a
+Back key (Escape, Backspace, or Samsung/LG's own codes). This only works if
+the signage player passes key presses through to the HTML overlay.
 
 **Bank holidays, special days and birthdays** appear on this calendar and on
 the app's Schedule (week and month views). Bank holidays come from GOV.UK's

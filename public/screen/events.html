@@ -440,9 +440,104 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.3s ease;
-    z-index: 5;
+    z-index: 9;
   }
   .remote-toast.on { opacity: 1; }
+  body.browsing .remote-toast { top: auto; bottom: 4vmin; transform: translateX(-50%); }
+
+  /* The day the remote is on. */
+  .cell.focus {
+    outline: 0.6vmin solid #f8fafc;
+    outline-offset: -0.1vmin;
+    background: #1e2b47;
+    box-shadow: 0 0 2.4vmin rgba(56, 189, 248, 0.55);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Everything on one day, opened with OK. */
+  .day-detail {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    background: rgba(2, 6, 17, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4vmin;
+  }
+  .dd-panel {
+    width: 100%;
+    max-width: 120vmin;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border: 0.3vmin solid var(--accent);
+    border-radius: 2vmin;
+    overflow: hidden;
+  }
+  .dd-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2vmin;
+    padding: 2.4vmin 3vmin;
+    border-bottom: 0.15vmin solid var(--line);
+    background: var(--panel-2);
+  }
+  .dd-date { font-size: 3.6vmin; font-weight: 700; }
+  .dd-when { font-size: 2.4vmin; font-weight: 700; color: var(--install); white-space: nowrap; }
+  .dd-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    padding: 2vmin 3vmin;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2vmin;
+  }
+  .dd-marks { display: flex; flex-wrap: wrap; gap: 1vmin; }
+  .dd-marks .xtra { font-size: 2.2vmin; padding: 0.6vmin 1.2vmin; -webkit-line-clamp: 3; }
+  .dd-count { font-size: 2vmin; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+  .dd-empty { font-size: 2.6vmin; color: var(--muted); padding: 2vmin 0; }
+  .dd-row {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 13vmin minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2vmin;
+    padding: 1.4vmin 2vmin 1.4vmin 1.6vmin;
+    background: var(--bg);
+    border: 0.15vmin solid var(--line);
+    border-left: 0.8vmin solid var(--install);
+    border-radius: 1.2vmin;
+  }
+  .dd-time { font-size: 2.6vmin; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .dd-time small { display: block; font-size: 1.8vmin; font-weight: 500; color: var(--muted); }
+  .dd-title { font-size: 2.7vmin; font-weight: 600; line-height: 1.2; }
+  .dd-meta { margin-top: 0.4vmin; font-size: 2.1vmin; color: var(--muted); }
+  .dd-nth {
+    display: inline-block;
+    margin-top: 0.6vmin;
+    padding: 0.2vmin 1vmin;
+    border-radius: 0.6vmin;
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+    font-size: 1.8vmin;
+    font-weight: 600;
+  }
+  .dd-side { text-align: right; white-space: nowrap; }
+  .dd-team { display: block; font-size: 2.1vmin; font-weight: 700; }
+  .dd-screens { display: block; margin-top: 0.4vmin; font-size: 1.9vmin; color: var(--muted); }
+  .dd-foot {
+    padding: 1.6vmin 3vmin;
+    border-top: 0.15vmin solid var(--line);
+    font-size: 2vmin;
+    color: var(--muted);
+    text-align: center;
+  }
 
   /* ---------- Quiet hours: dark, with a small note that moves ---------- */
   .quiet {
@@ -572,14 +667,23 @@
   var PAGE_SEC = Math.max(5, num(params.get("page"), num(S.SECONDS_PER_PAGE, 12)));
   var HOLD_SEC = Math.max(PAGE_SEC, num(params.get("hold"), num(S.REMOTE_HOLD_SECONDS, 60)));
 
-  // The remote: left/right (and the other keys remotes send for them) step
-  // back and forward through the pages. Returns 1, -1 or 0.
-  function remoteDirection(e) {
+  // The remote. Remotes send arrow keys, Enter for OK and one of several keys
+  // for Back, depending on the make (Samsung 10009, LG 461, Android Escape).
+  // Fast forward and rewind (and skip, Page Down/Up) always change page, on
+  // every page, so they still work while the arrows are picking days.
+  // Returns "next", "prev", "left", "right", "up", "down", "ok", "back" or null.
+  function remoteKey(e) {
     var k = e.key;
     var c = e.keyCode;
-    if (k === "ArrowRight" || k === "Right" || k === "PageDown" || k === "MediaTrackNext" || k === "MediaFastForward" || c === 39 || c === 34 || c === 417) return 1;
-    if (k === "ArrowLeft" || k === "Left" || k === "PageUp" || k === "MediaTrackPrevious" || k === "MediaRewind" || c === 37 || c === 33 || c === 412) return -1;
-    return 0;
+    if (k === "MediaFastForward" || k === "MediaTrackNext" || k === "PageDown" || c === 417 || c === 176 || c === 34) return "next";
+    if (k === "MediaRewind" || k === "MediaTrackPrevious" || k === "PageUp" || c === 412 || c === 177 || c === 33) return "prev";
+    if (k === "ArrowRight" || k === "Right" || c === 39) return "right";
+    if (k === "ArrowLeft" || k === "Left" || c === 37) return "left";
+    if (k === "ArrowUp" || k === "Up" || c === 38) return "up";
+    if (k === "ArrowDown" || k === "Down" || c === 40) return "down";
+    if (k === "Enter" || k === "Select" || k === "Accept" || k === " " || c === 13 || c === 32) return "ok";
+    if (k === "Escape" || k === "Esc" || k === "Backspace" || k === "GoBack" || k === "BrowserBack" || c === 27 || c === 8 || c === 166 || c === 10009 || c === 461) return "back";
+    return null;
   }
   var TITLE = params.get("title") || S.TITLE || "Upcoming Events";
   var SERVED = /^https?:$/.test(location.protocol);
@@ -609,10 +713,10 @@
     window.addEventListener("resize", fit);
     // Remote presses land on this outer page; pass them to the page in the frame.
     window.addEventListener("keydown", function (e) {
-      var dir = remoteDirection(e);
-      if (!dir) return;
+      var key = remoteKey(e);
+      if (!key) return;
       e.preventDefault();
-      frame.contentWindow.postMessage({ type: "screen-remote", dir: dir }, "*");
+      frame.contentWindow.postMessage({ type: "screen-remote", key: key }, "*");
     });
     try { window.focus(); } catch (err) {}
     return;
@@ -906,6 +1010,7 @@
       ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach(function (n) { cal.appendChild(el("div", "dow", n)); });
 
       var filled = [];
+      var days = []; // the days in range, in order, for moving round with the remote
       cells.forEach(function (iso, i) {
         var p = iso.split("-");
         var inRange = iso >= today && iso <= last;
@@ -929,6 +1034,7 @@
             cell.appendChild(chip);
           });
           if (byDay[iso] || extrasOn[iso]) filled.push(cell);
+          days.push({ iso: iso, cell: cell, items: byDay[iso] || [], extras: extrasOn[iso] || [] });
         }
         cal.appendChild(cell);
       });
@@ -964,7 +1070,7 @@
           more.textContent = "+" + hidden + " more";
         }
       });
-      return { pages: 1, show: function () {} };
+      return { pages: 1, show: function () {}, days: days, teams: teams };
     }
   };
 
@@ -1019,6 +1125,7 @@
 
   function mountView(idx, page) {
     var main = document.getElementById("main");
+    leaveBrowse();
     main.innerHTML = "";
     viewIdx = idx;
     setHeader(views[idx]);
@@ -1079,9 +1186,10 @@
     timer = setTimeout(function () { step(1); }, wait);
   }
 
-  // A small note so people know the screen has paused, gone after 4 seconds.
+  // A small note so people know what the remote just did, gone after a few
+  // seconds.
   var toastTimer = null;
-  function showToast(text) {
+  function showToast(text, ms) {
     var t = document.getElementById("remoteToast");
     if (!t) {
       t = el("div", "remote-toast");
@@ -1091,29 +1199,209 @@
     t.textContent = text;
     t.classList.add("on");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove("on"); }, 4000);
+    toastTimer = setTimeout(function () { t.classList.remove("on"); }, ms || 4000);
+  }
+  function holdText() {
+    return "carries on by itself in " + (HOLD_SEC < 90 ? HOLD_SEC + " seconds" : Math.round(HOLD_SEC / 60) + " minutes");
   }
 
-  function remote(dir) {
+  // ---------- Browsing the calendar with the remote ----------
+  // On the calendar page the remote moves a highlight from day to day, like
+  // a TV menu. OK opens everything on that day, including installs that
+  // didn't fit in the box. Back (or 60 seconds of nobody pressing anything)
+  // puts the screen back to rotating by itself.
+  var browse = null; // { i: index into current.days, detail: open or not }
+
+  function calendarDays() {
+    return current && current.days && current.days.length ? current.days : null;
+  }
+
+  function enterBrowse() {
+    browse = { i: 0, detail: false };
+    document.body.classList.add("browsing");
+    focusDay(0);
+    showToast("◀ ▶ ▲ ▼ pick a day · OK shows it all · ⏪ ⏩ change page", 6000);
+  }
+
+  function leaveBrowse() {
+    closeDetail();
+    var days = calendarDays();
+    if (days) days.forEach(function (d) { d.cell.classList.remove("focus"); });
+    browse = null;
+    document.body.classList.remove("browsing");
+  }
+
+  function focusDay(i) {
+    var days = calendarDays();
+    if (!days || !browse) return;
+    days.forEach(function (d) { d.cell.classList.remove("focus"); });
+    browse.i = Math.max(0, Math.min(days.length - 1, i));
+    days[browse.i].cell.classList.add("focus");
+    if (browse.detail) openDetail();
+  }
+
+  function whenText(iso) {
+    var n = daysUntil(iso);
+    return n === 0 ? "Today" : n === 1 ? "Tomorrow" : "In " + n + " days";
+  }
+
+  // The panel listing everything on the highlighted day.
+  function openDetail() {
+    var days = calendarDays();
+    if (!days || !browse) return;
+    var day = days[browse.i];
+    closeDetail();
+    browse.detail = true;
+
+    var wrap = el("div", "day-detail");
+    wrap.id = "dayDetail";
+    var panel = el("div", "dd-panel");
+    var head = el("div", "dd-head");
+    head.appendChild(el("div", "dd-date", parts(day.iso).long));
+    head.appendChild(el("div", "dd-when", whenText(day.iso)));
+    panel.appendChild(head);
+
+    var body = el("div", "dd-body");
+    if (day.extras.length) {
+      var marks = el("div", "dd-marks");
+      day.extras.forEach(function (x) {
+        marks.appendChild(el("span", "xtra " + x.kind, (x.kind === "birthday" ? "🎂 " : x.kind === "bank" ? "Bank holiday: " : "") + x.title));
+      });
+      body.appendChild(marks);
+    }
+    if (!day.items.length) {
+      body.appendChild(el("div", "dd-empty", "Nothing booked on this day."));
+    } else {
+      body.appendChild(el("div", "dd-count", day.items.length + " install" + (day.items.length === 1 ? "" : "s")));
+    }
+    day.items.forEach(function (it) {
+      var job = it.job;
+      var row = el("div", "dd-row");
+      row.style.borderLeftColor = current.teams.colour[job.team || "No team yet"];
+      var time = el("div", "dd-time", job.startTime || "All day");
+      if (job.startTime && job.endTime) time.appendChild(el("small", null, "to " + job.endTime));
+      row.appendChild(time);
+      var info = el("div", "dd-info");
+      info.appendChild(el("div", "dd-title", job.title || job.site || "Install"));
+      var bits = [];
+      if (job.site && job.site !== job.title) bits.push(job.site);
+      if (job.client) bits.push(job.client);
+      if (bits.length) info.appendChild(el("div", "dd-meta", bits.join(" · ")));
+      if (it.of > 1) info.appendChild(el("span", "dd-nth", "Day " + it.nth + " of " + it.of));
+      row.appendChild(info);
+      var side = el("div", "dd-side");
+      var team = el("span", "dd-team", job.team || "No team yet");
+      team.style.color = current.teams.colour[job.team || "No team yet"];
+      side.appendChild(team);
+      if (job.screens) side.appendChild(el("span", "dd-screens", job.screens + " screen" + (job.screens === 1 ? "" : "s")));
+      row.appendChild(side);
+      body.appendChild(row);
+    });
+    panel.appendChild(body);
+    panel.appendChild(el("div", "dd-foot", "◀ ▶ ▲ ▼ other days · OK or Back to close · ⏪ ⏩ change page"));
+    wrap.appendChild(panel);
+    document.body.appendChild(wrap);
+  }
+
+  function closeDetail() {
+    var d = document.getElementById("dayDetail");
+    if (d) d.parentNode.removeChild(d);
+    if (browse) browse.detail = false;
+  }
+
+  // Scrolls the open panel if there's more to see that way. Returns false at
+  // the end (or when it all fits), so the press moves a week instead.
+  function scrollDetail(dir) {
+    var body = document.querySelector("#dayDetail .dd-body");
+    if (!body) return false;
+    var max = body.scrollHeight - body.clientHeight;
+    if (max <= 2) return false;
+    if (dir > 0 && body.scrollTop >= max - 2) return false;
+    if (dir < 0 && body.scrollTop <= 2) return false;
+    body.style.scrollBehavior = "auto";
+    body.scrollTop = Math.max(0, Math.min(max, body.scrollTop + dir * body.clientHeight * 0.6));
+    return true;
+  }
+
+  // Moving round the days. Days are in date order and a week is 7 along, so
+  // up and down keep the same weekday. Off the first or last day, left and
+  // right leave the calendar for the page before or after.
+  function browseKey(key) {
+    var days = calendarDays();
+    if (key === "back") {
+      if (browse.detail) closeDetail();
+      else { leaveBrowse(); showToast("Done · " + holdText()); }
+      return;
+    }
+    if (key === "ok") {
+      if (browse.detail) closeDetail();
+      else openDetail();
+      return;
+    }
+    // With a panel open, up/down move a week like they do on the calendar,
+    // unless the day's list is too long to fit, in which case they scroll it
+    // first and move once the end is reached.
+    if (browse.detail && (key === "up" || key === "down") && scrollDetail(key === "down" ? 1 : -1)) {
+      return;
+    }
+    var i = browse.i;
+    var last = days.length - 1;
+    if (key === "left") {
+      if (i === 0) {
+        if (browse.detail) return;
+        leaveBrowse();
+        step(-1);
+        return;
+      }
+      focusDay(i - 1);
+    } else if (key === "right") {
+      if (i === last) {
+        if (browse.detail) return;
+        leaveBrowse();
+        step(1);
+        return;
+      }
+      focusDay(i + 1);
+    } else if (key === "up") {
+      focusDay(i - 7);
+    } else if (key === "down") {
+      focusDay(i + 7 > last ? last : i + 7);
+    }
+  }
+
+  function remote(key) {
     // Dark for the night: leave it dark.
-    if (!dir || document.body.classList.contains("is-quiet")) return;
+    if (!key || document.body.classList.contains("is-quiet") || changing) return;
     holdUntil = Date.now() + HOLD_SEC * 1000;
-    step(dir);
-    var mins = Math.round(HOLD_SEC / 60);
-    showToast((dir > 0 ? "Next" : "Back") + " · carries on by itself in " +
-      (HOLD_SEC < 90 ? HOLD_SEC + " seconds" : mins + " minutes"));
+    if (key === "next" || key === "prev") {
+      // Fast forward / rewind: next or previous page, wherever you are.
+      leaveBrowse();
+      step(key === "next" ? 1 : -1);
+      showToast((key === "next" ? "Next page" : "Previous page") + " · " + holdText());
+    } else if (browse && calendarDays()) {
+      browseKey(key);
+    } else if (calendarDays()) {
+      // On the calendar: any button starts picking days, from today.
+      if (key !== "back") enterBrowse();
+    } else if (key === "left" || key === "right") {
+      // The events page has no days to pick, so the arrows change page too.
+      step(key === "right" ? 1 : -1);
+      showToast((key === "right" ? "Next" : "Back") + " · " + holdText());
+    }
+    // Every press restarts the hold, so the page stays while someone is using it.
+    advance();
   }
 
   window.addEventListener("keydown", function (e) {
-    var dir = remoteDirection(e);
-    if (!dir) return;
+    var key = remoteKey(e);
+    if (!key) return;
     e.preventDefault();
-    remote(dir);
+    remote(key);
   });
   // From the outer page, when the portrait frame is in use.
   window.addEventListener("message", function (e) {
     if (e.source !== window.parent || !e.data || e.data.type !== "screen-remote") return;
-    remote(e.data.dir > 0 ? 1 : -1);
+    remote(e.data.key);
   });
   try { window.focus(); } catch (err) {}
 
@@ -1121,10 +1409,19 @@
   // still there (and on the same page if someone has just used the remote).
   function render() {
     var key = views[viewIdx] ? views[viewIdx].key : "events";
+    // Someone picking days when new data arrives keeps their place.
+    var wasBrowsing = browse && calendarDays() ? { iso: calendarDays()[browse.i].iso, detail: browse.detail } : null;
     views = activeViews();
     var idx = 0;
     views.forEach(function (v, i) { if (v.key === key) idx = i; });
     mountView(idx, Date.now() < holdUntil ? pageIdx : 0);
+    if (wasBrowsing && calendarDays()) {
+      var at = 0;
+      calendarDays().forEach(function (d, i) { if (d.iso === wasBrowsing.iso) at = i; });
+      browse = { i: at, detail: wasBrowsing.detail };
+      document.body.classList.add("browsing");
+      focusDay(at);
+    }
     renderFooter();
     var flag = document.querySelector(".demo-flag");
     if (flag) flag.parentNode.removeChild(flag);
