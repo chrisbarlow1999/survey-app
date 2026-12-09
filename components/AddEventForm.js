@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { SearchSelect } from './SearchSelect';
-import { EVENT_TYPES } from '../lib/events';
+import { EVENT_TYPES, cleanEventType } from '../lib/events';
 
 // One event typed in by hand: a date a client mentioned on the phone, a
 // fixture the AI missed. A person entered it, so it's confirmed straight away
@@ -44,7 +44,7 @@ export function AddEventForm({ venueOptions, onDone }) {
       event_date: form.date,
       end_date: form.end_date && form.end_date !== form.date ? form.end_date : null,
       title: title.slice(0, 200),
-      event_type: form.type.trim().slice(0, 80) || null,
+      event_type: cleanEventType(form.type),
       notes: form.time ? `Starts ${form.time}` : null,
       status: 'confirmed',
       source: 'manual',

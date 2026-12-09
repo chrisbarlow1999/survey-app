@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { calendarExtras, shortNames } from '../../../../lib/calendarExtras';
 import { loadBankHolidays } from '../../../../lib/bankHolidays';
+import { cleanEventType } from '../../../../lib/events';
 
 // Feeds the office events screen (public/screen/events.html).
 //
@@ -180,7 +181,7 @@ export async function GET(request) {
       venue: e.event_venues?.name || '',
       town: e.event_venues?.town || null,
       client: e.event_venues?.clients?.name || null,
-      type: e.event_type || null,
+      type: cleanEventType(e.event_type),
     }));
 
   // Installs are a second page on the screen. If they can't be read, the

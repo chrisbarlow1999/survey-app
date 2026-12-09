@@ -7,6 +7,7 @@ import { SearchSelect } from './SearchSelect';
 import {
   IMPORT_FIELDS, findHeaderRow, guessColumns, matchVenue, normaliseVenue, readRows, eventKey,
 } from '../lib/eventImport';
+import { cleanEventType } from '../lib/events';
 
 // Imports a list of events a client has sent (Excel or CSV).
 //
@@ -183,7 +184,7 @@ export function EventImport({ venues, venueOptions, todayIso }) {
           event_date: r.start,
           end_date: r.end || null,
           title: r.title,
-          event_type: r.type || null,
+          event_type: cleanEventType(r.type),
           notes: r.time ? `Starts ${r.time}` : null,
           status: 'confirmed',
           source: 'manual',

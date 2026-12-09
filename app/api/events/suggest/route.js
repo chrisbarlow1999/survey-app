@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { NextResponse } from 'next/server';
 import { createClient } from '../../../../lib/supabaseServer';
+import { cleanEventType } from '../../../../lib/events';
 
 // Drafts a list of upcoming events at the watched venues.
 //
@@ -41,6 +42,8 @@ Rules:
 - Prefer events that would change what is shown on screens: matchdays, concerts,
   race meetings, large conferences, big hospitality days.
 - Do not include routine opening hours or recurring daily trade.
+- For event_type, use "Matchday" for any match (football, rugby and so on), whether it's the
+  men's or women's team. Otherwise a short word such as Concert, Boxing, Racing or Conference.
 - If an event runs across several days, give the first day as date and the last as end_date.
   For a single-day event leave end_date as an empty string.
 - Call record_events exactly once when you have finished searching, with everything you found.
@@ -283,7 +286,7 @@ Search each venue's own fixtures or what's-on page where you can. Then call reco
       event_date: date,
       end_date: end,
       title: title.slice(0, 200),
-      event_type: (e.event_type || '').trim().slice(0, 80) || null,
+      event_type: cleanEventType(e.event_type),
       source_note: (e.source_note || '').trim().slice(0, 500) || null,
       status: 'suggested',
       source: 'ai',

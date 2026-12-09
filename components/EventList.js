@@ -6,6 +6,7 @@ import { createClient } from '../lib/supabaseClient';
 import { formatDate } from '../lib/formatDate';
 import { startOfWeek } from '../lib/installCalendar';
 import {
+  cleanEventType,
   CONTENT_STATUS,
   contentStatusLabel,
   contentStatusTone,
@@ -88,7 +89,7 @@ export function EventList({ events, canEdit, today }) {
                 <div className="event-main">
                   <div className="site">
                     {e.title}
-                    {e.event_type ? <span className="client-badge">{e.event_type}</span> : null}
+                    {e.event_type ? <span className="client-badge">{cleanEventType(e.event_type)}</span> : null}
                     {e.source === 'ai' && suggested ? <span className="client-badge intake-badge">AI draft</span> : null}
                   </div>
                   <div className="meta">
