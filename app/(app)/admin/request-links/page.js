@@ -4,8 +4,8 @@ import { RequestLinkList } from '../../../../components/RequestLinkList';
 export const dynamic = 'force-dynamic';
 
 // Open to every internal account. Staff see the clients they've been granted
-// and can copy or preview their links; only super admins can open or close a
-// form (the clients table only lets super admins update it — migration 006).
+// and can copy, preview, and open or close their forms (set_client_intake(),
+// migration 058). Setting up a client's link stays in Admin → Clients.
 export default async function AdminRequestLinksPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -59,9 +59,7 @@ export default async function AdminRequestLinksPage() {
         <p className="hint">
           Every client's own request form. Send a client their link and they can raise a project
           without an account — it lands in Projects tagged as a Request. {openSummary}{' '}
-          {isSuperAdmin
-            ? 'Turning one off closes the form immediately; the link is kept so you can reopen it later.'
-            : 'Only a super admin can open or close a form — ask one if a client needs theirs switched on.'}
+          Turning one off closes the form immediately; the link is kept so you can reopen it later.
         </p>
         <RequestLinkList rows={rows} isSuperAdmin={isSuperAdmin} />
       </div>

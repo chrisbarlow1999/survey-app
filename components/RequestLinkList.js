@@ -43,14 +43,13 @@ export function RequestLinkList({ rows, isSuperAdmin = false }) {
     if (turningOn && !confirm(`Open the request form for ${row.name}? Anyone with the link will be able to raise a project without an account.`)) return;
 
     setBusyId(row.id);
-    const { error } = await supabase
-      .from('clients')
-      .update({ intake_enabled: turningOn })
-      .eq('id', row.id);
+    // Through set_client_intake() (migration 058), which lets staff flip this
+    // one switch for their own clients without being able to edit the client.
+    const { error } = await supabase.rpc('set_client_intake', { p_client: row.id, p_enabled: turningOn });
     setBusyId(null);
     if (error) {
       console.error(error);
-      alert('Could not change that request form.');
+      alert('Could not change that request form. If this keeps happening, migration 058 may not have been run.');
       return;
     }
     logAdminAction(supabase, turningOn ? 'enable_client_intake' : 'disable_client_intake', row.name);
@@ -99,7 +98,7 @@ export function RequestLinkList({ rows, isSuperAdmin = false }) {
           {row.slug && (
             <a className="btn btn-ghost" href={`/request/${row.slug}`} target="_blank" rel="noreferrer">Preview</a>
           )}
-          {row.slug && isSuperAdmin && (
+          {row.slug && (
             <button
               className="btn btn-ghost"
               type="button"

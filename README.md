@@ -1022,6 +1022,11 @@ It rotates between two pages:
    day shows "+N more". Bank holidays, special days and team birthdays are
    marked on it too (see below). Turn it off with `SHOW_INSTALLS: false`.
 
+**Alternative design:** `public/screen/events-alt.html` is the same page in
+a different style ("timetable": warm charcoal, serif type, ruled lines, an
+orange accent). Only its styles differ, so any change to how the page
+works must be made in both files. Try it with `events-alt.html?demo=1`.
+
 **Remote control:** fast forward / rewind (also skip and Page Down/Up)
 change to the next / previous page from anywhere, even while picking days.
 On the events page, left/right do the same. On the install calendar, any button starts picking days:
@@ -1032,6 +1037,13 @@ calendar. After `REMOTE_HOLD_SECONDS` (default 60) with no presses the screen
 goes back to rotating. The remote's keys arrive as arrow keys, Enter and a
 Back key (Escape, Backspace, or Samsung/LG's own codes). This only works if
 the signage player passes key presses through to the HTML overlay.
+
+**If a remote button does nothing:** open the page with `?keytest=1` added
+to its address. A box at the top lists every button press: its key name,
+code and number, and what the page does with it. If a press shows "not
+used", put its name (in quotes) or number into `NEXT_PAGE_KEYS` or
+`PREV_PAGE_KEYS` at the top of the file. If nothing appears at all, the
+signage player is keeping that button and not passing it to the page.
 
 **Bank holidays, special days and birthdays** appear on this calendar and on
 the app's Schedule (week and month views). Bank holidays come from GOV.UK's

@@ -32,8 +32,14 @@
                            // to save the panel; "" keeps it on all the time
     REFRESH_MINUTES: 10,   // how often to fetch new data
     SECONDS_PER_PAGE: 12,  // how long each page stays up
-    REMOTE_HOLD_SECONDS: 60 // after a left/right press on the remote, stay on
-                           // that page this long before carrying on
+    REMOTE_HOLD_SECONDS: 60, // after a press on the remote, stay on that
+                           // page this long before carrying on
+    // Extra remote buttons for next / previous page, if the remote's fast
+    // forward and rewind aren't recognised. Open the page with ?keytest=1,
+    // press the button, and put what it shows here: the name in quotes or
+    // the number without, e.g. ["MediaFastForward", 228]
+    NEXT_PAGE_KEYS: [],
+    PREV_PAGE_KEYS: []
   };
 </script>
 <!--
@@ -445,6 +451,25 @@
   .remote-toast.on { opacity: 1; }
   body.browsing .remote-toast { top: auto; bottom: 4vmin; transform: translateX(-50%); }
 
+  /* ?keytest=1: what each remote button sends. */
+  .key-test {
+    position: fixed;
+    top: 2vmin;
+    left: 2vmin;
+    right: 2vmin;
+    z-index: 20;
+    padding: 2vmin 2.4vmin;
+    background: rgba(0, 0, 0, 0.9);
+    border: 0.3vmin solid #facc15;
+    border-radius: 1.4vmin;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 2.1vmin;
+    color: #cbd5e1;
+  }
+  .kt-title { font-family: inherit; font-weight: 700; color: #facc15; margin-bottom: 1vmin; }
+  .kt-line { white-space: pre-wrap; line-height: 1.5; }
+  .kt-new { color: #fff; font-weight: 700; }
+
   /* The day the remote is on. */
   .cell.focus {
     outline: 0.6vmin solid #f8fafc;
@@ -672,11 +697,27 @@
   // Fast forward and rewind (and skip, Page Down/Up) always change page, on
   // every page, so they still work while the arrows are picking days.
   // Returns "next", "prev", "left", "right", "up", "down", "ok", "back" or null.
+  //
+  // Media buttons vary most between remotes: fast forward can arrive as
+  // MediaFastForward, a skip key, channel up, or a maker's own number. Any
+  // not listed here can be added in NEXT_PAGE_KEYS / PREV_PAGE_KEYS at the
+  // top, after finding what the remote sends with ?keytest=1.
+  function listHas(list, e) {
+    if (!Array.isArray(list)) return false;
+    return list.some(function (x) {
+      return x === e.keyCode || (typeof x === "string" && (x === e.key || x === e.code || String(e.keyCode) === x));
+    });
+  }
   function remoteKey(e) {
     var k = e.key;
     var c = e.keyCode;
-    if (k === "MediaFastForward" || k === "MediaTrackNext" || k === "PageDown" || c === 417 || c === 176 || c === 34) return "next";
-    if (k === "MediaRewind" || k === "MediaTrackPrevious" || k === "PageUp" || c === 412 || c === 177 || c === 33) return "prev";
+    var code = e.code;
+    if (listHas(S.NEXT_PAGE_KEYS, e)) return "next";
+    if (listHas(S.PREV_PAGE_KEYS, e)) return "prev";
+    if (k === "MediaFastForward" || k === "MediaTrackNext" || code === "MediaFastForward" || code === "MediaTrackNext" ||
+        k === "ChannelUp" || k === "PageDown" || c === 417 || c === 176 || c === 427 || c === 34) return "next";
+    if (k === "MediaRewind" || k === "MediaTrackPrevious" || code === "MediaRewind" || code === "MediaTrackPrevious" ||
+        k === "ChannelDown" || k === "PageUp" || c === 412 || c === 177 || c === 428 || c === 33) return "prev";
     if (k === "ArrowRight" || k === "Right" || c === 39) return "right";
     if (k === "ArrowLeft" || k === "Left" || c === 37) return "left";
     if (k === "ArrowUp" || k === "Up" || c === 38) return "up";
@@ -711,13 +752,24 @@
     };
     fit();
     window.addEventListener("resize", fit);
-    // Remote presses land on this outer page; pass them to the page in the frame.
-    window.addEventListener("keydown", function (e) {
-      var key = remoteKey(e);
-      if (!key) return;
-      e.preventDefault();
-      frame.contentWindow.postMessage({ type: "screen-remote", key: key }, "*");
+    // Remote presses land on this outer page; pass them, as they came, to the
+    // page in the frame (which also shows them in ?keytest=1).
+    ["keydown", "keyup"].forEach(function (type) {
+      window.addEventListener(type, function (e) {
+        if (remoteKey(e)) e.preventDefault();
+        frame.contentWindow.postMessage({ type: "screen-key", evt: type, key: e.key, code: e.code, keyCode: e.keyCode }, "*");
+      });
     });
+    // Media buttons sometimes come as media controls rather than key presses.
+    if (navigator.mediaSession && navigator.mediaSession.setActionHandler) {
+      [["nexttrack", "next"], ["seekforward", "next"], ["previoustrack", "prev"], ["seekbackward", "prev"]].forEach(function (a) {
+        try {
+          navigator.mediaSession.setActionHandler(a[0], function () {
+            frame.contentWindow.postMessage({ type: "screen-media", action: a[0], key: a[1] }, "*");
+          });
+        } catch (err) {}
+      });
+    }
     try { window.focus(); } catch (err) {}
     return;
   }
@@ -1392,17 +1444,67 @@
     advance();
   }
 
-  window.addEventListener("keydown", function (e) {
-    var key = remoteKey(e);
-    if (!key) return;
-    e.preventDefault();
-    remote(key);
+  // ---------- Button test (?keytest=1) ----------
+  // Lists every press on screen: its name, code and number, and what the page
+  // does with it. For finding out what a remote actually sends.
+  var KEYTEST = params.get("keytest") === "1";
+  var keyLog = [];
+  function logKey(text) {
+    if (!KEYTEST) return;
+    var box = document.getElementById("keyTest");
+    if (!box) {
+      box = el("div", "key-test");
+      box.id = "keyTest";
+      document.body.appendChild(box);
+    }
+    keyLog.unshift(text);
+    keyLog = keyLog.slice(0, 10);
+    box.innerHTML = "";
+    box.appendChild(el("div", "kt-title", "Button test: press each remote button"));
+    keyLog.forEach(function (line, i) { box.appendChild(el("div", i === 0 ? "kt-line kt-new" : "kt-line", line)); });
+  }
+
+  // Some players send a media button only when it's let go (keyup, no
+  // keydown). Act on the keyup then, but not twice for a normal press.
+  var lastDown = { id: null, at: 0 };
+  function handleKey(info, type) {
+    // Media keys often report number 0, so the name tells them apart.
+    var id = info.key + "|" + info.code + "|" + info.keyCode;
+    var key = remoteKey(info);
+    logKey((type === "keyup" ? "let go  " : "pressed ") + "key: " + (info.key || "(none)") + "   code: " + (info.code || "(none)") +
+      "   number: " + info.keyCode + "   → " + (key ? key : "not used"));
+    if (type === "keydown") {
+      lastDown = { id: id, at: Date.now() };
+      if (key) remote(key);
+    } else if (key === "next" || key === "prev") {
+      var sawDown = lastDown.id === id && Date.now() - lastDown.at < 2000;
+      if (!sawDown) remote(key);
+    }
+    return !!key;
+  }
+
+  ["keydown", "keyup"].forEach(function (type) {
+    window.addEventListener(type, function (e) {
+      if (handleKey({ key: e.key, code: e.code, keyCode: e.keyCode }, type)) e.preventDefault();
+    });
   });
+  // Media buttons sometimes come as media controls rather than key presses.
+  function mediaAction(action, key) {
+    logKey("media control: " + action + "   → " + key);
+    remote(key);
+  }
+  if (navigator.mediaSession && navigator.mediaSession.setActionHandler && window.parent === window) {
+    [["nexttrack", "next"], ["seekforward", "next"], ["previoustrack", "prev"], ["seekbackward", "prev"]].forEach(function (a) {
+      try { navigator.mediaSession.setActionHandler(a[0], function () { mediaAction(a[0], a[1]); }); } catch (err) {}
+    });
+  }
   // From the outer page, when the portrait frame is in use.
   window.addEventListener("message", function (e) {
-    if (e.source !== window.parent || !e.data || e.data.type !== "screen-remote") return;
-    remote(e.data.key);
+    if (e.source !== window.parent || !e.data) return;
+    if (e.data.type === "screen-key") handleKey({ key: e.data.key, code: e.data.code, keyCode: e.data.keyCode }, e.data.evt);
+    if (e.data.type === "screen-media") mediaAction(e.data.action, e.data.key);
   });
+  if (KEYTEST) logKey("Ready. Nothing pressed yet.");
   try { window.focus(); } catch (err) {}
 
   // Rebuild after new data or a resize, staying on the same view if it's

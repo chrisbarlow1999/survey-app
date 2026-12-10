@@ -13,7 +13,8 @@ export default async function AdminHardwarePage() {
     .eq('id', user.id)
     .single();
 
-  if (myProfile?.role !== 'super_admin') {
+  // Any internal account (migration 058), not just super admins.
+  if (myProfile?.role !== 'super_admin' && myProfile?.role !== 'user') {
     return (
       <main>
         <div className="empty-state">You don't have permission to view this page.</div>
