@@ -13,7 +13,7 @@ export default async function AdminHardwarePage() {
     .eq('id', user.id)
     .single();
 
-  // Any internal account (migration 058), not just super admins.
+  // Any internal account (migration 060), not just super admins.
   if (myProfile?.role !== 'super_admin' && myProfile?.role !== 'user') {
     return (
       <main>

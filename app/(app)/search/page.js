@@ -1,4 +1,5 @@
 import { createClient } from '../../../lib/supabaseServer';
+import { currentRole, fromRecords } from '../../../lib/recordSource';
 import { formatDate, formatDateTime } from '../../../lib/formatDate';
 import { statusLabel, statusTone } from '../../../lib/projectStatus';
 import { screenLabel } from '../../../lib/screenCount';
@@ -29,6 +30,7 @@ export default async function SearchPage({ searchParams }) {
   }
 
   const supabase = await createClient();
+  const role = await currentRole(supabase);
   // PostgREST's or() takes a comma-separated filter list, so a comma, quote or
   // bracket in the search would break out of the expression. Same guard the
   // list pages use.
@@ -51,15 +53,16 @@ export default async function SearchPage({ searchParams }) {
       .is('archived_at', null)
       .or(`title.ilike."${like}",reference.ilike."${like}",site_location.ilike."${like}"`)
       .order('created_at', { ascending: false }).limit(PER_SECTION),
-    supabase.from('surveys')
+    // Client viewers search the client_ views, with internal fields blank (061).
+    fromRecords(supabase, 'surveys', role)
       .select('id, site_location, survey_date, engineer_first, engineer_last, clients(name)')
       .is('archived_at', null).or(recordMatch)
       .order('submitted_at', { ascending: false }).limit(PER_SECTION),
-    supabase.from('installations')
+    fromRecords(supabase, 'installations', role)
       .select('id, site_location, install_date, engineer_first, engineer_last, clients(name)')
       .is('archived_at', null).or(recordMatch)
       .order('submitted_at', { ascending: false }).limit(PER_SECTION),
-    supabase.from('visits')
+    fromRecords(supabase, 'visits', role)
       .select('id, site_location, visit_date, engineer_first, engineer_last, clients(name)')
       .is('archived_at', null).or(recordMatch)
       .order('submitted_at', { ascending: false }).limit(PER_SECTION),

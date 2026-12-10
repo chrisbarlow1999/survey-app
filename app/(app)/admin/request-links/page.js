@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 // Open to every internal account. Staff see the clients they've been granted
 // and can copy, preview, and open or close their forms (set_client_intake(),
-// migration 058). Setting up a client's link stays in Admin → Clients.
+// migration 060). Setting up a client's link stays in Admin → Clients.
 export default async function AdminRequestLinksPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

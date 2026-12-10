@@ -91,7 +91,9 @@ export async function POST(request) {
   }
   const { data: profile } = await supabase
     .from('profiles').select('role').eq('id', user.id).single();
-  if (!profile || profile.role === 'client_viewer') {
+  // Internal staff only: an allow-list, so a new role (like engineers, 057)
+  // can't reach a paid endpoint by default.
+  if (!profile || !['user', 'super_admin'].includes(profile.role)) {
     return NextResponse.json({ error: 'Not allowed.' }, { status: 403 });
   }
 

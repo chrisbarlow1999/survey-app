@@ -1,4 +1,5 @@
 import { createClient } from '../../../lib/supabaseServer';
+import { currentRole, fromRecords } from '../../../lib/recordSource';
 import { SearchSelect } from '../../../components/SearchSelect';
 import { clientOptions } from '../../../lib/searchOptions';
 import { computeStats } from '../../../lib/stats';
@@ -24,11 +25,12 @@ export default async function DashboardPage({ searchParams }) {
   const hasFilters = Boolean(q || clientId || from || to || archived || params.sort);
 
   const supabase = await createClient();
+  // Client viewers read client_surveys, with internal fields blank (061).
+  const role = await currentRole(supabase);
 
   // count: 'exact' gives the total matching rows so pagination knows how many
   // pages there are, without fetching them all.
-  let query = supabase
-    .from('surveys')
+  let query = fromRecords(supabase, 'surveys', role)
     .select(
       // engineer_company rather than survey_kind to spot self surveys: it has
       // existed since 035, so this list keeps working before 043 is run.
@@ -53,10 +55,10 @@ export default async function DashboardPage({ searchParams }) {
   const [{ data: surveys, error, count }, { data: clients }, { data: statsRows }, { data: flagRows }] = await Promise.all([
     query,
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
-    supabase.from('surveys').select('submitted_at, clients(name)').is('archived_at', null),
+    fromRecords(supabase, 'surveys', role).select('submitted_at, clients(name)').is('archived_at', null),
     // Surveys billable because they haven't gone ahead in 16 weeks
-    // (migration 056); empty until that migration has run.
-    supabase.from('survey_charge_flags').select('survey_id'),
+    // (migration 056); empty until that migration has run. Internal only.
+    role === 'client_viewer' ? Promise.resolve({ data: [] }) : supabase.from('survey_charge_flags').select('survey_id'),
   ]);
   const toCharge = new Set((flagRows || []).map((f) => f.survey_id));
 
@@ -84,7 +86,7 @@ export default async function DashboardPage({ searchParams }) {
 
       <div className="panel" style={{ padding: '12px 16px' }}>
         <div className="toolbar" style={{ margin: '0 0 10px' }}>
-          <ExportCsvButton kind="surveys" filters={{ q, clientId, from, to, archived }} />
+          <ExportCsvButton kind="surveys" role={role} filters={{ q, clientId, from, to, archived }} />
         </div>
         {error && <p className="error-text">Could not load surveys: {error.message}</p>}
         {!error && (!surveys || surveys.length === 0) && (

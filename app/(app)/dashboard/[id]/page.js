@@ -1,4 +1,5 @@
 import { createClient } from '../../../../lib/supabaseServer';
+import { currentRole, fromRecords } from '../../../../lib/recordSource';
 import { loadHardware, screenInfo, screenDims } from '../../../../lib/hardware';
 import { BlueprintDiagram } from '../../../../components/BlueprintDiagram';
 import { PhotoWithOverlay } from '../../../../components/PhotoWithOverlay';
@@ -27,8 +28,9 @@ function pill(val) {
 export default async function ReportPage({ params }) {
   const { id } = await params;
   const supabase = await createClient();
-  const { data: survey, error } = await supabase
-    .from('surveys')
+  // Client viewers read client_surveys, with internal fields blank (061).
+  const viewerRole = await currentRole(supabase);
+  const { data: survey, error } = await fromRecords(supabase, 'surveys', viewerRole)
     .select('*, clients(name)')
     .eq('id', id)
     .single();

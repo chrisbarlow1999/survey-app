@@ -1,4 +1,5 @@
 import { createClient } from '../../../lib/supabaseServer';
+import { currentRole, fromRecords } from '../../../lib/recordSource';
 import { SearchSelect } from '../../../components/SearchSelect';
 import { clientOptions } from '../../../lib/searchOptions';
 import { computeStats } from '../../../lib/stats';
@@ -23,9 +24,10 @@ export default async function VisitsPage({ searchParams }) {
   const hasFilters = Boolean(q || clientId || from || to || archived || params.sort);
 
   const supabase = await createClient();
+  // Client viewers read client_visits, with internal fields blank (061).
+  const role = await currentRole(supabase);
 
-  let query = supabase
-    .from('visits')
+  let query = fromRecords(supabase, 'visits', role)
     .select(
       'id, site_location, engineer_first, engineer_last, visit_date, submitted_at, issues, archived_at, client_id, clients(id, name)',
       { count: 'exact' }
@@ -48,7 +50,7 @@ export default async function VisitsPage({ searchParams }) {
   const [{ data: visits, error, count }, { data: clients }, { data: statsRows }] = await Promise.all([
     query,
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
-    supabase.from('visits').select('submitted_at, clients(name)').is('archived_at', null),
+    fromRecords(supabase, 'visits', role).select('submitted_at, clients(name)').is('archived_at', null),
   ]);
 
   const stats = computeStats(statsRows || []);
@@ -75,7 +77,7 @@ export default async function VisitsPage({ searchParams }) {
 
       <div className="panel" style={{ padding: '12px 16px' }}>
         <div className="toolbar" style={{ margin: '0 0 10px' }}>
-          <ExportCsvButton kind="visits" filters={{ q, clientId, from, to, archived }} />
+          <ExportCsvButton kind="visits" role={role} filters={{ q, clientId, from, to, archived }} />
         </div>
         {error && <p className="error-text">Could not load visits: {error.message}</p>}
         {!error && (!visits || visits.length === 0) && (

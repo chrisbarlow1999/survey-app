@@ -1,4 +1,4 @@
--- Run this once in Supabase → SQL Editor, after 057.
+-- Run this once in Supabase → SQL Editor, after 059.
 --
 -- Opens everything under Setup to normal internal accounts ('user'), not just
 -- super admins:

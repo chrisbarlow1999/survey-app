@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { fromRecords } from '../../../lib/recordSource';
 import { createClient } from '../../../lib/supabaseServer';
 import { formatDate, formatDateTime } from '../../../lib/formatDate';
 import { PROJECT_STATUSES, statusLabel, statusTone, CLOSED_STATUSES } from '../../../lib/projectStatus';
@@ -102,21 +103,21 @@ export default async function HomePage() {
       .in('approval_status', ['awaiting', 'changes_requested'])
       .order('approval_sent_at', { ascending: true, nullsFirst: true })
       .limit(PANEL_LIMIT),
-    supabase.from('surveys').select('id, site_location, submitted_at, clients(name)')
+    fromRecords(supabase, 'surveys', profile?.role).select('id, site_location, submitted_at, clients(name)')
       .is('archived_at', null).order('submitted_at', { ascending: false }).limit(5),
-    supabase.from('installations').select('id, site_location, submitted_at, clients(name)')
+    fromRecords(supabase, 'installations', profile?.role).select('id, site_location, submitted_at, clients(name)')
       .is('archived_at', null).order('submitted_at', { ascending: false }).limit(5),
-    supabase.from('visits').select('id, site_location, submitted_at, clients(name)')
+    fromRecords(supabase, 'visits', profile?.role).select('id, site_location, submitted_at, clients(name)')
       .is('archived_at', null).order('submitted_at', { ascending: false }).limit(5),
     // Counted properly rather than derived from the capped list below — that
     // would have quietly under-reported the moment more than eight records
     // came in during a month, which is exactly the kind of wrong figure that
     // stops people trusting a dashboard. head:true fetches no rows.
-    supabase.from('surveys').select('id', { count: 'exact', head: true })
+    fromRecords(supabase, 'surveys', profile?.role).select('id', { count: 'exact', head: true })
       .is('archived_at', null).gte('submitted_at', monthStart),
-    supabase.from('installations').select('id', { count: 'exact', head: true })
+    fromRecords(supabase, 'installations', profile?.role).select('id', { count: 'exact', head: true })
       .is('archived_at', null).gte('submitted_at', monthStart),
-    supabase.from('visits').select('id', { count: 'exact', head: true })
+    fromRecords(supabase, 'visits', profile?.role).select('id', { count: 'exact', head: true })
       .is('archived_at', null).gte('submitted_at', monthStart),
   ]);
 

@@ -1,4 +1,5 @@
 import { createClient } from '../../../../lib/supabaseServer';
+import { currentRole, fromRecords } from '../../../../lib/recordSource';
 import { DeleteInstallationButton } from '../../../../components/DeleteInstallationButton';
 import { PrintButton, ClientPrintButton } from '../../../../components/PrintButton';
 import { ReportCoverPage } from '../../../../components/ReportCoverPage';
@@ -19,8 +20,9 @@ function pill(val) {
 export default async function InstallationReportPage({ params }) {
   const { id } = await params;
   const supabase = await createClient();
-  const { data: installation, error } = await supabase
-    .from('installations')
+  // Client viewers read client_installations, with internal fields blank (061).
+  const viewerRole = await currentRole(supabase);
+  const { data: installation, error } = await fromRecords(supabase, 'installations', viewerRole)
     .select('*, clients(name)')
     .eq('id', id)
     .single();

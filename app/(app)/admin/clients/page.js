@@ -22,7 +22,9 @@ export default async function AdminClientsPage() {
   }
 
   const [{ data: clients }, { data: sectors, error: sectorsError }] = await Promise.all([
-    supabase.from('clients').select('id, name, notification_email, slug, intake_enabled').order('name', { ascending: true }),
+    // Notification inboxes aren't readable from the client list any more
+    // (migration 061); super admins get them through admin_client_list().
+    supabase.rpc('admin_client_list'),
     // Errors until migration 047 is run; the sector controls stay hidden then.
     supabase.from('client_sectors').select('id, client_id, name').order('name', { ascending: true }),
   ]);

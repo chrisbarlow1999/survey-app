@@ -1,4 +1,5 @@
 import { createClient } from '../../../../lib/supabaseServer';
+import { currentRole, fromRecords } from '../../../../lib/recordSource';
 import { normalizeSiteName } from '../../../../lib/siteName';
 import { formatDate, formatDateTime } from '../../../../lib/formatDate';
 import { areaCountLabel, installCountLabel } from '../../../../lib/areaSummary';
@@ -8,24 +9,23 @@ export const dynamic = 'force-dynamic';
 export default async function SiteHistoryPage({ params }) {
   const { name } = await params; // Next.js URL-decodes this automatically
   const supabase = await createClient();
+  // Client viewers read the client_ views, with internal fields blank (061).
+  const role = await currentRole(supabase);
 
   const [
     { data: surveys, error: surveysError },
     { data: installations, error: installationsError },
     { data: visits, error: visitsError },
   ] = await Promise.all([
-    supabase
-      .from('surveys')
+    fromRecords(supabase, 'surveys', role)
       .select('id, site_location, engineer_first, engineer_last, survey_date, submitted_at, locations, clients(name)')
       .is('archived_at', null)
       .order('submitted_at', { ascending: false }),
-    supabase
-      .from('installations')
+    fromRecords(supabase, 'installations', role)
       .select('id, site_location, engineer_first, engineer_last, install_date, submitted_at, locations, clients(name)')
       .is('archived_at', null)
       .order('submitted_at', { ascending: false }),
-    supabase
-      .from('visits')
+    fromRecords(supabase, 'visits', role)
       .select('id, site_location, engineer_first, engineer_last, visit_date, submitted_at, issues, clients(name)')
       .is('archived_at', null)
       .order('submitted_at', { ascending: false }),

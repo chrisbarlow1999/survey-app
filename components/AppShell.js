@@ -89,7 +89,10 @@ export function AppShell({ navItems, footer, checkSession, role, children }) {
   }
 
   return (
-    <div className="shell">
+    // The role as a class, so pages can hide what a role never sees — e.g.
+    // client viewers get no "internal-only" boxes (their values come back
+    // blank anyway, migration 061).
+    <div className={`shell${(sessionRole || role) ? ` role-${sessionRole || role}` : ''}`}>
       <button className="sidebar-toggle no-print" onClick={() => setOpen((o) => !o)} aria-label="Toggle menu">
         <span></span><span></span><span></span>
       </button>

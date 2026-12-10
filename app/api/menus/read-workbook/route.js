@@ -17,7 +17,8 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Not authenticated.' }, { status: 401 });
   }
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
-  if (!profile || profile.role === 'client_viewer') {
+  // Internal staff only (an allow-list, so new roles aren't let in by default).
+  if (!profile || !['user', 'super_admin'].includes(profile.role)) {
     return NextResponse.json({ error: 'Not allowed.' }, { status: 403 });
   }
 

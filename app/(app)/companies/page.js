@@ -1,4 +1,5 @@
 import { createClient } from '../../../lib/supabaseServer';
+import { currentRole, fromRecords } from '../../../lib/recordSource';
 import { SearchSelect } from '../../../components/SearchSelect';
 import { clientOptions } from '../../../lib/searchOptions';
 import { formatDate } from '../../../lib/formatDate';
@@ -22,6 +23,7 @@ export default async function CompaniesPage({ searchParams }) {
   const hasFilters = Boolean(from || to || clientId);
 
   const supabase = await createClient();
+  const role = await currentRole(supabase);
 
   // The same scope on all three tables, so the totals describe one set of work.
   function scope(query) {
@@ -40,9 +42,10 @@ export default async function CompaniesPage({ searchParams }) {
     { data: visits, error: visitError },
     { data: clients },
   ] = await Promise.all([
-    scope(supabase.from('surveys').select('engineer_company, submitted_at')),
-    scope(supabase.from('installations').select('engineer_company, submitted_at')),
-    scope(supabase.from('visits').select('engineer_company, submitted_at')),
+    // Client viewers read the client_ views (061); engineer_company is kept there.
+    scope(fromRecords(supabase, 'surveys', role).select('engineer_company, submitted_at')),
+    scope(fromRecords(supabase, 'installations', role).select('engineer_company, submitted_at')),
+    scope(fromRecords(supabase, 'visits', role).select('engineer_company, submitted_at')),
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
   ]);
   const error = surveyError || installError || visitError;

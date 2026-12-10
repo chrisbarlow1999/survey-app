@@ -1,4 +1,5 @@
 import { createClient } from '../../../lib/supabaseServer';
+import { currentRole, fromRecords } from '../../../lib/recordSource';
 import { SearchSelect } from '../../../components/SearchSelect';
 import { clientOptions } from '../../../lib/searchOptions';
 import { computeStats } from '../../../lib/stats';
@@ -24,9 +25,10 @@ export default async function InstallationsPage({ searchParams }) {
   const hasFilters = Boolean(q || clientId || from || to || archived || params.sort);
 
   const supabase = await createClient();
+  // Client viewers read client_installations, with internal fields blank (061).
+  const role = await currentRole(supabase);
 
-  let query = supabase
-    .from('installations')
+  let query = fromRecords(supabase, 'installations', role)
     .select(
       'id, site_location, engineer_first, engineer_last, install_date, submitted_at, locations, archived_at, client_id, clients(id, name)',
       { count: 'exact' }
@@ -49,7 +51,7 @@ export default async function InstallationsPage({ searchParams }) {
   const [{ data: installations, error, count }, { data: clients }, { data: statsRows }] = await Promise.all([
     query,
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
-    supabase.from('installations').select('submitted_at, clients(name)').is('archived_at', null),
+    fromRecords(supabase, 'installations', role).select('submitted_at, clients(name)').is('archived_at', null),
   ]);
 
   const stats = computeStats(statsRows || []);
@@ -76,7 +78,7 @@ export default async function InstallationsPage({ searchParams }) {
 
       <div className="panel" style={{ padding: '12px 16px' }}>
         <div className="toolbar" style={{ margin: '0 0 10px' }}>
-          <ExportCsvButton kind="installations" filters={{ q, clientId, from, to, archived }} />
+          <ExportCsvButton kind="installations" role={role} filters={{ q, clientId, from, to, archived }} />
         </div>
         {error && <p className="error-text">Could not load installations: {error.message}</p>}
         {!error && (!installations || installations.length === 0) && (

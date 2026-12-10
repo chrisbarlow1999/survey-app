@@ -109,7 +109,8 @@ export function ClientManagementPanel({ initialClients, initialSectors = [], sec
     const { data, error: insErr } = await supabase
       .from('clients')
       .insert({ name, slug: slugify(name) || null })
-      .select()
+      // Named columns: notification_email isn't readable from the table (061).
+      .select('id, name, slug, intake_enabled')
       .single();
     setAdding(false);
     if (insErr) {

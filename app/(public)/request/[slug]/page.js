@@ -66,13 +66,13 @@ export default function ClientRequestPage({ params }) {
   const draftKey = `request-${slug}`;
 
   useEffect(() => {
+    // get_intake_client() (migration 061) returns the client only while its
+    // form is open, so the public can't read slugs or settings off the list.
     supabase
-      .from('clients')
-      .select('id, name, intake_enabled')
-      .eq('slug', slug)
-      .maybeSingle()
+      .rpc('get_intake_client', { p_slug: slug })
       .then(({ data }) => {
-        setClient(data && data.intake_enabled ? data : null);
+        const row = Array.isArray(data) ? data[0] : data;
+        setClient(row ? { ...row, intake_enabled: true } : null);
         setLookupDone(true);
       });
   }, [slug]);

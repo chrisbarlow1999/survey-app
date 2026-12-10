@@ -7,6 +7,7 @@ import { loadHardware, screenInfo } from '../lib/hardware';
 import { formatDate, formatDateTime } from '../lib/formatDate';
 import { applyArchiveFilter } from './ArchiveFilter';
 import { statusLabel, priorityLabel, applyStatusFilter } from '../lib/projectStatus';
+import { recordTable } from '../lib/recordSource';
 import { SECTOR_EMBED } from '../lib/sectors';
 
 // Fetches the full filtered set when clicked rather than exporting just the
@@ -227,7 +228,7 @@ const CONFIG = {
   },
 };
 
-export function ExportCsvButton({ kind, filters }) {
+export function ExportCsvButton({ kind, filters, role }) {
   const supabase = createClient();
   const [busy, setBusy] = useState(false);
   const config = CONFIG[kind];
@@ -235,7 +236,8 @@ export function ExportCsvButton({ kind, filters }) {
   async function handleExport() {
     setBusy(true);
     try {
-      let query = applyArchiveFilter(supabase.from(config.table).select(config.select), filters.archived);
+      // Client viewers export from the client_ views, internal fields blank (061).
+      let query = applyArchiveFilter(supabase.from(recordTable(config.table, role)).select(config.select), filters.archived);
       if (filters.clientId) query = query.eq('client_id', filters.clientId);
       if (filters.sectorId) query = query.eq('sector_id', filters.sectorId);
       if (config.dateColumn && filters.from) query = query.gte(config.dateColumn, filters.from);
