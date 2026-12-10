@@ -3,6 +3,8 @@ import { projectClientLabel } from '../lib/sectors';
 import { engineerNames, isInternalTeam } from '../lib/engineers';
 import {
   UNASSIGNED,
+  GO_LIVE_LANE,
+  KIND_LABELS,
   DAY_NAMES,
   lanesFor,
   bucketByDayAndCompany,
@@ -49,11 +51,15 @@ function DayMarks({ marks }) {
 //   newJobHref(opts)  link for adding a job on a given day / team / engineer
 //   engineers         [{ id, name, active }] for the per-engineer rows
 
-const KIND_TAGS = { survey: 'Survey', visit: 'Visit', maintenance: 'Maintenance', other: 'Job' };
+// Every block carries a tag saying what kind of work it is, coloured the same
+// way as on the office screen: install blue, go-live green, survey pink.
+const KIND_TAGS = KIND_LABELS;
 
 // Lane colours are assigned by position in the lane list, so a team keeps the
-// same colour across both views and across weeks.
+// same colour across both views and across weeks. The go-live row is always
+// green, to match its tag.
 function laneClass(name, index) {
+  if (name === GO_LIVE_LANE) return 'lane-golive';
   return name === UNASSIGNED ? 'lane-none' : `lane-${index % 5}`;
 }
 
@@ -110,7 +116,10 @@ function JobBlock({ job, laneCls, entryHref, engineers, forEngineer }) {
         {[job.site_location, projectClientLabel(job)].filter(Boolean).join(' · ') || 'No site set'}
       </span>
       {people && <span className="cal-job-meta">{forEngineer ? `With ${people}` : people}</span>}
-      {job.screen_count != null && job.kind === 'install' && (
+      {job.kind === 'golive' && job.install_team && (
+        <span className="cal-job-meta">Installed by {job.install_team}</span>
+      )}
+      {job.screen_count != null && (job.kind === 'install' || job.kind === 'golive') && (
         <span className="cal-job-meta">{job.screen_count} screen{job.screen_count === 1 ? '' : 's'}</span>
       )}
     </a>
@@ -165,7 +174,7 @@ export function InstallCalendar({ projects, view, anchor, basePath, params, toda
                   const idx = lanes.indexOf(c.name);
                   return (
                     <span className={`cal-chip ${laneClass(c.name, idx)}`} key={c.name}>
-                      {c.name === UNASSIGNED ? 'Unassigned' : c.name} {c.count}
+                      {c.name === UNASSIGNED ? 'Unassigned' : c.name === GO_LIVE_LANE ? 'Go-live' : c.name} {c.count}
                     </span>
                   );
                 })}
@@ -281,7 +290,7 @@ export function InstallCalendar({ projects, view, anchor, basePath, params, toda
                             forEngineer={row.engineerId}
                           />
                         ))}
-                        {newJobHref && (
+                        {newJobHref && name !== GO_LIVE_LANE && (
                           <a
                             className="cal-cell-add"
                             href={newJobHref({ date: d, team: name === UNASSIGNED ? '' : name, engineer: row.engineerId })}

@@ -1669,9 +1669,15 @@ a.attachment-name:hover{text-decoration:underline;}
 @media (hover:none){.cal-cell-add{opacity:0.6;}}
 .cal-job.cancelled{opacity:0.5;text-decoration:line-through;}
 .cal-job-kind{margin-left:6px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:0 5px;border-radius:3px;background:var(--surface-hover);color:var(--text-secondary);}
-.cal-job-kind.kind-survey{background:#e0ecff;color:#1e4bd8;}
+/* Kind colours, shared with the office screen: install blue, go-live green,
+   survey pink, visit amber, maintenance purple, other jobs grey. */
+.cal-job-kind.kind-install{background:#e0ecff;color:#1e4bd8;}
+.cal-job-kind.kind-golive{background:#dcfce7;color:#15803d;}
+.cal-job-kind.kind-survey{background:#fce7f3;color:#be185d;}
 .cal-job-kind.kind-visit{background:#fff1db;color:#a15c00;}
-.cal-job-kind.kind-maintenance{background:#e3f6ea;color:#1f7a4d;}
+.cal-job-kind.kind-maintenance{background:#ede9fe;color:#6d28d9;}
+.lane-golive{--lane:#15803d;--lane-soft:#ECFDF3;}
+:root:not([data-theme="light"]) .lane-golive,:root[data-theme="dark"] .lane-golive{--lane-soft:#0E2019;}
 :root[data-theme="dark"] .cal-job-kind{filter:brightness(0.85);}
 
 /* The add/edit job pop-up (components/ScheduleJobEditor.js). */

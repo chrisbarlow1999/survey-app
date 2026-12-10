@@ -9,7 +9,7 @@ import { ScheduleJobEditor } from '../../../../components/ScheduleJobEditor';
 import { projectHref } from '../../../../lib/projectBackLink';
 import { screenTotals } from '../../../../lib/screenCount';
 import { engineerHours } from '../../../../lib/surveyScreens';
-import { buildMonthGrid, startOfWeek, addDays, startOfMonth, addMonths, monthLabel, todayIso, formatTimeRange } from '../../../../lib/installCalendar';
+import { buildMonthGrid, startOfWeek, addDays, startOfMonth, addMonths, monthLabel, todayIso, formatTimeRange, GO_LIVE_LANE, KIND_LABELS } from '../../../../lib/installCalendar';
 import { InstallMap } from '../../../../components/InstallMap';
 import { extractPostcode, geocodePostcodes, unplacedReason } from '../../../../lib/geocode';
 import { formatInstallDays } from '../../../../lib/installDays';
@@ -148,7 +148,10 @@ export default async function ProjectSchedulePage({ searchParams }) {
     install_date: e.start_date,
     install_extra_dates: e.extra_dates || [],
     install_last_date: e.last_date,
-    install_company: e.team || ((e.engineer_ids || []).length ? internalTeam : null),
+    // A go-live goes in its own row (lib/installCalendar.js), with the team
+    // that installed it shown as information.
+    install_company: e.kind === 'golive' ? GO_LIVE_LANE : e.team || ((e.engineer_ids || []).length ? internalTeam : null),
+    install_team: e.kind === 'golive' ? e.team : null,
     install_start_time: e.start_time,
     install_end_time: e.end_time,
   });
@@ -234,7 +237,7 @@ export default async function ProjectSchedulePage({ searchParams }) {
         continue;
       }
       regions.set(place.region, (regions.get(place.region) || 0) + 1);
-      const kindLabel = row.kind === 'install' ? '' : `${row.kind[0].toUpperCase()}${row.kind.slice(1)}: `;
+      const kindLabel = row.kind === 'install' ? '' : `${KIND_LABELS[row.kind] || 'Job'}: `;
       mapPoints.push({
         key: row.job_key,
         lat: place.lat,
@@ -258,8 +261,9 @@ export default async function ProjectSchedulePage({ searchParams }) {
 
   const viewScreens = screenTotals(installs);
   const viewCrew = engineerHours(crewSurveys);
-  const unassigned = rows.filter((r) => !(r.install_company || '').trim()).length;
+  const unassigned = rows.filter((r) => r.kind !== 'golive' && !(r.install_company || '').trim()).length;
   const surveysInView = rows.filter((r) => r.kind === 'survey').length;
+  const goLivesInView = rows.filter((r) => r.kind === 'golive').length;
   const otherJobs = rows.filter((r) => r.source === 'job').length;
 
   function toggleHref(nextView) {
@@ -273,9 +277,9 @@ export default async function ProjectSchedulePage({ searchParams }) {
 
       <div className="stats-strip">
         <div className="stat-tile">
-          <div className="stat-value">{rows.length}</div>
+          <div className="stat-value">{rows.length - goLivesInView}</div>
           <div className="stat-label">Jobs In View</div>
-          <div className="stat-note">{installs.length} install{installs.length === 1 ? '' : 's'} · {surveysInView} survey{surveysInView === 1 ? '' : 's'} · {otherJobs} other</div>
+          <div className="stat-note">{installs.length} install{installs.length === 1 ? '' : 's'} · {surveysInView} survey{surveysInView === 1 ? '' : 's'} · {otherJobs} other · {goLivesInView} go-live{goLivesInView === 1 ? '' : 's'}</div>
         </div>
         <div className="stat-tile">
           <div className="stat-value">{viewScreens.total}</div>

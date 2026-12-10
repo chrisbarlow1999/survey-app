@@ -26,7 +26,8 @@
     LAYOUT: "portrait",    // "portrait" always shows the portrait design;
                            // "auto" picks by the shape of the screen
     DAYS_AHEAD: 10,        // how far ahead to show events (7 to 365)
-    SHOW_INSTALLS: true,   // a second page: a calendar of booked installs
+    SHOW_INSTALLS: true,   // a second page: a calendar of installs, go-lives,
+                           // surveys and other jobs, coloured by kind
     INSTALL_DAYS: 30,      // how many days the install calendar covers (7 to 60)
     QUIET_HOURS: "19:00-07:00", // screen goes dark between these times,
                            // to save the panel; "" keeps it on all the time
@@ -45,8 +46,9 @@
 <!--
   Office events screen: a display only, nothing to touch.
 
-  Shows events confirmed on /events in the survey app, then the installs
-  booked over the next two weeks, and repeats. Every few minutes it asks
+  Shows events confirmed on /events in the survey app, then a calendar of
+  what's booked: installs (blue), go-live dates (green), surveys (pink) and
+  other jobs, and repeats. Every few minutes it asks
   /api/screen/events (app/api/screen/events/route.js) for both lists.
 
   Looking after the panel: the two pages have different layouts, the whole
@@ -997,27 +999,30 @@
   // =====================================================================
   //  Page 2: a calendar of the installs over the next 30 days, one page
   // =====================================================================
-  // Each installer team gets its own colour, with a key under the calendar.
-  var TEAM_COLOURS = ["#34d399", "#38bdf8", "#f59e0b", "#f472b6", "#a78bfa", "#fb923c", "#facc15", "#2dd4bf"];
-  function teamColours(items) {
-    var names = [];
-    items.forEach(function (it) {
-      var t = it.job.team || "No team yet";
-      if (names.indexOf(t) === -1) names.push(t);
-    });
-    names.sort(function (a, b) {
-      if (a === "No team yet") return 1;
-      if (b === "No team yet") return -1;
-      if (a === "Our team") return -1;
-      if (b === "Our team") return 1;
-      return a.localeCompare(b);
-    });
-    var map = {};
-    var i = 0;
-    names.forEach(function (n) {
-      map[n] = n === "No team yet" ? "#64748b" : TEAM_COLOURS[i++ % TEAM_COLOURS.length];
-    });
-    return { names: names, colour: map };
+  // Each kind of work has its own colour, with a key under the calendar:
+  // install blue, go-live green, survey pink, then visits, maintenance and
+  // other jobs. The same colours are used on the app's schedule.
+  // [kind, label, colour, tint behind the chip]
+  var KIND_STYLES = [
+    ["install", "Install", "#3b82f6", "rgba(59, 130, 246, 0.16)"],
+    ["golive", "Go-live", "#22c55e", "rgba(34, 197, 94, 0.16)"],
+    ["survey", "Survey", "#ec4899", "rgba(236, 72, 153, 0.16)"],
+    ["visit", "Visit", "#f59e0b", "rgba(245, 158, 11, 0.16)"],
+    ["maintenance", "Maintenance", "#a78bfa", "rgba(167, 139, 250, 0.16)"],
+    ["other", "Other job", "#94a3b8", "rgba(148, 163, 184, 0.16)"]
+  ];
+  // Older copies of the feed sent installs only, with no kind.
+  function kindStyle(job) {
+    var k = (job && job.kind) || "install";
+    for (var i = 0; i < KIND_STYLES.length; i++) {
+      if (KIND_STYLES[i][0] === k) return KIND_STYLES[i];
+    }
+    return KIND_STYLES[KIND_STYLES.length - 1];
+  }
+  function kindsIn(items) {
+    var seen = {};
+    items.forEach(function (it) { seen[kindStyle(it.job)[0]] = true; });
+    return KIND_STYLES.filter(function (k) { return seen[k[0]]; });
   }
 
   function addDays(iso, n) {
@@ -1028,19 +1033,34 @@
   var installsView = {
     key: "installs",
     header: function () {
+      // Counted once per job, however many days it runs, by kind.
       var jobs = {};
-      installDays().forEach(function (it) { jobs[it.job.title + "|" + it.job.days.join(",")] = true; });
-      var n = Object.keys(jobs).length;
+      var count = {};
+      installDays().forEach(function (it) {
+        var id = kindStyle(it.job)[0] + "|" + it.job.title + "|" + it.job.days.join(",");
+        if (jobs[id]) return;
+        jobs[id] = true;
+        var k = kindStyle(it.job);
+        count[k[0]] = (count[k[0]] || 0) + 1;
+      });
+      var bits = [];
+      KIND_STYLES.forEach(function (k) {
+        var n = count[k[0]];
+        if (!n) return;
+        var word = k[0] === "other" ? "other job" : k[0] === "maintenance" ? "maintenance job" : k[1].toLowerCase();
+        bits.push(n + " " + word + (n === 1 ? "" : "s"));
+      });
+      var span = state.installDays || INSTALL_DAYS;
       return {
-        title: "Upcoming Installs",
-        sub: (n ? n + " install" + (n === 1 ? "" : "s") : "No installs") + " booked in the next " + (state.installDays || INSTALL_DAYS) + " days"
+        title: "Coming Up",
+        sub: bits.length ? bits.join(" · ") + " in the next " + span + " days" : "Nothing booked in the next " + span + " days"
       };
     },
     mount: function (main) {
       main.className = "single";
       var items = installDays();
       var span = state.installDays || INSTALL_DAYS;
-      var teams = teamColours(items);
+      var kinds = kindsIn(items);
       var byDay = {};
       items.forEach(function (it) { (byDay[it.date] = byDay[it.date] || []).push(it); });
       var extrasOn = {};
@@ -1077,11 +1097,13 @@
             cell.appendChild(el("div", "xtra " + x.kind, (x.kind === "birthday" ? "🎂 " : "") + x.title));
           });
           (byDay[iso] || []).forEach(function (it) {
+            var ks = kindStyle(it.job);
             var chip = el("div", "chip");
-            chip.style.borderLeftColor = teams.colour[it.job.team || "No team yet"];
+            chip.style.borderLeftColor = ks[2];
+            chip.style.background = ks[3];
             if (it.job.startTime) chip.appendChild(el("span", "t", it.job.startTime + " "));
             chip.appendChild(document.createTextNode(
-              (it.job.title || it.job.site || "Install") + (it.of > 1 ? " (" + it.nth + "/" + it.of + ")" : "")
+              (it.job.title || it.job.site || ks[1]) + (it.of > 1 ? " (" + it.nth + "/" + it.of + ")" : "")
             ));
             cell.appendChild(chip);
           });
@@ -1094,7 +1116,7 @@
 
       var KIND_KEY = [["bank", "Bank holiday", "rgba(239, 68, 68, 0.55)"], ["special", "Special day", "rgba(167, 139, 250, 0.6)"], ["birthday", "Birthday", "rgba(244, 114, 182, 0.6)"]];
       var kindsShown = KIND_KEY.filter(function (k) { return extraKinds[k[0]]; });
-      if (teams.names.length || kindsShown.length) {
+      if (kinds.length || kindsShown.length) {
         var legend = el("div", "legend");
         function swatch(label, colour) {
           var s = el("span");
@@ -1104,7 +1126,7 @@
           s.appendChild(document.createTextNode(label));
           legend.appendChild(s);
         }
-        teams.names.forEach(function (n) { swatch(n, teams.colour[n]); });
+        kinds.forEach(function (k) { swatch(k[1], k[2]); });
         kindsShown.forEach(function (k) { swatch(k[1], k[2]); });
         wrap.appendChild(legend);
       }
@@ -1122,7 +1144,7 @@
           more.textContent = "+" + hidden + " more";
         }
       });
-      return { pages: 1, show: function () {}, days: days, teams: teams };
+      return { pages: 1, show: function () {}, days: days };
     }
   };
 
@@ -1324,17 +1346,18 @@
     if (!day.items.length) {
       body.appendChild(el("div", "dd-empty", "Nothing booked on this day."));
     } else {
-      body.appendChild(el("div", "dd-count", day.items.length + " install" + (day.items.length === 1 ? "" : "s")));
+      body.appendChild(el("div", "dd-count", day.items.length + " booked"));
     }
     day.items.forEach(function (it) {
       var job = it.job;
+      var ks = kindStyle(job);
       var row = el("div", "dd-row");
-      row.style.borderLeftColor = current.teams.colour[job.team || "No team yet"];
+      row.style.borderLeftColor = ks[2];
       var time = el("div", "dd-time", job.startTime || "All day");
       if (job.startTime && job.endTime) time.appendChild(el("small", null, "to " + job.endTime));
       row.appendChild(time);
       var info = el("div", "dd-info");
-      info.appendChild(el("div", "dd-title", job.title || job.site || "Install"));
+      info.appendChild(el("div", "dd-title", job.title || job.site || ks[1]));
       var bits = [];
       if (job.site && job.site !== job.title) bits.push(job.site);
       if (job.client) bits.push(job.client);
@@ -1342,9 +1365,12 @@
       if (it.of > 1) info.appendChild(el("span", "dd-nth", "Day " + it.nth + " of " + it.of));
       row.appendChild(info);
       var side = el("div", "dd-side");
-      var team = el("span", "dd-team", job.team || "No team yet");
-      team.style.color = current.teams.colour[job.team || "No team yet"];
-      side.appendChild(team);
+      // What it is, in its colour, then who's doing it.
+      var kindLabel = el("span", "dd-team", ks[1]);
+      kindLabel.style.color = ks[2];
+      side.appendChild(kindLabel);
+      var who = ks[0] === "golive" ? (job.team ? "Installed by " + job.team : "") : (job.team || "No team yet");
+      if (who) side.appendChild(el("span", "dd-screens", who));
       if (job.screens) side.appendChild(el("span", "dd-screens", job.screens + " screen" + (job.screens === 1 ? "" : "s")));
       row.appendChild(side);
       body.appendChild(row);
@@ -1613,6 +1639,12 @@
         { title: "Sample: Hospitality lounge", site: "Level 3", client: "Sample Client", team: "Partner Installs", days: [day(0), day(1)], startTime: "09:00", endTime: null, screens: 6 },
         { title: "Sample: Kiosk refresh", site: "Main concourse", client: "Sample Client", team: "Our team", days: [day(1)], startTime: "07:30", endTime: "12:00", screens: 4 },
         { title: "Sample: Café screens", site: "Head office", client: "Sample Client", team: "Our team", days: [day(3)], startTime: null, endTime: null, screens: 3 },
+        { kind: "golive", title: "Sample: Concourse menu boards", site: "North Stand", client: "Sample Client", team: "Our team", days: [day(2)], startTime: null, endTime: null, screens: 12 },
+        { kind: "survey", title: "Sample: New bar screens", site: "Fan zone", client: "Sample Client", team: "Partner Installs", days: [day(4)], startTime: "10:00", endTime: null, screens: null },
+        { kind: "golive", title: "Sample: Stadium rollout", site: "East Stand", client: "Sample Client", team: "Partner Installs", days: [day(9)], startTime: null, endTime: null, screens: 24 },
+        { kind: "visit", title: "Sample: Content check", site: "Club shop", client: "Sample Client", team: "Our team", days: [day(11)], startTime: "11:00", endTime: null, screens: null },
+        { kind: "survey", title: "Sample: Training ground", site: "Reception", client: "Sample Client", team: "Our team", days: [day(12)], startTime: null, endTime: null, screens: null },
+        { kind: "maintenance", title: "Sample: Screen swap", site: "South Stand", client: "Sample Client", team: "Our team", days: [day(19)], startTime: "08:00", endTime: null, screens: null },
         { title: "Sample: Stadium rollout", site: "East Stand", client: "Sample Client", team: "Partner Installs", days: [day(6), day(7), day(8)], startTime: "08:00", endTime: "17:00", screens: 24 },
         { title: "Sample: Bar menu boards", site: "Fan zone", client: "Sample Client", team: "Our team", days: [day(10)], startTime: "10:00", endTime: "14:00", screens: 5 },
         { title: "Sample: Reception display", site: "Training ground", client: "Sample Client", team: "Our team", days: [day(13)], startTime: "09:30", endTime: null, screens: 1 },

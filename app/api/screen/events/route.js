@@ -28,17 +28,22 @@ export const dynamic = 'force-dynamic';
 const DEFAULT_DAYS = 10;
 const DEFAULT_INSTALL_DAYS = 30;
 
-// Installs booked in the next few days, from the same feed as the project
-// schedule (schedule_entries, migration 057): project installs and schedule
-// jobs marked as installs. Cancelled work is left out. A multi-day install is
-// listed on each of its days in range, so the screen can show "Day 2 of 3".
-// Only what the screen shows is returned: no addresses, contacts or notes.
+// Everything on the schedule in the next few days, from the same feed as the
+// project schedule (schedule_entries, migrations 057 and 062): installs,
+// go-live dates, surveys and schedule jobs, each with its `kind` so the screen
+// can colour it (install blue, go-live green, survey pink). The list is still
+// called `installs` so older copies of the page keep working. Cancelled work
+// is left out. A multi-day job is listed on each of its days in range, so the
+// screen can show "Day 2 of 3". Only what the screen shows is returned: no
+// addresses, contacts or notes.
+const SCREEN_KINDS = ['install', 'golive', 'survey', 'visit', 'maintenance', 'other'];
+
 async function upcomingInstalls(supabase, from, days) {
   const to = isoDay(new Date(Date.now() + days * 86400000));
   const { data, error } = await supabase
     .from('schedule_entries')
-    .select('entry_key, title, site_location, status, site_status, client_id, start_date, extra_dates, last_date, start_time, end_time, team, engineer_ids, screen_count, archived_at')
-    .eq('kind', 'install')
+    .select('entry_key, kind, title, site_location, status, site_status, client_id, start_date, extra_dates, last_date, start_time, end_time, team, engineer_ids, screen_count, archived_at')
+    .in('kind', SCREEN_KINDS)
     .is('archived_at', null)
     .lte('start_date', to)
     .gte('last_date', from)
@@ -59,6 +64,7 @@ async function upcomingInstalls(supabase, from, days) {
     const inRange = allDays.filter((d) => d >= from && d <= to);
     if (!inRange.length) continue;
     out.push({
+      kind: e.kind || 'install',
       title: e.title || '',
       site: e.site_location || null,
       client: clientName[e.client_id] || null,
