@@ -299,6 +299,14 @@
     gap: 0.6vmin;
   }
   .row-side .tag { margin-left: 0; white-space: nowrap; }
+  /* Content status: where each event's artwork has got to, from the Events
+     page. Red still to ask, amber asked, blue received, green ready. */
+  .side-tags { display: flex; gap: 0.6vmin; justify-content: flex-end; }
+  .hero .tags .tag + .tag { margin-left: 1vmin; }
+  .tag.cs-not_asked { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+  .tag.cs-asked { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+  .tag.cs-received { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+  .tag.cs-ready { background: rgba(34, 197, 94, 0.18); color: #86efac; }
 
   .pill {
     display: inline-block;
@@ -957,6 +965,15 @@
   // =====================================================================
   //  Page 1: events (next event large, the rest in a list)
   // =====================================================================
+  // The content status label for an event, or nothing if the app didn't send
+  // one (an older copy of the feed).
+  var CONTENT_LABELS = { not_asked: "Not asked", asked: "Asked", received: "Received", ready: "Ready" };
+  function contentTag(ev) {
+    var k = ev && ev.content;
+    if (!k || !CONTENT_LABELS.hasOwnProperty(k)) return null;
+    return el("span", "tag cs-" + k, CONTENT_LABELS[k]);
+  }
+
   function renderHero(ev) {
     var w = whenLabel(ev);
     var today = w.cls === "today";
@@ -971,9 +988,11 @@
     var bottom = el("div");
     bottom.appendChild(el("h2", "title", ev.title));
     bottom.appendChild(el("div", "meta", metaLine(ev)));
-    if (ev.type) {
+    var heroStatus = contentTag(ev);
+    if (ev.type || heroStatus) {
       var tags = el("div", "tags");
-      tags.appendChild(el("span", "tag", ev.type));
+      if (ev.type) tags.appendChild(el("span", "tag", ev.type));
+      if (heroStatus) tags.appendChild(heroStatus);
       bottom.appendChild(tags);
     }
     hero.appendChild(bottom);
@@ -1003,7 +1022,13 @@
     // never cut off by a long event or venue name.
     var side = el("div", "row-side");
     side.appendChild(el("span", "pill " + w.cls, w.text));
-    if (ev.type) side.appendChild(el("span", "tag", ev.type));
+    var rowStatus = contentTag(ev);
+    if (ev.type || rowStatus) {
+      var sideTags = el("div", "side-tags");
+      if (ev.type) sideTags.appendChild(el("span", "tag", ev.type));
+      if (rowStatus) sideTags.appendChild(rowStatus);
+      side.appendChild(sideTags);
+    }
     row.appendChild(side);
     return row;
   }
@@ -1732,6 +1757,7 @@
   function load() {
     if (DEMO) {
       var demo = demoData();
+      demo.events.forEach(function (ev, i) { if (!ev.content) ev.content = ["ready", "received", "asked", "not_asked"][i % 4]; });
       var eventsUntil = localIso(new Date(Date.now() + DAYS * 86400000));
       state = { events: demo.events.filter(function (ev) { return ev.date <= eventsUntil; }), installs: demo.installs, extras: demo.extras, updatedAt: new Date().toISOString(), demo: true, days: DAYS, installDays: INSTALL_DAYS,
         weather: { place: "Mansfield", temp: 7, code: 2, isDay: true, at: new Date().toISOString() } };

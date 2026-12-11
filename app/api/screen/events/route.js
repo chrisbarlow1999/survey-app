@@ -15,13 +15,15 @@ import { cleanEventType } from '../../../../lib/events';
 // upcomingInstalls below), which the screen shows as a calendar page, with
 // bank holidays, special days and team birthdays marked on it.
 //
-// It returns only events someone has CONFIRMED on /events. The AI drafting
+// It returns only events someone has CONFIRMED on /events, with each one's
+// content status (asked, received, ready...) so the office can see what's
+// still to chase. The AI drafting
 // runs from the /events page, not from here: the screen polls this every few
 // minutes, and none of that touches the Claude API or costs anything.
 //
 // Reading needs SUPABASE_SERVICE_ROLE_KEY, because the screen has no user for
 // row-level security to apply to. That is why the select below is limited to
-// what the screen shows: notes, sources and content status stay in the app.
+// what the screen shows: notes and sources stay in the app.
 
 export const dynamic = 'force-dynamic';
 
@@ -206,7 +208,7 @@ export async function GET(request) {
   const since = isoDay(new Date(Date.now() - 14 * 86400000));
   const { data, error } = await supabase
     .from('venue_events')
-    .select('event_date, end_date, title, event_type, event_venues!inner(name, town, clients(name))')
+    .select('event_date, end_date, title, event_type, content_status, event_venues!inner(name, town, clients(name))')
     .eq('status', 'confirmed')
     .gte('event_date', since)
     .lte('event_date', to)
@@ -227,6 +229,9 @@ export async function GET(request) {
       town: e.event_venues?.town || null,
       client: e.event_venues?.clients?.name || null,
       type: cleanEventType(e.event_type),
+      // Where the artwork has got to (not_asked / asked / received / ready,
+      // migration 042), shown as a coloured label on the screen.
+      content: e.content_status || 'not_asked',
     }));
 
   // Installs are a second page on the screen. If they can't be read, the

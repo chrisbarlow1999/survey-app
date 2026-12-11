@@ -1,0 +1,2095 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Upcoming Events · Christmas</title>
+<script>
+  // ============================================================
+  //  SETTINGS: fill these in when the page is used as a file
+  //  loaded into the signage software.
+  //
+  //  APP_URL     the survey app's web address, for example
+  //              "https://screenflow.vercel.app" (no slash at the end).
+  //              Leave it empty if the overlay loads the page from the
+  //              app itself (https://<app>/screen/events.html).
+  //  SCREEN_KEY  the same value as SCREEN_KEY in Vercel.
+  //
+  //  The same settings can be given in the address instead:
+  //  events.html?key=...&api=https://...   (the address wins)
+  // ============================================================
+  window.SCREEN_SETTINGS = {
+    APP_URL: "",
+    SCREEN_KEY: "",
+    TITLE: "Upcoming Events",
+    LAYOUT: "portrait",    // "portrait" always shows the portrait design;
+                           // "auto" picks by the shape of the screen
+    DAYS_AHEAD: 10,        // how far ahead to show events (7 to 365)
+    SHOW_INSTALLS: true,   // a second page: a calendar of installs, go-lives,
+                           // surveys and other jobs, coloured by kind
+    INSTALL_DAYS: 30,      // how many days the install calendar covers (7 to 60)
+    SHOW_WEATHER: true,    // Mansfield's temperature and a weather icon
+                           // under the clock, on every page
+    // Christmas touches (this copy only): gentle snow, fairy lights along
+    // the top and a countdown to Christmas Day. Each can be switched off.
+    SNOW: true,
+    FAIRY_LIGHTS: true,
+    COUNTDOWN: true,
+    QUIET_HOURS: "19:00-07:00", // screen goes dark between these times,
+                           // to save the panel; "" keeps it on all the time
+    REFRESH_MINUTES: 10,   // how often to fetch new data
+    SECONDS_PER_PAGE: 12,  // how long each page stays up
+    REMOTE_HOLD_SECONDS: 60, // after a press on the remote, stay on that
+                           // page this long before carrying on
+    // Extra remote buttons for next / previous page, if the remote's fast
+    // forward and rewind aren't recognised. Open the page with ?keytest=1,
+    // press the button, and put what it shows here: the name in quotes or
+    // the number without, e.g. ["MediaFastForward", 228]
+    NEXT_PAGE_KEYS: [],
+    PREV_PAGE_KEYS: []
+  };
+</script>
+<!--
+  Office events screen: a display only, nothing to touch.
+
+  Shows events confirmed on /events in the survey app, then a calendar of
+  what's booked: installs (blue), go-live dates (green), surveys (pink) and
+  other jobs, and repeats. Every few minutes it asks
+  /api/screen/events (app/api/screen/events/route.js) for both lists.
+
+  Looking after the panel: the two pages have different layouts, the whole
+  picture drifts a few pixels every 90 seconds so nothing sits on the same
+  pixels for hours, and outside QUIET_HOURS the screen goes dark.
+
+  Add ?demo=1 to see sample data without any setup.
+
+  CHRISTMAS EDITION: the same screen as events.html, with a light festive
+  layer on top: slow falling snow, twinkling fairy lights along the top
+  edge, warm red, green and gold accents and a countdown to Christmas Day.
+  The data, pages and task colours are unchanged. Swap back to events.html
+  in the new year. The snow and lights move or twinkle all the time, so they
+  never burn into the panel, and they sit under the quiet-hours blackout.
+-->
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #121b2e;
+    --panel-2: #18233a;
+    --line: #24314d;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --install: #34d399;
+    --today: #ef4444;
+    --soon: #f59e0b;
+    --gap: 1.4vmin;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    cursor: none;
+    user-select: none;
+  }
+  .screen {
+    height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--gap);
+    padding: 2.6vmin 3vmin 2vmin;
+    transition: transform 3s ease;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2vmin;
+    padding-bottom: 1.6vmin;
+    border-bottom: 0.3vmin solid var(--line);
+  }
+  body.view-installs header { border-bottom-color: rgba(52, 211, 153, 0.35); }
+  header > div:first-child { min-width: 0; }
+  h1 {
+    margin: 0;
+    font-size: 5.2vmin;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: -0.15em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .clock { flex: 0 0 auto; }
+  .clock .date { white-space: nowrap; }
+  .sub { margin-top: 1vmin; font-size: 2.1vmin; color: var(--muted); }
+  .clock { text-align: right; }
+
+  /* Header arrangements, changed at every slide so the brightest text (title
+     and clock) never sits on the same pixels for long:
+     hv-1 clock on the left, hv-2 header at the bottom, hv-3 both. */
+  .screen { grid-template-areas: "head" "main" "foot"; }
+  header { grid-area: head; transition: opacity 0.6s ease; }
+  main { grid-area: main; }
+  footer { grid-area: foot; }
+  header.fading { opacity: 0; }
+  body.hv-1 header, body.hv-3 header { flex-direction: row-reverse; }
+  body.hv-1 .clock, body.hv-3 .clock { text-align: left; }
+  body.hv-1 header > div:first-child, body.hv-3 header > div:first-child { text-align: right; }
+  body.hv-2 .screen, body.hv-3 .screen {
+    grid-template-areas: "main" "head" "foot";
+    grid-template-rows: 1fr auto auto;
+  }
+  body.hv-2 header, body.hv-3 header {
+    align-items: flex-start;
+    padding-bottom: 0;
+    padding-top: 1.6vmin;
+    border-bottom: 0;
+    border-top: 0.3vmin solid var(--line);
+  }
+  body.view-installs.hv-2 header, body.view-installs.hv-3 header { border-top-color: rgba(52, 211, 153, 0.35); }
+  .clock .time {
+    font-size: 5.2vmin;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .clock .date { margin-top: 1vmin; font-size: 2.1vmin; color: var(--muted); }
+  /* Mansfield's weather, under the date on every page. inline-flex so it
+     follows the clock's left or right alignment as the header moves. */
+  .weather { margin-top: 0.8vmin; font-size: 2.4vmin; line-height: 1; white-space: nowrap; }
+  .weather:empty { display: none; }
+  .weather .w-in { display: inline-flex; align-items: center; vertical-align: middle; }
+  .weather svg { width: 3.4vmin; height: 3.4vmin; margin-right: 0.8vmin; flex: 0 0 auto; }
+  .weather b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .weather small { margin-left: 0.8vmin; font-size: 0.8em; color: var(--muted); }
+
+  /* ---------- Body ---------- */
+  main {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr);
+    gap: calc(var(--gap) * 1.6);
+    transition: opacity 0.6s ease;
+  }
+  main.fading { opacity: 0; }
+  main.single { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+
+  /* ---------- Events page: next event + list ---------- */
+  .hero {
+    min-height: 0;
+    border-radius: 2vmin;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 85% 10%, rgba(56, 189, 248, 0.22), transparent 55%),
+      linear-gradient(160deg, #1b3354 0%, #111b2f 60%, #0d1526 100%);
+    border: 0.15vmin solid var(--line);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 3.4vmin;
+  }
+  .hero.is-today {
+    background:
+      radial-gradient(circle at 85% 10%, rgba(239, 68, 68, 0.28), transparent 55%),
+      linear-gradient(160deg, #3a1d2a 0%, #171a2c 60%, #0d1526 100%);
+    border-color: rgba(239, 68, 68, 0.5);
+  }
+  .hero .label {
+    font-size: 2vmin;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .hero.is-today .label { color: #fca5a5; }
+  .hero .countdown {
+    margin-top: 1.4vmin;
+    font-size: 9vmin;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+  .hero .bigdate {
+    display: flex;
+    align-items: baseline;
+    gap: 1.6vmin;
+    margin-top: 1.6vmin;
+    color: #cbd5e1;
+    font-size: 2.6vmin;
+  }
+  .hero .title {
+    margin: 0 0 1.4vmin;
+    font-size: 4.4vmin;
+    line-height: 1.1;
+    font-weight: 700;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .hero .meta { font-size: 2.5vmin; color: #cbd5e1; line-height: 1.45; }
+  .hero .tags { margin-top: 1.8vmin; }
+
+  .list-wrap { min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+  .list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    transition: opacity 0.6s ease;
+  }
+  .list.fading { opacity: 0; }
+
+  .row {
+    flex: 0 0 auto;
+    height: 9.6vmin;
+    display: grid;
+    grid-template-columns: 9vmin minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2vmin;
+    padding: 0 2vmin 0 0;
+    background: var(--panel);
+    border: 0.15vmin solid var(--line);
+    border-radius: 1.4vmin;
+    overflow: hidden;
+  }
+  .row.is-today { border-color: rgba(239, 68, 68, 0.6); }
+  .datebox {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel-2);
+    line-height: 1;
+  }
+  .datebox .dow { font-size: 1.5vmin; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .datebox .day { font-size: 3.8vmin; font-weight: 700; margin: 0.3vmin 0; }
+  .datebox .mon { font-size: 1.6vmin; color: var(--accent); text-transform: uppercase; font-weight: 600; letter-spacing: 0.08em; }
+  .info { min-width: 0; }
+  .info .title {
+    font-size: 2.7vmin;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .info .meta {
+    margin-top: 0.6vmin;
+    font-size: 2vmin;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tag {
+    display: inline-block;
+    margin-left: 1vmin;
+    padding: 0.2vmin 1vmin;
+    border-radius: 0.8vmin;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--accent);
+    font-size: 1.6vmin;
+    font-weight: 600;
+    vertical-align: 0.2vmin;
+  }
+  .hero .tag { margin-left: 0; font-size: 2vmin; padding: 0.4vmin 1.2vmin; }
+  .row-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.6vmin;
+  }
+  .row-side .tag { margin-left: 0; white-space: nowrap; }
+  /* Content status: where each event's artwork has got to, from the Events
+     page. Red still to ask, amber asked, blue received, green ready. */
+  .side-tags { display: flex; gap: 0.6vmin; justify-content: flex-end; }
+  .hero .tags .tag + .tag { margin-left: 1vmin; }
+  .tag.cs-not_asked { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+  .tag.cs-asked { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+  .tag.cs-received { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+  .tag.cs-ready { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+
+  .pill {
+    display: inline-block;
+    padding: 0.8vmin 1.6vmin;
+    border-radius: 99vmin;
+    font-size: 2vmin;
+    font-weight: 700;
+    white-space: nowrap;
+    background: var(--panel-2);
+    color: #cbd5e1;
+  }
+  .pill.today { background: var(--today); color: #fff; }
+  .pill.soon { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+
+  .dots { display: flex; gap: 1vmin; justify-content: center; min-height: 1.2vmin; }
+  .dots span { width: 1.2vmin; height: 1.2vmin; border-radius: 50%; background: var(--line); }
+  .dots span.on { background: var(--accent); }
+  body.view-installs .dots span.on { background: var(--install); }
+
+  /* ---------- Installs page: a calendar of the next 30 days ---------- */
+  .cal-wrap { min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+  .cal {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.6vmin;
+  }
+  .cal .dow {
+    text-align: center;
+    font-size: 1.7vmin;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-bottom: 0.4vmin;
+  }
+  .cell {
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5vmin;
+    padding: 0.7vmin;
+    background: var(--panel);
+    border: 0.15vmin solid var(--line);
+    border-radius: 1vmin;
+  }
+  .cell.weekend { background: #0f1828; }
+  .cell.off { background: transparent; border-color: rgba(36, 49, 77, 0.45); }
+  .cell.off .num { color: #334155; }
+  .cell.today { border-color: rgba(239, 68, 68, 0.75); box-shadow: inset 0 0 0 0.15vmin rgba(239, 68, 68, 0.4); }
+  .cell .num {
+    flex: 0 0 auto;
+    font-size: 2vmin;
+    font-weight: 700;
+    color: #cbd5e1;
+    line-height: 1.1;
+  }
+  .cell .num small { font-size: 1.4vmin; font-weight: 600; color: var(--install); margin-left: 0.5vmin; text-transform: uppercase; }
+  .cell.today .num { color: #fca5a5; }
+  .chip {
+    flex: 0 0 auto;
+    padding: 0.35vmin 0.6vmin;
+    border-left: 0.5vmin solid var(--install);
+    border-radius: 0.5vmin;
+    background: rgba(255, 255, 255, 0.05);
+    font-size: 1.5vmin;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+  .chip .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+  /* Bank holidays, special days and birthdays, above the installs. */
+  .xtra {
+    flex: 0 0 auto;
+    padding: 0.25vmin 0.6vmin;
+    border-radius: 0.5vmin;
+    font-size: 1.4vmin;
+    font-weight: 700;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+  .xtra.bank { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+  .xtra.special { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
+  .xtra.birthday { background: rgba(244, 114, 182, 0.2); color: #f9a8d4; }
+  .cell.bank-day { background: #1c1626; }  .more { flex: 0 0 auto; font-size: 1.4vmin; font-weight: 600; color: var(--muted); }
+  .legend {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8vmin 2.4vmin;
+    font-size: 1.8vmin;
+    color: #cbd5e1;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 0.8vmin; white-space: nowrap; }
+  .legend i { width: 1.6vmin; height: 1.6vmin; border-radius: 0.4vmin; display: inline-block; }
+  .legend b { font-weight: 600; color: var(--muted); }
+
+  .empty {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--muted);
+    font-size: 3vmin;
+    line-height: 1.5;
+    padding: 4vmin;
+  }
+  .empty small { display: block; margin-top: 1.4vmin; font-size: 2vmin; color: #64748b; }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 2vmin;
+    font-size: 1.6vmin;
+    color: #64748b;
+  }
+  .warn { color: #fbbf24; }
+  .demo-flag {
+    position: fixed;
+    bottom: 1.2vmin;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.6vmin 1.6vmin;
+    border-radius: 0.8vmin;
+    background: #7c3aed;
+    color: #fff;
+    font-size: 1.6vmin;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+
+  /* After a press on the remote: a short note, gone after a few seconds. */
+  .remote-toast {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 1.4vmin 2.6vmin;
+    border-radius: 99vmin;
+    background: rgba(15, 23, 42, 0.92);
+    border: 0.2vmin solid var(--accent);
+    color: var(--text);
+    font-size: 2.4vmin;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    z-index: 9;
+  }
+  .remote-toast.on { opacity: 1; }
+  body.browsing .remote-toast { top: auto; bottom: 4vmin; transform: translateX(-50%); }
+
+  /* ?keytest=1: what each remote button sends. */
+  .key-test {
+    position: fixed;
+    top: 2vmin;
+    left: 2vmin;
+    right: 2vmin;
+    z-index: 20;
+    padding: 2vmin 2.4vmin;
+    background: rgba(0, 0, 0, 0.9);
+    border: 0.3vmin solid #facc15;
+    border-radius: 1.4vmin;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 2.1vmin;
+    color: #cbd5e1;
+  }
+  .kt-title { font-family: inherit; font-weight: 700; color: #facc15; margin-bottom: 1vmin; }
+  .kt-line { white-space: pre-wrap; line-height: 1.5; }
+  .kt-new { color: #fff; font-weight: 700; }
+
+  /* The day the remote is on. */
+  .cell.focus {
+    outline: 0.6vmin solid #f8fafc;
+    outline-offset: -0.1vmin;
+    background: #1e2b47;
+    box-shadow: 0 0 2.4vmin rgba(56, 189, 248, 0.55);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Everything on one day, opened with OK. */
+  .day-detail {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    background: rgba(2, 6, 17, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4vmin;
+  }
+  .dd-panel {
+    width: 100%;
+    max-width: 120vmin;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border: 0.3vmin solid var(--accent);
+    border-radius: 2vmin;
+    overflow: hidden;
+  }
+  .dd-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2vmin;
+    padding: 2.4vmin 3vmin;
+    border-bottom: 0.15vmin solid var(--line);
+    background: var(--panel-2);
+  }
+  .dd-date { font-size: 3.6vmin; font-weight: 700; }
+  .dd-when { font-size: 2.4vmin; font-weight: 700; color: var(--install); white-space: nowrap; }
+  .dd-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    padding: 2vmin 3vmin;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2vmin;
+  }
+  .dd-marks { display: flex; flex-wrap: wrap; gap: 1vmin; }
+  .dd-marks .xtra { font-size: 2.2vmin; padding: 0.6vmin 1.2vmin; -webkit-line-clamp: 3; }
+  .dd-count { font-size: 2vmin; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+  .dd-empty { font-size: 2.6vmin; color: var(--muted); padding: 2vmin 0; }
+  .dd-row {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 13vmin minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2vmin;
+    padding: 1.4vmin 2vmin 1.4vmin 1.6vmin;
+    background: var(--bg);
+    border: 0.15vmin solid var(--line);
+    border-left: 0.8vmin solid var(--install);
+    border-radius: 1.2vmin;
+  }
+  .dd-time { font-size: 2.6vmin; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .dd-time small { display: block; font-size: 1.8vmin; font-weight: 500; color: var(--muted); }
+  .dd-title { font-size: 2.7vmin; font-weight: 600; line-height: 1.2; }
+  .dd-meta { margin-top: 0.4vmin; font-size: 2.1vmin; color: var(--muted); }
+  .dd-nth {
+    display: inline-block;
+    margin-top: 0.6vmin;
+    padding: 0.2vmin 1vmin;
+    border-radius: 0.6vmin;
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+    font-size: 1.8vmin;
+    font-weight: 600;
+  }
+  .dd-side { text-align: right; white-space: nowrap; }
+  .dd-team { display: block; font-size: 2.1vmin; font-weight: 700; }
+  .dd-screens { display: block; margin-top: 0.4vmin; font-size: 1.9vmin; color: var(--muted); }
+  .dd-foot {
+    padding: 1.6vmin 3vmin;
+    border-top: 0.15vmin solid var(--line);
+    font-size: 2vmin;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* ---------- Quiet hours: dark, with a small note that moves ---------- */
+  .quiet {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: none;
+    z-index: 10;
+  }
+  body.is-quiet .quiet { display: block; }
+  body.is-quiet .screen, body.is-quiet .demo-flag { visibility: hidden; }
+  .quiet span {
+    position: absolute;
+    font-size: 2vmin;
+    color: #1f2937;
+    white-space: nowrap;
+    transition: left 2s ease, top 2s ease;
+  }
+
+  /* ---------- Portrait screens (e.g. 1080 x 1920) ----------
+     One column: a compact "next up" panel on top, then a longer list with
+     bigger text, since a tall screen has room for more rows and is often
+     read from further away. vmin here is the screen's width. */
+  @media (orientation: portrait) {
+    :root { --gap: 1.8vmin; }
+    .screen { padding: 4vmin 4vmin 3vmin; }
+
+    h1 { font-size: 7vmin; }
+    .sub { font-size: 2.8vmin; }
+    .clock .time { font-size: 7vmin; }
+    .clock .date { font-size: 2.6vmin; }
+    .weather { font-size: 3.2vmin; }
+    .weather svg { width: 4.4vmin; height: 4.4vmin; }
+
+    main {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 3vmin;
+    }
+    main.single { grid-template-rows: minmax(0, 1fr); }
+
+    .hero { justify-content: flex-start; padding: 4.5vmin; border-radius: 2.6vmin; }
+    .hero > div + div { margin-top: 4vmin; }
+    .hero .label { font-size: 2.6vmin; }
+    .hero .countdown { font-size: 13vmin; margin-top: 1.6vmin; }
+    .hero .bigdate { font-size: 3.4vmin; margin-top: 2vmin; }
+    .hero .title { font-size: 6vmin; -webkit-line-clamp: 2; margin-bottom: 1.6vmin; }
+    .hero .meta { font-size: 3.3vmin; }
+    .hero .tag { font-size: 2.6vmin; padding: 0.5vmin 1.6vmin; }
+    .hero .tags { margin-top: 2.4vmin; }
+
+    .row {
+      height: 12.5vmin;
+      grid-template-columns: 12vmin minmax(0, 1fr) auto;
+      gap: 2.6vmin;
+      padding-right: 2.6vmin;
+      border-radius: 1.8vmin;
+    }
+    .datebox .dow { font-size: 2vmin; }
+    .datebox .day { font-size: 5.2vmin; }
+    .datebox .mon { font-size: 2.1vmin; }
+    .info .title { font-size: 3.6vmin; }
+    .info .meta { font-size: 2.7vmin; margin-top: 0.8vmin; }
+    .tag { font-size: 2.1vmin; padding: 0.3vmin 1.2vmin; }
+    .pill { font-size: 2.7vmin; padding: 0.7vmin 2vmin; }
+
+    /* Seven columns on a narrow screen: smaller type, chips allowed 3 lines. */
+    .cal { gap: 0.8vmin; }
+    .cal .dow { font-size: 2.2vmin; }
+    .cell { padding: 0.8vmin; gap: 0.6vmin; }
+    .cell .num { font-size: 2.8vmin; }
+    .cell .num small { font-size: 1.9vmin; }
+    .chip { font-size: 1.95vmin; -webkit-line-clamp: 3; padding: 0.4vmin 0.6vmin; border-left-width: 0.6vmin; }
+    .more { font-size: 1.9vmin; }
+    .xtra { font-size: 1.85vmin; padding: 0.3vmin 0.6vmin; }
+    .legend { font-size: 2.5vmin; gap: 1vmin 3vmin; }
+    .legend i { width: 2.2vmin; height: 2.2vmin; }
+
+    .dots { gap: 1.4vmin; min-height: 1.6vmin; }
+    .dots span { width: 1.6vmin; height: 1.6vmin; }
+    .empty { font-size: 4vmin; }
+    .empty small { font-size: 2.6vmin; }
+    footer { font-size: 2.2vmin; }
+    .demo-flag { font-size: 2.2vmin; padding: 0.8vmin 2vmin; }
+    .quiet span { font-size: 2.8vmin; }
+    .xmas-count { font-size: 2.8vmin; }
+  }
+
+  /* =================== Christmas layer =================== */
+  :root {
+    --accent: #fbbf24;           /* warm gold in place of blue */
+    --xmas-red: #ef4444;
+    --xmas-green: #22c55e;
+    --xmas-gold: #fbbf24;
+  }
+  /* A faint glow of red and green in the corners, kept dark so the text
+     stays as readable as on the normal screen. */
+  body {
+    background:
+      radial-gradient(ellipse at 0% 0%, rgba(220, 38, 38, 0.10), rgba(220, 38, 38, 0) 45%),
+      radial-gradient(ellipse at 100% 100%, rgba(22, 163, 74, 0.10), rgba(22, 163, 74, 0) 45%),
+      var(--bg);
+  }
+  /* Room for the fairy lights above the header. */
+  body.xmas-lights .screen { padding-top: 4.6vmin; }
+  /* The header's dividing line becomes a red, gold and green ribbon. */
+  header { border-bottom: 0; position: relative; }
+  header:after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.3vmin;
+    height: 0.3vmin;
+    background: linear-gradient(90deg, var(--xmas-red), var(--xmas-gold) 50%, var(--xmas-green));
+    opacity: 0.7;
+  }
+  body.hv-2 header, body.hv-3 header { border-top: 0; }
+  body.hv-2 header:after, body.hv-3 header:after { bottom: auto; top: -0.3vmin; }
+
+  .xmas-count {
+    margin-top: 0.8vmin;
+    font-size: 2.1vmin;
+    font-weight: 600;
+    color: var(--xmas-gold);
+    white-space: nowrap;
+  }
+  .xmas-count:empty { display: none; }
+  .xmas-count svg { width: 1.2em; height: 1.2em; vertical-align: -0.2em; margin-right: 0.5vmin; }
+
+  /* Snow: a few dozen soft flakes falling slowly behind the day panel and
+     the quiet-hours blackout. Only transform and opacity animate, which
+     older panel browsers handle smoothly. */
+  .snow {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .flake {
+    position: absolute;
+    top: -3vmin;
+    border-radius: 50%;
+    background: #ffffff;
+    -webkit-animation: xmas-fall linear infinite;
+    animation: xmas-fall linear infinite;
+  }
+  .flake i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: inherit;
+    -webkit-animation: xmas-sway ease-in-out infinite alternate;
+    animation: xmas-sway ease-in-out infinite alternate;
+  }
+  @-webkit-keyframes xmas-fall { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(110vh); } }
+  @keyframes xmas-fall { from { transform: translateY(0); } to { transform: translateY(110vh); } }
+  @-webkit-keyframes xmas-sway { from { -webkit-transform: translateX(-1.5vmin); } to { -webkit-transform: translateX(1.5vmin); } }
+  @keyframes xmas-sway { from { transform: translateX(-1.5vmin); } to { transform: translateX(1.5vmin); } }
+
+  /* Fairy lights: a gently drooping wire with bulbs in red, gold, green and
+     blue, each twinkling on its own slow cycle. */
+  .lights {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 4vmin;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .lights svg { display: block; width: 100%; height: 100%; }
+  .bulb {
+    -webkit-animation: xmas-twinkle ease-in-out infinite alternate;
+    animation: xmas-twinkle ease-in-out infinite alternate;
+  }
+  @-webkit-keyframes xmas-twinkle { from { opacity: 1; } to { opacity: 0.35; } }
+  @keyframes xmas-twinkle { from { opacity: 1; } to { opacity: 0.35; } }
+</style>
+</head>
+<body>
+<div class="screen" id="screen">
+  <header>
+    <div>
+      <h1 id="heading">Upcoming Events</h1>
+      <div class="sub" id="sub"></div>
+      <div class="xmas-count" id="xmasCount"></div>
+    </div>
+    <div class="clock">
+      <div class="time" id="clockTime">--:--</div>
+      <div class="date" id="clockDate"></div>
+      <div class="weather" id="weather"></div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="empty">Loading…</div>
+  </main>
+
+  <footer>
+    <span id="updated"></span>
+    <span id="problem" class="warn"></span>
+  </footer>
+</div>
+<div class="quiet" id="quiet"><span id="quietText"></span></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Settings: the address wins over the block at the top ----------
+  var S = window.SCREEN_SETTINGS || {};
+  var params = new URLSearchParams(location.search);
+  function num(v, def) { var n = Number(v); return isFinite(n) && n > 0 ? n : def; }
+
+  var KEY = params.get("key") || S.SCREEN_KEY || "";
+  var DEMO = params.get("demo") === "1";
+  var DAYS = num(params.get("days"), num(S.DAYS_AHEAD, 90));
+  var INSTALL_DAYS = num(params.get("installDays"), num(S.INSTALL_DAYS, 14));
+  var SHOW_INSTALLS = params.has("installs") ? params.get("installs") !== "0" : S.SHOW_INSTALLS !== false;
+  var SHOW_WEATHER = params.has("weather") ? params.get("weather") !== "0" : S.SHOW_WEATHER !== false;
+  var QUIET = params.has("quiet") ? params.get("quiet") : (S.QUIET_HOURS == null ? "" : String(S.QUIET_HOURS));
+  var REFRESH_MIN = Math.max(2, num(params.get("refresh"), num(S.REFRESH_MINUTES, 10)));
+  var PAGE_SEC = Math.max(5, num(params.get("page"), num(S.SECONDS_PER_PAGE, 12)));
+  var HOLD_SEC = Math.max(PAGE_SEC, num(params.get("hold"), num(S.REMOTE_HOLD_SECONDS, 60)));
+
+  // The remote. Remotes send arrow keys, Enter for OK and one of several keys
+  // for Back, depending on the make (Samsung 10009, LG 461, Android Escape).
+  // Fast forward and rewind (and skip, Page Down/Up) always change page, on
+  // every page, so they still work while the arrows are picking days.
+  // Returns "next", "prev", "left", "right", "up", "down", "ok", "back" or null.
+  //
+  // Media buttons vary most between remotes: fast forward can arrive as
+  // MediaFastForward, a skip key, channel up, or a maker's own number. Any
+  // not listed here can be added in NEXT_PAGE_KEYS / PREV_PAGE_KEYS at the
+  // top, after finding what the remote sends with ?keytest=1.
+  function listHas(list, e) {
+    if (!Array.isArray(list)) return false;
+    return list.some(function (x) {
+      return x === e.keyCode || (typeof x === "string" && (x === e.key || x === e.code || String(e.keyCode) === x));
+    });
+  }
+  function remoteKey(e) {
+    var k = e.key;
+    var c = e.keyCode;
+    var code = e.code;
+    if (listHas(S.NEXT_PAGE_KEYS, e)) return "next";
+    if (listHas(S.PREV_PAGE_KEYS, e)) return "prev";
+    if (k === "MediaFastForward" || k === "MediaTrackNext" || code === "MediaFastForward" || code === "MediaTrackNext" ||
+        k === "ChannelUp" || k === "PageDown" || c === 417 || c === 176 || c === 427 || c === 34) return "next";
+    if (k === "MediaRewind" || k === "MediaTrackPrevious" || code === "MediaRewind" || code === "MediaTrackPrevious" ||
+        k === "ChannelDown" || k === "PageUp" || c === 412 || c === 177 || c === 428 || c === 33) return "prev";
+    if (k === "ArrowRight" || k === "Right" || c === 39) return "right";
+    if (k === "ArrowLeft" || k === "Left" || c === 37) return "left";
+    if (k === "ArrowUp" || k === "Up" || c === 38) return "up";
+    if (k === "ArrowDown" || k === "Down" || c === 40) return "down";
+    if (k === "Enter" || k === "Select" || k === "Accept" || k === " " || c === 13 || c === 32) return "ok";
+    if (k === "Escape" || k === "Esc" || k === "Backspace" || k === "GoBack" || k === "BrowserBack" || c === 27 || c === 8 || c === 166 || c === 10009 || c === 461) return "back";
+    return null;
+  }
+  var TITLE = params.get("title") || S.TITLE || "Upcoming Events";
+  var SERVED = /^https?:$/.test(location.protocol);
+  var API_BASE = (params.get("api") || S.APP_URL || (SERVED ? location.origin : "")).replace(/\/+$/, "");
+  var STORE = "events-screen-cache";
+  var LAYOUT = String(params.get("layout") || S.LAYOUT || "auto").toLowerCase();
+
+  // Portrait forced on a wide window: show the page as a 1080 x 1920 screen,
+  // scaled to fit and centred. The page loads itself in a frame of that shape,
+  // so the frame gets exactly the portrait design a real portrait screen
+  // would. On a portrait screen the frame fills it 1:1.
+  if (LAYOUT === "portrait" && params.get("frame") !== "1" && window.innerWidth > window.innerHeight) {
+    var src = new URL(location.href);
+    src.searchParams.set("frame", "1");
+    document.body.innerHTML = "";
+    document.body.style.background = "#000";
+    var frame = document.createElement("iframe");
+    frame.src = src.toString();
+    frame.setAttribute("scrolling", "no");
+    frame.style.cssText = "position:absolute;left:50%;top:50%;width:1080px;height:1920px;border:0;transform-origin:center center;";
+    document.body.appendChild(frame);
+    var fit = function () {
+      var scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+      frame.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    // Remote presses land on this outer page; pass them, as they came, to the
+    // page in the frame (which also shows them in ?keytest=1).
+    ["keydown", "keyup"].forEach(function (type) {
+      window.addEventListener(type, function (e) {
+        if (remoteKey(e)) e.preventDefault();
+        frame.contentWindow.postMessage({ type: "screen-key", evt: type, key: e.key, code: e.code, keyCode: e.keyCode }, "*");
+      });
+    });
+    // Media buttons sometimes come as media controls rather than key presses.
+    if (navigator.mediaSession && navigator.mediaSession.setActionHandler) {
+      [["nexttrack", "next"], ["seekforward", "next"], ["previoustrack", "prev"], ["seekbackward", "prev"]].forEach(function (a) {
+        try {
+          navigator.mediaSession.setActionHandler(a[0], function () {
+            frame.contentWindow.postMessage({ type: "screen-media", action: a[0], key: a[1] }, "*");
+          });
+        } catch (err) {}
+      });
+    }
+    try { window.focus(); } catch (err) {}
+    return;
+  }
+
+  document.title = TITLE;
+
+  var state = { events: [], installs: null, updatedAt: null, demo: false, days: DAYS, installDays: INSTALL_DAYS };
+  var stale = false;
+  var problem = "";
+
+  // ---------- Helpers ----------
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function localIso(d) {
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  // Dates are calendar days (YYYY-MM-DD), so compare days, not times.
+  function dayNumber(iso) {
+    var p = String(iso).split("-");
+    return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000);
+  }
+  function daysUntil(iso) { return dayNumber(iso) - dayNumber(localIso(new Date())); }
+
+  function parts(iso) {
+    var p = String(iso).split("-");
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return {
+      dow: d.toLocaleDateString("en-GB", { weekday: "short" }),
+      day: d.getDate(),
+      mon: d.toLocaleDateString("en-GB", { month: "short" }),
+      long: d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })
+    };
+  }
+
+  function isOn(ev) {
+    return daysUntil(ev.date) <= 0 && ev.endDate && daysUntil(ev.endDate) >= 0;
+  }
+
+  function whenLabel(ev) {
+    var n = daysUntil(ev.date);
+    if (n <= 0) return { text: isOn(ev) && n < 0 ? "On now" : "Today", cls: "today" };
+    if (n === 1) return { text: "Tomorrow", cls: "soon" };
+    if (n <= 7) return { text: "In " + n + " days", cls: "soon" };
+    if (n < 28) return { text: "In " + n + " days", cls: "" };
+    return { text: "In " + Math.round(n / 7) + " weeks", cls: "" };
+  }
+
+  function dateRange(ev) {
+    var a = parts(ev.date);
+    if (!ev.endDate || ev.endDate === ev.date) return a.long;
+    return a.long + " – " + parts(ev.endDate).long;
+  }
+
+  function metaLine(ev) {
+    var bits = [ev.venue];
+    if (ev.town && String(ev.venue).toLowerCase().indexOf(String(ev.town).toLowerCase()) === -1) bits.push(ev.town);
+    return bits.filter(Boolean).join(" · ");
+  }
+
+  // Drop anything already over, in case the saved copy is from before midnight.
+  function upcomingEvents() {
+    return (state.events || []).filter(function (ev) {
+      return ev && ev.title && ev.date && daysUntil(ev.endDate || ev.date) >= 0;
+    });
+  }
+
+  // One entry per install per day, for the days still to come in range.
+  function installDays() {
+    var out = [];
+    (state.installs || []).forEach(function (job) {
+      var days = (job.days || []).slice().sort();
+      days.forEach(function (d, i) {
+        var n = daysUntil(d);
+        if (n < 0 || n >= (state.installDays || INSTALL_DAYS)) return;
+        out.push({ job: job, date: d, nth: i + 1, of: days.length });
+      });
+    });
+    out.sort(function (a, b) {
+      return a.date.localeCompare(b.date) ||
+        String(a.job.startTime || "99").localeCompare(String(b.job.startTime || "99")) ||
+        String(a.job.title).localeCompare(String(b.job.title));
+    });
+    return out;
+  }
+
+  // Bank holidays, special days and birthdays inside the calendar's range.
+  function calendarExtras() {
+    var span = state.installDays || INSTALL_DAYS;
+    return (state.extras || []).filter(function (x) {
+      if (!x || !x.date || !x.title) return false;
+      var n = daysUntil(x.date);
+      return n >= 0 && n < span;
+    });
+  }
+
+  // ---------- Clock ----------
+  function tick() {
+    var now = new Date();
+    document.getElementById("clockTime").textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    document.getElementById("clockDate").textContent = now.toLocaleDateString("en-GB", {
+      weekday: "short", day: "numeric", month: "long"
+    });
+    // Redrawn with the clock, so a reading that's gone stale drops off.
+    renderWeather();
+  }
+
+  // ---------- Weather ----------
+  // Simple drawn icons (no image files or icon fonts, so nothing else to load
+  // and nothing an older panel can't draw). Codes are the WMO weather codes
+  // Open-Meteo uses.
+  var W_CLOUD = '<path d="M7 19h10.5a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7.4 9.6 4.7 4.7 0 0 0 7 19z" fill="#cbd5e1"/>';
+  var W_CLOUD_UP = '<g transform="translate(0,-3)">' + W_CLOUD + '</g>';
+  var W_SUN = '<circle cx="12" cy="12" r="4.2" fill="#fbbf24"/>' +
+    '<g stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round">' +
+    '<path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g>';
+  var W_MOON = '<path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.3A7 7 0 0 1 15.5 3.5z" fill="#e2e8f0"/>';
+  var W_SMALL_SUN = '<g transform="translate(-3,-4) scale(0.8)">' + W_SUN + '</g>';
+  var W_SMALL_MOON = '<g transform="translate(-2,-3) scale(0.75)">' + W_MOON + '</g>';
+  var W_RAIN = '<g stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 18.5l-1 3M12.5 18.5l-1 3M16.5 18.5l-1 3"/></g>';
+  var W_SNOW = '<g fill="#f8fafc"><circle cx="8" cy="20" r="1.2"/><circle cx="12" cy="21.5" r="1.2"/><circle cx="16" cy="20" r="1.2"/></g>';
+  var W_BOLT = '<path d="M12.5 15.5l-3 4.5h2.5l-1 3.5 4-5h-2.5l1.5-3z" fill="#facc15"/>';
+  var W_FOG = '<g stroke="#cbd5e1" stroke-width="1.8" stroke-linecap="round"><path d="M4 9h16M3 13h18M5 17h14"/></g>';
+
+  function weatherIcon(code, isDay) {
+    var body, label;
+    if (code === 0) { body = isDay ? W_SUN : W_MOON; label = "Clear"; }
+    else if (code === 1 || code === 2) { body = (isDay ? W_SMALL_SUN : W_SMALL_MOON) + W_CLOUD; label = "Partly cloudy"; }
+    else if (code === 45 || code === 48) { body = W_FOG; label = "Fog"; }
+    else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) { body = W_CLOUD_UP + W_RAIN; label = code <= 57 ? "Drizzle" : "Rain"; }
+    else if ((code >= 71 && code <= 77) || code === 85 || code === 86) { body = W_CLOUD_UP + W_SNOW; label = "Snow"; }
+    else if (code >= 95) { body = W_CLOUD_UP + W_BOLT; label = "Thunder"; }
+    else { body = W_CLOUD; label = "Cloudy"; }
+    return { svg: '<svg viewBox="0 0 24 24" aria-hidden="true">' + body + '</svg>', label: label };
+  }
+
+  function renderWeather() {
+    var box = document.getElementById("weather");
+    var w = state.weather;
+    // Hidden when switched off, missing, or more than three hours old, so an
+    // offline screen never shows yesterday's temperature as today's.
+    if (!SHOW_WEATHER || !w || typeof w.temp !== "number" ||
+        (w.at && Date.now() - Date.parse(w.at) > 3 * 60 * 60 * 1000)) {
+      box.innerHTML = "";
+      return;
+    }
+    var icon = weatherIcon(w.code, w.isDay !== false);
+    box.title = icon.label + ", " + w.temp + "°C in " + (w.place || "Mansfield");
+    box.innerHTML = '<span class="w-in">' + icon.svg + "<b>" + w.temp + "°</b><small>" +
+      String(w.place || "Mansfield").replace(/[<>&"]/g, "") + "</small></span>";
+  }
+
+  function showMessage(target, text, small) {
+    var box = el("div", "empty", text);
+    if (small) box.appendChild(el("small", null, small));
+    target.appendChild(box);
+  }
+
+  function dotsFor(dots, count, idx) {
+    dots.innerHTML = "";
+    if (count > 1) for (var j = 0; j < count; j += 1) dots.appendChild(el("span", j === idx ? "on" : ""));
+  }
+
+  // =====================================================================
+  //  Page 1: events (next event large, the rest in a list)
+  // =====================================================================
+  // The content status label for an event, or nothing if the app didn't send
+  // one (an older copy of the feed).
+  var CONTENT_LABELS = { not_asked: "Not asked", asked: "Asked", received: "Received", ready: "Ready" };
+  function contentTag(ev) {
+    var k = ev && ev.content;
+    if (!k || !CONTENT_LABELS.hasOwnProperty(k)) return null;
+    return el("span", "tag cs-" + k, CONTENT_LABELS[k]);
+  }
+
+  function renderHero(ev) {
+    var w = whenLabel(ev);
+    var today = w.cls === "today";
+    var hero = el("section", "hero" + (today ? " is-today" : ""));
+    var top = el("div");
+    top.appendChild(el("div", "label", today ? (w.text === "On now" ? "On now" : "Happening today") : "Next up"));
+    top.appendChild(el("div", "countdown", w.text));
+    var big = el("div", "bigdate");
+    big.appendChild(el("span", null, dateRange(ev)));
+    top.appendChild(big);
+    hero.appendChild(top);
+    var bottom = el("div");
+    bottom.appendChild(el("h2", "title", ev.title));
+    bottom.appendChild(el("div", "meta", metaLine(ev)));
+    var heroStatus = contentTag(ev);
+    if (ev.type || heroStatus) {
+      var tags = el("div", "tags");
+      if (ev.type) tags.appendChild(el("span", "tag", ev.type));
+      if (heroStatus) tags.appendChild(heroStatus);
+      bottom.appendChild(tags);
+    }
+    hero.appendChild(bottom);
+    return hero;
+  }
+
+  function renderEventRow(ev) {
+    var row = el("div", "row");
+    var w = whenLabel(ev);
+    if (w.cls === "today") row.classList.add("is-today");
+    var p = parts(ev.date);
+    var box = el("div", "datebox");
+    box.appendChild(el("div", "dow", p.dow));
+    box.appendChild(el("div", "day", String(p.day)));
+    box.appendChild(el("div", "mon", p.mon));
+    row.appendChild(box);
+    var info = el("div", "info");
+    info.appendChild(el("div", "title", ev.title));
+    var meta = el("div", "meta", metaLine(ev));
+    if (ev.endDate && ev.endDate !== ev.date) {
+      var e = parts(ev.endDate);
+      meta.textContent += " · until " + e.day + " " + e.mon;
+    }
+    info.appendChild(meta);
+    row.appendChild(info);
+    // Countdown with the event type under it, on the right, so the type is
+    // never cut off by a long event or venue name.
+    var side = el("div", "row-side");
+    side.appendChild(el("span", "pill " + w.cls, w.text));
+    var rowStatus = contentTag(ev);
+    if (ev.type || rowStatus) {
+      var sideTags = el("div", "side-tags");
+      if (ev.type) sideTags.appendChild(el("span", "tag", ev.type));
+      if (rowStatus) sideTags.appendChild(rowStatus);
+      side.appendChild(sideTags);
+    }
+    row.appendChild(side);
+    return row;
+  }
+
+  var eventsView = {
+    key: "events",
+    header: function () {
+      var list = upcomingEvents();
+      var week = list.filter(function (ev) { return daysUntil(ev.date) <= 7; }).length;
+      return {
+        title: TITLE,
+        sub: state.updatedAt
+          ? list.length + " event" + (list.length === 1 ? "" : "s") + " in the next " + (state.days || DAYS) + " days" +
+            (week ? " · " + week + " this week" : "")
+          : ""
+      };
+    },
+    // Builds the page and returns how many pages the list needs, plus a
+    // function to show one of them.
+    mount: function (main) {
+      main.className = "";
+      var events = upcomingEvents();
+      if (!events.length) {
+        main.className = "single";
+        if (state.updatedAt) showMessage(main, "No confirmed events coming up.", "Events confirmed on the Events page appear here.");
+        else if (problem) showMessage(main, "Waiting for event data…", problem);
+        else showMessage(main, "Loading events…");
+        return { pages: 1, show: function () {} };
+      }
+      main.appendChild(renderHero(events[0]));
+      var rest = events.slice(1);
+      var wrap = el("section", "list-wrap");
+      var list = el("div", "list");
+      var dots = el("div", "dots");
+      wrap.appendChild(list);
+      wrap.appendChild(dots);
+      main.appendChild(wrap);
+      if (!rest.length) {
+        showMessage(list, "Nothing else coming up yet.");
+        return { pages: 1, show: function () {} };
+      }
+      var pages = paginate(list, rest.map(function (ev) { return function () { return renderEventRow(ev); }; }));
+      return {
+        pages: pages.length,
+        show: function (idx) {
+          list.innerHTML = "";
+          pages[idx].forEach(function (make) { list.appendChild(make()); });
+          dotsFor(dots, pages.length, idx);
+        }
+      };
+    }
+  };
+
+  // =====================================================================
+  //  Page 2: a calendar of the installs over the next 30 days, one page
+  // =====================================================================
+  // Each kind of work has its own colour, with a key under the calendar:
+  // install blue, go-live green, survey pink, then visits, maintenance and
+  // other jobs. The same colours are used on the app's schedule.
+  // [kind, label, colour, tint behind the chip]
+  var KIND_STYLES = [
+    ["install", "Install", "#3b82f6", "rgba(59, 130, 246, 0.16)"],
+    ["golive", "Go-live", "#22c55e", "rgba(34, 197, 94, 0.16)"],
+    ["survey", "Survey", "#ec4899", "rgba(236, 72, 153, 0.16)"],
+    ["visit", "Visit", "#f59e0b", "rgba(245, 158, 11, 0.16)"],
+    ["maintenance", "Maintenance", "#a78bfa", "rgba(167, 139, 250, 0.16)"],
+    ["other", "Other job", "#94a3b8", "rgba(148, 163, 184, 0.16)"]
+  ];
+  // Older copies of the feed sent installs only, with no kind.
+  function kindStyle(job) {
+    var k = (job && job.kind) || "install";
+    for (var i = 0; i < KIND_STYLES.length; i++) {
+      if (KIND_STYLES[i][0] === k) return KIND_STYLES[i];
+    }
+    return KIND_STYLES[KIND_STYLES.length - 1];
+  }
+  function kindsIn(items) {
+    var seen = {};
+    items.forEach(function (it) { seen[kindStyle(it.job)[0]] = true; });
+    return KIND_STYLES.filter(function (k) { return seen[k[0]]; });
+  }
+
+  function addDays(iso, n) {
+    var p = iso.split("-");
+    return localIso(new Date(+p[0], +p[1] - 1, +p[2] + n));
+  }
+
+  var installsView = {
+    key: "installs",
+    header: function () {
+      // Counted once per job, however many days it runs, by kind.
+      var jobs = {};
+      var count = {};
+      installDays().forEach(function (it) {
+        var id = kindStyle(it.job)[0] + "|" + it.job.title + "|" + it.job.days.join(",");
+        if (jobs[id]) return;
+        jobs[id] = true;
+        var k = kindStyle(it.job);
+        count[k[0]] = (count[k[0]] || 0) + 1;
+      });
+      var bits = [];
+      KIND_STYLES.forEach(function (k) {
+        var n = count[k[0]];
+        if (!n) return;
+        var word = k[0] === "other" ? "other job" : k[0] === "maintenance" ? "maintenance job" : k[1].toLowerCase();
+        bits.push(n + " " + word + (n === 1 ? "" : "s"));
+      });
+      var span = state.installDays || INSTALL_DAYS;
+      return {
+        title: "Coming Up",
+        sub: bits.length ? bits.join(" · ") + " in the next " + span + " days" : "Nothing booked in the next " + span + " days"
+      };
+    },
+    mount: function (main) {
+      main.className = "single";
+      var items = installDays();
+      var span = state.installDays || INSTALL_DAYS;
+      var kinds = kindsIn(items);
+      var byDay = {};
+      items.forEach(function (it) { (byDay[it.date] = byDay[it.date] || []).push(it); });
+      var extrasOn = {};
+      calendarExtras().forEach(function (x) { (extrasOn[x.date] = extrasOn[x.date] || []).push(x); });
+      var extraKinds = {};
+
+      // Whole weeks, Monday to Sunday, from this week to the one holding the
+      // last day. Days outside the range are shown dimmed and empty.
+      var today = localIso(new Date());
+      var last = addDays(today, span - 1);
+      var first = addDays(today, -((new Date().getDay() + 6) % 7));
+      var cells = [];
+      for (var d = first; d <= last || cells.length % 7; d = addDays(d, 1)) cells.push(d);
+      var weeks = cells.length / 7;
+
+      var wrap = el("section", "cal-wrap");
+      var cal = el("div", "cal");
+      cal.style.gridTemplateRows = "auto repeat(" + weeks + ", minmax(0, 1fr))";
+      ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach(function (n) { cal.appendChild(el("div", "dow", n)); });
+
+      var filled = [];
+      var days = []; // the days in range, in order, for moving round with the remote
+      cells.forEach(function (iso, i) {
+        var p = iso.split("-");
+        var inRange = iso >= today && iso <= last;
+        var cell = el("div", "cell" + (inRange ? "" : " off") + (i % 7 >= 5 ? " weekend" : "") + (iso === today ? " today" : ""));
+        var num = el("div", "num", String(+p[2]));
+        if (i === 0 || +p[2] === 1) num.appendChild(el("small", null, parts(iso).mon));
+        cell.appendChild(num);
+        if (inRange) {
+          (extrasOn[iso] || []).forEach(function (x) {
+            extraKinds[x.kind] = true;
+            if (x.kind === "bank") cell.classList.add("bank-day");
+            cell.appendChild(el("div", "xtra " + x.kind, (x.kind === "birthday" ? "🎂 " : "") + x.title));
+          });
+          (byDay[iso] || []).forEach(function (it) {
+            var ks = kindStyle(it.job);
+            var chip = el("div", "chip");
+            chip.style.borderLeftColor = ks[2];
+            chip.style.background = ks[3];
+            if (it.job.startTime) chip.appendChild(el("span", "t", it.job.startTime + " "));
+            chip.appendChild(document.createTextNode(
+              (it.job.title || it.job.site || ks[1]) + (it.of > 1 ? " (" + it.nth + "/" + it.of + ")" : "")
+            ));
+            cell.appendChild(chip);
+          });
+          if (byDay[iso] || extrasOn[iso]) filled.push(cell);
+          days.push({ iso: iso, cell: cell, items: byDay[iso] || [], extras: extrasOn[iso] || [] });
+        }
+        cal.appendChild(cell);
+      });
+      wrap.appendChild(cal);
+
+      var KIND_KEY = [["bank", "Bank holiday", "rgba(239, 68, 68, 0.55)"], ["special", "Special day", "rgba(167, 139, 250, 0.6)"], ["birthday", "Birthday", "rgba(244, 114, 182, 0.6)"]];
+      var kindsShown = KIND_KEY.filter(function (k) { return extraKinds[k[0]]; });
+      if (kinds.length || kindsShown.length) {
+        var legend = el("div", "legend");
+        function swatch(label, colour) {
+          var s = el("span");
+          var sw = el("i");
+          sw.style.background = colour;
+          s.appendChild(sw);
+          s.appendChild(document.createTextNode(label));
+          legend.appendChild(s);
+        }
+        kinds.forEach(function (k) { swatch(k[1], k[2]); });
+        kindsShown.forEach(function (k) { swatch(k[1], k[2]); });
+        wrap.appendChild(legend);
+      }
+      main.appendChild(wrap);
+
+      // A busy day: keep the installs that fit, then say how many more.
+      filled.forEach(function (cell) {
+        var chips = cell.querySelectorAll(".chip");
+        var hidden = 0;
+        var more = null;
+        for (var k = chips.length - 1; k > 0 && cell.scrollHeight > cell.clientHeight + 1; k -= 1) {
+          cell.removeChild(chips[k]);
+          hidden += 1;
+          if (!more) { more = el("div", "more"); cell.appendChild(more); }
+          more.textContent = "+" + hidden + " more";
+        }
+      });
+      return { pages: 1, show: function () {}, days: days };
+    }
+  };
+
+  // ---------- Fitting rows to the space ----------
+  // Measured rather than guessed, so the page works at whatever size the
+  // overlay gives it. Each maker builds one element.
+  function heightOf(list, node) {
+    node.style.visibility = "hidden";
+    list.appendChild(node);
+    var h = node.getBoundingClientRect().height;
+    list.removeChild(node);
+    return h;
+  }
+
+  function paginate(list, makers) {
+    var gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    var avail = list.getBoundingClientRect().height;
+    var pages = [];
+    var page = [];
+    var used = 0;
+    makers.forEach(function (make) {
+      var h = heightOf(list, make()) + gap;
+      if (page.length && used + h > avail + gap) { pages.push(page); page = []; used = 0; }
+      page.push(make);
+      used += h;
+    });
+    if (page.length) pages.push(page);
+    return pages.length ? pages : [[]];
+  }
+
+  // =====================================================================
+  //  Rotation: each page of each view in turn, then round again
+  // =====================================================================
+  var views = [];
+  var viewIdx = 0;
+  var pageIdx = 0;
+  var current = null;
+  var timer = null;
+
+  function activeViews() {
+    var v = [eventsView];
+    if (SHOW_INSTALLS && (installDays().length || calendarExtras().length)) v.push(installsView);
+    return v;
+  }
+
+  function setHeader(view) {
+    var h = view.header();
+    document.getElementById("heading").textContent = h.title;
+    document.getElementById("sub").textContent = h.sub;
+    document.body.classList.toggle("view-installs", view.key === "installs");
+  }
+
+  function mountView(idx, page) {
+    var main = document.getElementById("main");
+    leaveBrowse();
+    main.innerHTML = "";
+    viewIdx = idx;
+    setHeader(views[idx]);
+    current = views[idx].mount(main);
+    pageIdx = Math.min(page || 0, current.pages - 1);
+    current.show(pageIdx);
+  }
+
+  // Header arrangement, moved on at every slide (see hv-* in the styles).
+  var headerVariant = 0;
+  function setHeaderVariant(n) {
+    headerVariant = n % 4;
+    for (var i = 1; i < 4; i += 1) document.body.classList.toggle("hv-" + i, headerVariant === i);
+  }
+
+  // After a press on the remote the page stays put until this time, so
+  // whoever pressed it has time to read.
+  var holdUntil = 0;
+  var changing = false;
+
+  // Every slide change fades out, rearranges the header and brings the next
+  // (or, from the remote, the previous) page in, even when there's only one
+  // page, so nothing stays put.
+  function step(dir) {
+    if (changing || !current) return;
+    changing = true;
+    clearTimeout(timer);
+    var main = document.getElementById("main");
+    var header = document.querySelector("header");
+    main.classList.add("fading");
+    header.classList.add("fading");
+    setTimeout(function () {
+      setHeaderVariant(headerVariant + 1);
+      if (dir > 0) {
+        if (pageIdx + 1 < current.pages) {
+          pageIdx += 1;
+          current.show(pageIdx);
+        } else {
+          mountView((viewIdx + 1) % views.length, 0);
+        }
+      } else if (pageIdx > 0) {
+        pageIdx -= 1;
+        current.show(pageIdx);
+      } else {
+        // Back from the first page: the last page of the view before.
+        mountView((viewIdx - 1 + views.length) % views.length, 999);
+      }
+      main.classList.remove("fading");
+      header.classList.remove("fading");
+      changing = false;
+      advance();
+    }, 600);
+  }
+
+  function advance() {
+    clearTimeout(timer);
+    var wait = Math.max(PAGE_SEC * 1000, holdUntil - Date.now());
+    timer = setTimeout(function () { step(1); }, wait);
+  }
+
+  // A small note so people know what the remote just did, gone after a few
+  // seconds.
+  var toastTimer = null;
+  function showToast(text, ms) {
+    var t = document.getElementById("remoteToast");
+    if (!t) {
+      t = el("div", "remote-toast");
+      t.id = "remoteToast";
+      document.body.appendChild(t);
+    }
+    t.textContent = text;
+    t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("on"); }, ms || 4000);
+  }
+  function holdText() {
+    return "carries on by itself in " + (HOLD_SEC < 90 ? HOLD_SEC + " seconds" : Math.round(HOLD_SEC / 60) + " minutes");
+  }
+
+  // ---------- Browsing the calendar with the remote ----------
+  // On the calendar page the remote moves a highlight from day to day, like
+  // a TV menu. OK opens everything on that day, including installs that
+  // didn't fit in the box. Back (or 60 seconds of nobody pressing anything)
+  // puts the screen back to rotating by itself.
+  var browse = null; // { i: index into current.days, detail: open or not }
+
+  function calendarDays() {
+    return current && current.days && current.days.length ? current.days : null;
+  }
+
+  function enterBrowse() {
+    browse = { i: 0, detail: false };
+    document.body.classList.add("browsing");
+    focusDay(0);
+    showToast("◀ ▶ ▲ ▼ pick a day · OK shows it all · ⏪ ⏩ change page", 6000);
+  }
+
+  function leaveBrowse() {
+    closeDetail();
+    var days = calendarDays();
+    if (days) days.forEach(function (d) { d.cell.classList.remove("focus"); });
+    browse = null;
+    document.body.classList.remove("browsing");
+  }
+
+  function focusDay(i) {
+    var days = calendarDays();
+    if (!days || !browse) return;
+    days.forEach(function (d) { d.cell.classList.remove("focus"); });
+    browse.i = Math.max(0, Math.min(days.length - 1, i));
+    days[browse.i].cell.classList.add("focus");
+    if (browse.detail) openDetail();
+  }
+
+  function whenText(iso) {
+    var n = daysUntil(iso);
+    return n === 0 ? "Today" : n === 1 ? "Tomorrow" : "In " + n + " days";
+  }
+
+  // The panel listing everything on the highlighted day.
+  function openDetail() {
+    var days = calendarDays();
+    if (!days || !browse) return;
+    var day = days[browse.i];
+    closeDetail();
+    browse.detail = true;
+
+    var wrap = el("div", "day-detail");
+    wrap.id = "dayDetail";
+    var panel = el("div", "dd-panel");
+    var head = el("div", "dd-head");
+    head.appendChild(el("div", "dd-date", parts(day.iso).long));
+    head.appendChild(el("div", "dd-when", whenText(day.iso)));
+    panel.appendChild(head);
+
+    var body = el("div", "dd-body");
+    if (day.extras.length) {
+      var marks = el("div", "dd-marks");
+      day.extras.forEach(function (x) {
+        marks.appendChild(el("span", "xtra " + x.kind, (x.kind === "birthday" ? "🎂 " : x.kind === "bank" ? "Bank holiday: " : "") + x.title));
+      });
+      body.appendChild(marks);
+    }
+    if (!day.items.length) {
+      body.appendChild(el("div", "dd-empty", "Nothing booked on this day."));
+    } else {
+      body.appendChild(el("div", "dd-count", day.items.length + " booked"));
+    }
+    day.items.forEach(function (it) {
+      var job = it.job;
+      var ks = kindStyle(job);
+      var row = el("div", "dd-row");
+      row.style.borderLeftColor = ks[2];
+      var time = el("div", "dd-time", job.startTime || "All day");
+      if (job.startTime && job.endTime) time.appendChild(el("small", null, "to " + job.endTime));
+      row.appendChild(time);
+      var info = el("div", "dd-info");
+      info.appendChild(el("div", "dd-title", job.title || job.site || ks[1]));
+      var bits = [];
+      if (job.site && job.site !== job.title) bits.push(job.site);
+      if (job.client) bits.push(job.client);
+      if (bits.length) info.appendChild(el("div", "dd-meta", bits.join(" · ")));
+      if (it.of > 1) info.appendChild(el("span", "dd-nth", "Day " + it.nth + " of " + it.of));
+      row.appendChild(info);
+      var side = el("div", "dd-side");
+      // What it is, in its colour, then who's doing it.
+      var kindLabel = el("span", "dd-team", ks[1]);
+      kindLabel.style.color = ks[2];
+      side.appendChild(kindLabel);
+      var who = ks[0] === "golive" ? (job.team ? "Installed by " + job.team : "") : (job.team || "No team yet");
+      if (who) side.appendChild(el("span", "dd-screens", who));
+      if (job.screens) side.appendChild(el("span", "dd-screens", job.screens + " screen" + (job.screens === 1 ? "" : "s")));
+      row.appendChild(side);
+      body.appendChild(row);
+    });
+    panel.appendChild(body);
+    panel.appendChild(el("div", "dd-foot", "◀ ▶ ▲ ▼ other days · OK or Back to close · ⏪ ⏩ change page"));
+    wrap.appendChild(panel);
+    document.body.appendChild(wrap);
+  }
+
+  function closeDetail() {
+    var d = document.getElementById("dayDetail");
+    if (d) d.parentNode.removeChild(d);
+    if (browse) browse.detail = false;
+  }
+
+  // Scrolls the open panel if there's more to see that way. Returns false at
+  // the end (or when it all fits), so the press moves a week instead.
+  function scrollDetail(dir) {
+    var body = document.querySelector("#dayDetail .dd-body");
+    if (!body) return false;
+    var max = body.scrollHeight - body.clientHeight;
+    if (max <= 2) return false;
+    if (dir > 0 && body.scrollTop >= max - 2) return false;
+    if (dir < 0 && body.scrollTop <= 2) return false;
+    body.style.scrollBehavior = "auto";
+    body.scrollTop = Math.max(0, Math.min(max, body.scrollTop + dir * body.clientHeight * 0.6));
+    return true;
+  }
+
+  // Moving round the days. Days are in date order and a week is 7 along, so
+  // up and down keep the same weekday. Off the first or last day, left and
+  // right leave the calendar for the page before or after.
+  function browseKey(key) {
+    var days = calendarDays();
+    if (key === "back") {
+      if (browse.detail) closeDetail();
+      else { leaveBrowse(); showToast("Done · " + holdText()); }
+      return;
+    }
+    if (key === "ok") {
+      if (browse.detail) closeDetail();
+      else openDetail();
+      return;
+    }
+    // With a panel open, up/down move a week like they do on the calendar,
+    // unless the day's list is too long to fit, in which case they scroll it
+    // first and move once the end is reached.
+    if (browse.detail && (key === "up" || key === "down") && scrollDetail(key === "down" ? 1 : -1)) {
+      return;
+    }
+    var i = browse.i;
+    var last = days.length - 1;
+    if (key === "left") {
+      if (i === 0) {
+        if (browse.detail) return;
+        leaveBrowse();
+        step(-1);
+        return;
+      }
+      focusDay(i - 1);
+    } else if (key === "right") {
+      if (i === last) {
+        if (browse.detail) return;
+        leaveBrowse();
+        step(1);
+        return;
+      }
+      focusDay(i + 1);
+    } else if (key === "up") {
+      focusDay(i - 7);
+    } else if (key === "down") {
+      focusDay(i + 7 > last ? last : i + 7);
+    }
+  }
+
+  function remote(key) {
+    // Dark for the night: leave it dark.
+    if (!key || document.body.classList.contains("is-quiet") || changing) return;
+    holdUntil = Date.now() + HOLD_SEC * 1000;
+    if (key === "next" || key === "prev") {
+      // Fast forward / rewind: next or previous page, wherever you are.
+      leaveBrowse();
+      step(key === "next" ? 1 : -1);
+      showToast((key === "next" ? "Next page" : "Previous page") + " · " + holdText());
+    } else if (browse && calendarDays()) {
+      browseKey(key);
+    } else if (calendarDays()) {
+      // On the calendar: any button starts picking days, from today.
+      if (key !== "back") enterBrowse();
+    } else if (key === "left" || key === "right") {
+      // The events page has no days to pick, so the arrows change page too.
+      step(key === "right" ? 1 : -1);
+      showToast((key === "right" ? "Next" : "Back") + " · " + holdText());
+    }
+    // Every press restarts the hold, so the page stays while someone is using it.
+    advance();
+  }
+
+  // ---------- Button test (?keytest=1) ----------
+  // Lists every press on screen: its name, code and number, and what the page
+  // does with it. For finding out what a remote actually sends.
+  var KEYTEST = params.get("keytest") === "1";
+  var keyLog = [];
+  function logKey(text) {
+    if (!KEYTEST) return;
+    var box = document.getElementById("keyTest");
+    if (!box) {
+      box = el("div", "key-test");
+      box.id = "keyTest";
+      document.body.appendChild(box);
+    }
+    keyLog.unshift(text);
+    keyLog = keyLog.slice(0, 10);
+    box.innerHTML = "";
+    box.appendChild(el("div", "kt-title", "Button test: press each remote button"));
+    keyLog.forEach(function (line, i) { box.appendChild(el("div", i === 0 ? "kt-line kt-new" : "kt-line", line)); });
+  }
+
+  // Some players send a media button only when it's let go (keyup, no
+  // keydown). Act on the keyup then, but not twice for a normal press.
+  var lastDown = { id: null, at: 0 };
+  function handleKey(info, type) {
+    // Media keys often report number 0, so the name tells them apart.
+    var id = info.key + "|" + info.code + "|" + info.keyCode;
+    var key = remoteKey(info);
+    logKey((type === "keyup" ? "let go  " : "pressed ") + "key: " + (info.key || "(none)") + "   code: " + (info.code || "(none)") +
+      "   number: " + info.keyCode + "   → " + (key ? key : "not used"));
+    if (type === "keydown") {
+      lastDown = { id: id, at: Date.now() };
+      if (key) remote(key);
+    } else if (key === "next" || key === "prev") {
+      var sawDown = lastDown.id === id && Date.now() - lastDown.at < 2000;
+      if (!sawDown) remote(key);
+    }
+    return !!key;
+  }
+
+  ["keydown", "keyup"].forEach(function (type) {
+    window.addEventListener(type, function (e) {
+      if (handleKey({ key: e.key, code: e.code, keyCode: e.keyCode }, type)) e.preventDefault();
+    });
+  });
+  // Media buttons sometimes come as media controls rather than key presses.
+  function mediaAction(action, key) {
+    logKey("media control: " + action + "   → " + key);
+    remote(key);
+  }
+  if (navigator.mediaSession && navigator.mediaSession.setActionHandler && window.parent === window) {
+    [["nexttrack", "next"], ["seekforward", "next"], ["previoustrack", "prev"], ["seekbackward", "prev"]].forEach(function (a) {
+      try { navigator.mediaSession.setActionHandler(a[0], function () { mediaAction(a[0], a[1]); }); } catch (err) {}
+    });
+  }
+  // From the outer page, when the portrait frame is in use.
+  window.addEventListener("message", function (e) {
+    if (e.source !== window.parent || !e.data) return;
+    if (e.data.type === "screen-key") handleKey({ key: e.data.key, code: e.data.code, keyCode: e.data.keyCode }, e.data.evt);
+    if (e.data.type === "screen-media") mediaAction(e.data.action, e.data.key);
+  });
+  if (KEYTEST) logKey("Ready. Nothing pressed yet.");
+  try { window.focus(); } catch (err) {}
+
+  // Rebuild after new data or a resize, staying on the same view if it's
+  // still there (and on the same page if someone has just used the remote).
+  function render() {
+    var key = views[viewIdx] ? views[viewIdx].key : "events";
+    // Someone picking days when new data arrives keeps their place.
+    var wasBrowsing = browse && calendarDays() ? { iso: calendarDays()[browse.i].iso, detail: browse.detail } : null;
+    views = activeViews();
+    var idx = 0;
+    views.forEach(function (v, i) { if (v.key === key) idx = i; });
+    mountView(idx, Date.now() < holdUntil ? pageIdx : 0);
+    if (wasBrowsing && calendarDays()) {
+      var at = 0;
+      calendarDays().forEach(function (d, i) { if (d.iso === wasBrowsing.iso) at = i; });
+      browse = { i: at, detail: wasBrowsing.detail };
+      document.body.classList.add("browsing");
+      focusDay(at);
+    }
+    renderFooter();
+    var flag = document.querySelector(".demo-flag");
+    if (flag) flag.parentNode.removeChild(flag);
+    if (state.demo) document.body.appendChild(el("div", "demo-flag", "SAMPLE DATA"));
+    advance();
+  }
+
+  function renderFooter() {
+    var updated = document.getElementById("updated");
+    if (state.updatedAt) {
+      var t = new Date(state.updatedAt);
+      updated.textContent = (stale ? "Couldn't update. Showing data from " : "Updated ") +
+        t.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " " + pad(t.getHours()) + ":" + pad(t.getMinutes());
+      updated.className = stale ? "warn" : "";
+    } else {
+      updated.textContent = "";
+    }
+    var note = stale || !state.updatedAt ? problem : "";
+    if (!note && SHOW_INSTALLS && state.updatedAt && state.installs === null) note = "Installs couldn't be loaded.";
+    document.getElementById("problem").textContent = note;
+  }
+
+  // =====================================================================
+  //  Looking after the panel
+  // =====================================================================
+  // Drift: the whole picture moves a few pixels round a small loop, one step
+  // every 90 seconds, so the header, clock and edges never sit on exactly the
+  // same pixels for hours. Too small and slow to notice.
+  var DRIFT = [[0, 0], [3, 2], [5, -1], [2, -4], [-2, -3], [-5, 0], [-3, 3], [1, 5], [4, 3], [-1, -2]];
+  var driftStep = 0;
+  function drift() {
+    driftStep = (driftStep + 1) % DRIFT.length;
+    var unit = Math.min(window.innerWidth, window.innerHeight) / 1080;
+    var d = DRIFT[driftStep];
+    document.getElementById("screen").style.transform =
+      "translate(" + (d[0] * unit).toFixed(1) + "px," + (d[1] * unit).toFixed(1) + "px)";
+  }
+
+  // Quiet hours: dark outside working hours, with a small dim note that
+  // moves every minute (a still note would mark the panel itself).
+  function parseQuiet(s) {
+    var m = String(s || "").match(/^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$/);
+    if (!m) return null;
+    return { from: +m[1] * 60 + +m[2], to: +m[3] * 60 + +m[4], until: pad(+m[3]) + ":" + m[4] };
+  }
+  var QUIET_RANGE = DEMO ? null : parseQuiet(QUIET);
+  function inQuiet() {
+    if (!QUIET_RANGE) return false;
+    var now = new Date();
+    var mins = now.getHours() * 60 + now.getMinutes();
+    var a = QUIET_RANGE.from;
+    var b = QUIET_RANGE.to;
+    return a <= b ? (mins >= a && mins < b) : (mins >= a || mins < b);
+  }
+  function checkQuiet() {
+    var q = inQuiet();
+    document.body.classList.toggle("is-quiet", q);
+    if (q) {
+      var t = document.getElementById("quietText");
+      t.textContent = "Back at " + QUIET_RANGE.until;
+      t.style.left = (5 + Math.random() * 70).toFixed(1) + "%";
+      t.style.top = (5 + Math.random() * 85).toFixed(1) + "%";
+    }
+  }
+
+  // =====================================================================
+  //  Data
+  // =====================================================================
+  // Sample data made in the page itself, so ?demo=1 works anywhere, even
+  // opened straight from a folder with nothing filled in.
+  function demoData() {
+    function day(n) { return localIso(new Date(Date.now() + n * 86400000)); }
+    return {
+      events: [
+        { title: "Sample: Stadium concert", date: day(0), venue: "Wembley Stadium", town: "London", type: "Concert" },
+        { title: "Sample: Cup final", date: day(1), venue: "Principality Stadium", town: "Cardiff", type: "Football" },
+        { title: "Sample: Boxing night", date: day(4), venue: "Tottenham Hotspur Stadium", town: "London", type: "Boxing" },
+        { title: "Sample: World tour", date: day(9), venue: "Etihad Stadium", town: "Manchester", type: "Concert" },
+        { title: "Sample: Rugby international", date: day(16), venue: "Principality Stadium", town: "Cardiff", type: "Rugby" },
+        { title: "Sample: Summer festival", date: day(30), endDate: day(32), venue: "London Stadium", town: "London", type: "Festival" },
+        { title: "Sample: Derby day", date: day(38), venue: "Old Trafford", town: "Manchester", type: "Football" },
+        { title: "Sample: Racing weekend", date: day(45), endDate: day(46), venue: "Aintree Racecourse", town: "Liverpool", type: "Racing" },
+        { title: "Sample: Charity match", date: day(52), venue: "Anfield", town: "Liverpool", type: "Football" }
+      ],
+      installs: [
+        { title: "Sample: Concourse menu boards", site: "North Stand", client: "Sample Client", team: "Our team", days: [day(0)], startTime: "08:00", endTime: "16:00", screens: 12 },
+        { title: "Sample: Hospitality lounge", site: "Level 3", client: "Sample Client", team: "Partner Installs", days: [day(0), day(1)], startTime: "09:00", endTime: null, screens: 6 },
+        { title: "Sample: Kiosk refresh", site: "Main concourse", client: "Sample Client", team: "Our team", days: [day(1)], startTime: "07:30", endTime: "12:00", screens: 4 },
+        { title: "Sample: Café screens", site: "Head office", client: "Sample Client", team: "Our team", days: [day(3)], startTime: null, endTime: null, screens: 3 },
+        { kind: "golive", title: "Sample: Concourse menu boards", site: "North Stand", client: "Sample Client", team: "Our team", days: [day(2)], startTime: null, endTime: null, screens: 12 },
+        { kind: "survey", title: "Sample: New bar screens", site: "Fan zone", client: "Sample Client", team: "Partner Installs", days: [day(4)], startTime: "10:00", endTime: null, screens: null },
+        { kind: "golive", title: "Sample: Stadium rollout", site: "East Stand", client: "Sample Client", team: "Partner Installs", days: [day(9)], startTime: null, endTime: null, screens: 24 },
+        { kind: "visit", title: "Sample: Content check", site: "Club shop", client: "Sample Client", team: "Our team", days: [day(11)], startTime: "11:00", endTime: null, screens: null },
+        { kind: "survey", title: "Sample: Training ground", site: "Reception", client: "Sample Client", team: "Our team", days: [day(12)], startTime: null, endTime: null, screens: null },
+        { kind: "maintenance", title: "Sample: Screen swap", site: "South Stand", client: "Sample Client", team: "Our team", days: [day(19)], startTime: "08:00", endTime: null, screens: null },
+        { title: "Sample: Stadium rollout", site: "East Stand", client: "Sample Client", team: "Partner Installs", days: [day(6), day(7), day(8)], startTime: "08:00", endTime: "17:00", screens: 24 },
+        { title: "Sample: Bar menu boards", site: "Fan zone", client: "Sample Client", team: "Our team", days: [day(10)], startTime: "10:00", endTime: "14:00", screens: 5 },
+        { title: "Sample: Reception display", site: "Training ground", client: "Sample Client", team: "Our team", days: [day(13)], startTime: "09:30", endTime: null, screens: 1 },
+        { title: "Sample: Car park signage", site: "West car park", client: "Sample Client", team: "Partner Installs", days: [day(16)], startTime: "08:00", endTime: null, screens: 8 },
+        { title: "Sample: Box suites", site: "Level 4", client: "Sample Client", team: "Our team", days: [day(16)], startTime: "09:00", endTime: null, screens: 10 },
+        { title: "Sample: Ticket office", site: "Main entrance", client: "Sample Client", team: "Second Crew", days: [day(16)], startTime: "10:00", endTime: null, screens: 2 },
+        { title: "Sample: Media room", site: "Tunnel", client: "Sample Client", team: "Our team", days: [day(16)], startTime: "13:00", endTime: null, screens: 3 },
+        { title: "Sample: Players' lounge", site: "Level 1", client: "Sample Client", team: "Second Crew", days: [day(16)], startTime: "14:00", endTime: null, screens: 4 },
+        { title: "Sample: Retail store", site: "Club shop", client: "Sample Client", team: "Second Crew", days: [day(20), day(21)], startTime: "08:30", endTime: null, screens: 9 },
+        { title: "Sample: Video wall", site: "South Stand", client: "Sample Client", team: null, days: [day(24)], startTime: null, endTime: null, screens: 1 },
+        { title: "Sample: Menu board swap", site: "Food court", client: "Sample Client", team: "Our team", days: [day(27)], startTime: "07:00", endTime: null, screens: 14 }
+      ],
+      extras: [
+        { date: day(2), kind: "birthday", title: "Sam’s birthday" },
+        { date: day(6), kind: "special", title: "Sample special day" },
+        { date: day(13), kind: "birthday", title: "Alex’s birthday" },
+        { date: day(18), kind: "bank", title: "Sample bank holiday" },
+        { date: day(18), kind: "special", title: "Sample special day" },
+        { date: day(23), kind: "special", title: "Sample special day" }
+      ]
+    };
+  }
+
+  function load() {
+    if (DEMO) {
+      var demo = demoData();
+      demo.events.forEach(function (ev, i) { if (!ev.content) ev.content = ["ready", "received", "asked", "not_asked"][i % 4]; });
+      var eventsUntil = localIso(new Date(Date.now() + DAYS * 86400000));
+      state = { events: demo.events.filter(function (ev) { return ev.date <= eventsUntil; }), installs: demo.installs, extras: demo.extras, updatedAt: new Date().toISOString(), demo: true, days: DAYS, installDays: INSTALL_DAYS,
+        weather: { place: "Mansfield", temp: 7, code: 2, isDay: true, at: new Date().toISOString() } };
+      stale = false;
+      problem = "";
+      render();
+      return;
+    }
+    if (!API_BASE) {
+      problem = "Setup needed: put the app's address in APP_URL at the top of this file.";
+      render();
+      return;
+    }
+    if (!KEY) {
+      problem = "Setup needed: put the screen key in SCREEN_KEY at the top of this file.";
+      render();
+      return;
+    }
+
+    var url = API_BASE + "/api/screen/events?key=" + encodeURIComponent(KEY) +
+      "&days=" + DAYS + "&installDays=" + INSTALL_DAYS;
+
+    fetch(url, { cache: "no-store" })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (body) {
+          if (!res.ok) throw new Error(body.error || ("The app returned an error (" + res.status + ")."));
+          return body;
+        });
+      })
+      .then(function (body) {
+        state = {
+          events: Array.isArray(body.events) ? body.events : [],
+          installs: Array.isArray(body.installs) ? body.installs : (body.installs === null ? null : []),
+          updatedAt: body.updatedAt || new Date().toISOString(),
+          demo: false,
+          days: body.days || DAYS,
+          installDays: body.installDays || INSTALL_DAYS,
+          extras: Array.isArray(body.extras) ? body.extras : [],
+          // Keep the last reading if this reply has none (the app couldn't
+          // reach the weather service this time).
+          weather: body.weather || state.weather || null
+        };
+        stale = false;
+        problem = "";
+        try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
+        render();
+      })
+      .catch(function (err) {
+        // Keep showing what we had; just say it's out of date.
+        stale = !!state.updatedAt;
+        problem = (err && err.message && err.message !== "Failed to fetch")
+          ? err.message
+          : "Can't reach the app. Check the screen's internet connection.";
+        if (!state.updatedAt) render();
+        else renderFooter();
+      });
+  }
+
+  // Start from the last good data, so a restart with no network isn't blank.
+  if (!DEMO) {
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (saved && Array.isArray(saved.events)) { state = saved; state.demo = false; }
+    } catch (e) {}
+  }
+
+  tick();
+  setInterval(tick, 5000);
+  checkQuiet();
+  setInterval(checkQuiet, 60 * 1000);
+  setInterval(drift, 90 * 1000);
+  render();
+  load();
+  setInterval(load, REFRESH_MIN * 60 * 1000);
+
+  // Re-flow if the overlay is resized, and roll "today" over at midnight.
+  var resizeTimer;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(render, 300);
+  });
+  var lastDay = localIso(new Date());
+  setInterval(function () {
+    var today = localIso(new Date());
+    if (today !== lastDay) { lastDay = today; render(); }
+  }, 60 * 1000);
+
+  // Players run for weeks at a time; a reload every 12 hours keeps memory in
+  // check. The saved data covers the moment it takes to come back.
+  setTimeout(function () { location.reload(); }, 12 * 60 * 60 * 1000);
+})();
+</script>
+<script>
+// =====================================================================
+//  Christmas layer: snow, fairy lights and a countdown. Separate from the
+//  screen's own script so it can't affect the data or the pages.
+//  Switch parts off at the top of the file, or with ?snow=0, ?lights=0 or
+//  ?countdown=0 in the address.
+// =====================================================================
+(function () {
+  "use strict";
+  // On a landscape screen showing the portrait design, this page only holds
+  // a portrait frame with a second copy of itself inside (see LAYOUT above),
+  // and its own screen has been cleared. The Christmas touches belong to the
+  // copy in the frame, not across the whole landscape panel.
+  if (!document.getElementById("screen")) return;
+
+  var S = window.SCREEN_SETTINGS || {};
+  var params = new URLSearchParams(location.search);
+  function on(param, setting) {
+    return params.has(param) ? params.get(param) !== "0" : setting !== false;
+  }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  // ---------- Snow ----------
+  if (on("snow", S.SNOW)) {
+    var snow = document.createElement("div");
+    snow.className = "snow";
+    for (var i = 0; i < 32; i++) {
+      var flake = document.createElement("div");
+      flake.className = "flake";
+      var size = rand(0.35, 1.05);
+      var fall = rand(16, 32);
+      flake.style.width = size + "vmin";
+      flake.style.height = size + "vmin";
+      flake.style.left = rand(0, 100) + "%";
+      flake.style.opacity = rand(0.3, 0.75).toFixed(2);
+      // A negative delay starts each flake part-way down, so the screen
+      // doesn't open with an empty sky.
+      flake.style.webkitAnimationDuration = flake.style.animationDuration = fall + "s";
+      flake.style.webkitAnimationDelay = flake.style.animationDelay = (-rand(0, fall)) + "s";
+      var sway = document.createElement("i");
+      var swayTime = rand(3, 6);
+      sway.style.webkitAnimationDuration = sway.style.animationDuration = swayTime + "s";
+      sway.style.webkitAnimationDelay = sway.style.animationDelay = (-rand(0, swayTime)) + "s";
+      flake.appendChild(sway);
+      snow.appendChild(flake);
+    }
+    document.body.appendChild(snow);
+  }
+
+  // ---------- Fairy lights ----------
+  if (on("lights", S.FAIRY_LIGHTS)) {
+    document.body.classList.add("xmas-lights");
+    var lights = document.createElement("div");
+    lights.className = "lights";
+    var SWAGS = 7;           // drooping loops across the width
+    var PER_SWAG = 5;        // bulbs on each loop
+    var SAG = 18;            // how far each loop droops, out of 40
+    var TOP = 4;
+    var COLOURS = ["#ef4444", "#fbbf24", "#22c55e", "#60a5fa"];
+    var wire = "";
+    for (var s = 0; s < SWAGS; s++) {
+      var x0 = (s / SWAGS) * 1000;
+      var x1 = ((s + 1) / SWAGS) * 1000;
+      wire += (s === 0 ? "M" + x0 + " " + TOP : "") + " Q" + ((x0 + x1) / 2) + " " + (TOP + 2 * SAG) + " " + x1 + " " + TOP;
+    }
+    lights.innerHTML = '<svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="' + wire + '" fill="none" stroke="#475569" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>';
+    var n = 0;
+    for (var w = 0; w < SWAGS; w++) {
+      for (var b = 0; b < PER_SWAG; b++) {
+        var t = (b + 0.5) / PER_SWAG;
+        // A point on the loop: the curve drops by 4t(1-t) of the sag.
+        var x = ((w + t) / SWAGS) * 100;
+        var y = ((TOP + 4 * t * (1 - t) * SAG) / 40) * 100;
+        var colour = COLOURS[n % COLOURS.length];
+        var bulb = document.createElement("span");
+        bulb.className = "bulb";
+        bulb.style.cssText = "position:absolute;left:" + x + "%;top:" + y + "%;width:1vmin;height:1.5vmin;" +
+          "margin-left:-0.5vmin;border-radius:50% 50% 45% 45%;background:" + colour + ";" +
+          "box-shadow:0 0 1.2vmin 0.2vmin " + colour + ";";
+        var tw = rand(1.6, 3.4);
+        bulb.style.webkitAnimationDuration = bulb.style.animationDuration = tw + "s";
+        bulb.style.webkitAnimationDelay = bulb.style.animationDelay = (-rand(0, tw)) + "s";
+        lights.appendChild(bulb);
+        n++;
+      }
+    }
+    document.body.appendChild(lights);
+  }
+
+  // ---------- Countdown ----------
+  var TREE = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M12 2l3.5 5h-2l4 5.5h-2.2L20 18H4l4.7-5.5H6.5l4-5.5h-2z" fill="#22c55e"/>' +
+    '<rect x="10.6" y="18" width="2.8" height="3.5" fill="#92400e"/>' +
+    '<circle cx="12" cy="2.6" r="1.4" fill="#fbbf24"/>' +
+    '<circle cx="9.5" cy="15.5" r="0.9" fill="#ef4444"/><circle cx="14.6" cy="13" r="0.9" fill="#fbbf24"/>' +
+    '<circle cx="12.4" cy="9.6" r="0.8" fill="#ef4444"/></svg>';
+
+  function countdownText(now) {
+    var y = now.getFullYear();
+    var m = now.getMonth() + 1;
+    var d = now.getDate();
+    if (m === 12 && d === 25) return "Merry Christmas!";
+    if (m === 12 && d >= 26 && d <= 30) return "Merry Christmas and a happy New Year";
+    if (m === 12 && d === 31) return "Happy New Year’s Eve";
+    if (m === 1 && d === 1) return "Happy New Year!";
+    // Whole days between today and Christmas Day, counted on dates so the
+    // clocks changing can't make it jump.
+    var today = Date.UTC(y, m - 1, d);
+    var xmas = Date.UTC(y, 11, 25);
+    var days = Math.round((xmas - today) / 86400000);
+    if (days <= 0 || days > 60) return "";
+    // In December, children count sleeps.
+    if (m === 12) return days + (days === 1 ? " sleep" : " sleeps") + " until Christmas";
+    return days + (days === 1 ? " day" : " days") + " until Christmas";
+  }
+
+  if (on("countdown", S.COUNTDOWN)) {
+    var box = document.getElementById("xmasCount");
+    var last = null;
+    var update = function () {
+      var text = countdownText(new Date());
+      if (text === last) return;
+      last = text;
+      box.innerHTML = text ? TREE + text : "";
+    };
+    update();
+    setInterval(update, 60 * 1000);
+  }
+})();
+</script>
+</body>
+</html>
