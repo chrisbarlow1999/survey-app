@@ -103,6 +103,45 @@ async function calendarExtrasFor(supabase, from, days) {
     .map(({ date, kind, title }) => ({ date, kind, title }));
 }
 
+// Current weather for the office, shown beside the clock on every page.
+// Open-Meteo's free forecast API: no key, no account, and nothing about us is
+// sent beyond the fixed location. Fetched here rather than by the screen so
+// the screen still only talks to this app. Kept for 15 minutes, so the many
+// screen refreshes make at most four calls an hour. If it can't be reached the
+// screen simply shows no weather.
+const WEATHER_PLACE = { name: 'Mansfield', latitude: 53.1472, longitude: -1.1985 };
+const WEATHER_TTL_MS = 15 * 60 * 1000;
+let weatherCache = null; // { at, value }
+
+async function currentWeather() {
+  if (weatherCache && Date.now() - weatherCache.at < WEATHER_TTL_MS) return weatherCache.value;
+  try {
+    const url = 'https://api.open-meteo.com/v1/forecast'
+      + `?latitude=${WEATHER_PLACE.latitude}&longitude=${WEATHER_PLACE.longitude}`
+      + '&current=temperature_2m,weather_code,is_day&timezone=Europe%2FLondon';
+    const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+    if (!res.ok) throw new Error(`Open-Meteo returned ${res.status}`);
+    const body = await res.json();
+    const c = body?.current;
+    if (!c || !Number.isFinite(c.temperature_2m)) throw new Error('No current weather in the reply');
+    const value = {
+      place: WEATHER_PLACE.name,
+      temp: Math.round(c.temperature_2m),
+      code: Number.isFinite(c.weather_code) ? c.weather_code : null,
+      isDay: c.is_day !== 0,
+      at: new Date().toISOString(),
+    };
+    weatherCache = { at: Date.now(), value };
+    return value;
+  } catch (err) {
+    console.error('Weather unavailable', err?.message || err);
+    // Try again in five minutes rather than on every request; keep showing
+    // the last reading meanwhile (the screen hides it once it's too old).
+    weatherCache = { at: Date.now() - WEATHER_TTL_MS + 5 * 60 * 1000, value: weatherCache?.value || null };
+    return weatherCache.value;
+  }
+}
+
 const HEADERS = {
   // The page may be a local file in the signage software rather than served
   // from this site, so any origin may read this. The key still has to match.
@@ -202,11 +241,15 @@ export async function GET(request) {
   }
 
   let extras = [];
+  let weather = null;
   try {
-    extras = await calendarExtrasFor(supabase, from, installDays);
+    [extras, weather] = await Promise.all([
+      calendarExtrasFor(supabase, from, installDays).catch((err) => { console.error(err); return []; }),
+      currentWeather(),
+    ]);
   } catch (err) {
     console.error(err);
   }
 
-  return json({ demo: false, updatedAt: new Date().toISOString(), days, events, installDays, installs, extras });
+  return json({ demo: false, updatedAt: new Date().toISOString(), days, events, installDays, installs, extras, weather });
 }

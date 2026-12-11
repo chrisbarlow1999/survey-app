@@ -29,6 +29,8 @@
     SHOW_INSTALLS: true,   // a second page: a calendar of installs, go-lives,
                            // surveys and other jobs, coloured by kind
     INSTALL_DAYS: 30,      // how many days the install calendar covers (7 to 60)
+    SHOW_WEATHER: true,    // Mansfield's temperature and a weather icon
+                           // under the clock, on every page
     QUIET_HOURS: "19:00-07:00", // screen goes dark between these times,
                            // to save the panel; "" keeps it on all the time
     REFRESH_MINUTES: 10,   // how often to fetch new data
@@ -148,6 +150,14 @@
     line-height: 1;
   }
   .clock .date { margin-top: 1vmin; font-size: 2.1vmin; color: var(--muted); }
+  /* Mansfield's weather, under the date on every page. inline-flex so it
+     follows the clock's left or right alignment as the header moves. */
+  .weather { margin-top: 0.8vmin; font-size: 2.4vmin; line-height: 1; white-space: nowrap; }
+  .weather:empty { display: none; }
+  .weather .w-in { display: inline-flex; align-items: center; vertical-align: middle; }
+  .weather svg { width: 3.4vmin; height: 3.4vmin; margin-right: 0.8vmin; flex: 0 0 auto; }
+  .weather b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .weather small { margin-left: 0.8vmin; font-size: 0.8em; color: var(--muted); }
 
   /* ---------- Body ---------- */
   main {
@@ -596,6 +606,8 @@
     .sub { font-size: 2.8vmin; }
     .clock .time { font-size: 7vmin; }
     .clock .date { font-size: 2.6vmin; }
+    .weather { font-size: 3.2vmin; }
+    .weather svg { width: 4.4vmin; height: 4.4vmin; }
 
     main {
       grid-template-columns: 1fr;
@@ -661,6 +673,7 @@
     <div class="clock">
       <div class="time" id="clockTime">--:--</div>
       <div class="date" id="clockDate"></div>
+      <div class="weather" id="weather"></div>
     </div>
   </header>
 
@@ -689,6 +702,7 @@
   var DAYS = num(params.get("days"), num(S.DAYS_AHEAD, 90));
   var INSTALL_DAYS = num(params.get("installDays"), num(S.INSTALL_DAYS, 14));
   var SHOW_INSTALLS = params.has("installs") ? params.get("installs") !== "0" : S.SHOW_INSTALLS !== false;
+  var SHOW_WEATHER = params.has("weather") ? params.get("weather") !== "0" : S.SHOW_WEATHER !== false;
   var QUIET = params.has("quiet") ? params.get("quiet") : (S.QUIET_HOURS == null ? "" : String(S.QUIET_HOURS));
   var REFRESH_MIN = Math.max(2, num(params.get("refresh"), num(S.REFRESH_MINUTES, 10)));
   var PAGE_SEC = Math.max(5, num(params.get("page"), num(S.SECONDS_PER_PAGE, 12)));
@@ -880,6 +894,53 @@
     document.getElementById("clockDate").textContent = now.toLocaleDateString("en-GB", {
       weekday: "short", day: "numeric", month: "long"
     });
+    // Redrawn with the clock, so a reading that's gone stale drops off.
+    renderWeather();
+  }
+
+  // ---------- Weather ----------
+  // Simple drawn icons (no image files or icon fonts, so nothing else to load
+  // and nothing an older panel can't draw). Codes are the WMO weather codes
+  // Open-Meteo uses.
+  var W_CLOUD = '<path d="M7 19h10.5a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7.4 9.6 4.7 4.7 0 0 0 7 19z" fill="#cbd5e1"/>';
+  var W_CLOUD_UP = '<g transform="translate(0,-3)">' + W_CLOUD + '</g>';
+  var W_SUN = '<circle cx="12" cy="12" r="4.2" fill="#fbbf24"/>' +
+    '<g stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round">' +
+    '<path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g>';
+  var W_MOON = '<path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.3A7 7 0 0 1 15.5 3.5z" fill="#e2e8f0"/>';
+  var W_SMALL_SUN = '<g transform="translate(-3,-4) scale(0.8)">' + W_SUN + '</g>';
+  var W_SMALL_MOON = '<g transform="translate(-2,-3) scale(0.75)">' + W_MOON + '</g>';
+  var W_RAIN = '<g stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 18.5l-1 3M12.5 18.5l-1 3M16.5 18.5l-1 3"/></g>';
+  var W_SNOW = '<g fill="#f8fafc"><circle cx="8" cy="20" r="1.2"/><circle cx="12" cy="21.5" r="1.2"/><circle cx="16" cy="20" r="1.2"/></g>';
+  var W_BOLT = '<path d="M12.5 15.5l-3 4.5h2.5l-1 3.5 4-5h-2.5l1.5-3z" fill="#facc15"/>';
+  var W_FOG = '<g stroke="#cbd5e1" stroke-width="1.8" stroke-linecap="round"><path d="M4 9h16M3 13h18M5 17h14"/></g>';
+
+  function weatherIcon(code, isDay) {
+    var body, label;
+    if (code === 0) { body = isDay ? W_SUN : W_MOON; label = "Clear"; }
+    else if (code === 1 || code === 2) { body = (isDay ? W_SMALL_SUN : W_SMALL_MOON) + W_CLOUD; label = "Partly cloudy"; }
+    else if (code === 45 || code === 48) { body = W_FOG; label = "Fog"; }
+    else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) { body = W_CLOUD_UP + W_RAIN; label = code <= 57 ? "Drizzle" : "Rain"; }
+    else if ((code >= 71 && code <= 77) || code === 85 || code === 86) { body = W_CLOUD_UP + W_SNOW; label = "Snow"; }
+    else if (code >= 95) { body = W_CLOUD_UP + W_BOLT; label = "Thunder"; }
+    else { body = W_CLOUD; label = "Cloudy"; }
+    return { svg: '<svg viewBox="0 0 24 24" aria-hidden="true">' + body + '</svg>', label: label };
+  }
+
+  function renderWeather() {
+    var box = document.getElementById("weather");
+    var w = state.weather;
+    // Hidden when switched off, missing, or more than three hours old, so an
+    // offline screen never shows yesterday's temperature as today's.
+    if (!SHOW_WEATHER || !w || typeof w.temp !== "number" ||
+        (w.at && Date.now() - Date.parse(w.at) > 3 * 60 * 60 * 1000)) {
+      box.innerHTML = "";
+      return;
+    }
+    var icon = weatherIcon(w.code, w.isDay !== false);
+    box.title = icon.label + ", " + w.temp + "°C in " + (w.place || "Mansfield");
+    box.innerHTML = '<span class="w-in">' + icon.svg + "<b>" + w.temp + "°</b><small>" +
+      String(w.place || "Mansfield").replace(/[<>&"]/g, "") + "</small></span>";
   }
 
   function showMessage(target, text, small) {
@@ -1672,7 +1733,8 @@
     if (DEMO) {
       var demo = demoData();
       var eventsUntil = localIso(new Date(Date.now() + DAYS * 86400000));
-      state = { events: demo.events.filter(function (ev) { return ev.date <= eventsUntil; }), installs: demo.installs, extras: demo.extras, updatedAt: new Date().toISOString(), demo: true, days: DAYS, installDays: INSTALL_DAYS };
+      state = { events: demo.events.filter(function (ev) { return ev.date <= eventsUntil; }), installs: demo.installs, extras: demo.extras, updatedAt: new Date().toISOString(), demo: true, days: DAYS, installDays: INSTALL_DAYS,
+        weather: { place: "Mansfield", temp: 7, code: 2, isDay: true, at: new Date().toISOString() } };
       stale = false;
       problem = "";
       render();
@@ -1707,7 +1769,10 @@
           demo: false,
           days: body.days || DAYS,
           installDays: body.installDays || INSTALL_DAYS,
-          extras: Array.isArray(body.extras) ? body.extras : []
+          extras: Array.isArray(body.extras) ? body.extras : [],
+          // Keep the last reading if this reply has none (the app couldn't
+          // reach the weather service this time).
+          weather: body.weather || state.weather || null
         };
         stale = false;
         problem = "";
