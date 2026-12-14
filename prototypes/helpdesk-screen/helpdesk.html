@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Service Desk</title>
+<!--
+  Helpdesk screen PROTOTYPE, Halo sandbox only.
+
+  Served by serve.ps1 on this laptop (http://localhost:8090). Every minute it
+  asks serve.ps1 for /data, which holds the rows of two Halo reports
+  (scripts/halo/*.sql): a summary by team and the 25 open tickets most in
+  need of attention. The page never sees the Halo login.
+
+  Two kinds of page take turns: the summary (big figures, then a row per
+  team) and the open tickets (overdue first). The picture drifts a few pixels
+  every 90 seconds so nothing burns into the panel.
+
+  Add ?demo=1 for sample data, without Halo.
+-->
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #121b2e;
+    --panel-2: #18233a;
+    --line: #24314d;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --green: #22c55e;
+    --violet: #a78bfa;
+    --gap: 1.4vmin;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    cursor: none;
+    user-select: none;
+  }
+  .screen {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 2.6vmin 3vmin 2vmin;
+    transition: transform 3s ease;
+  }
+  header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 1.6vmin;
+    margin-bottom: 2vmin;
+    border-bottom: 0.3vmin solid var(--line);
+  }
+  h1 { margin: 0; font-size: 5.2vmin; font-weight: 700; letter-spacing: -0.02em; }
+  .sub { margin-top: 1vmin; font-size: 2.1vmin; color: var(--muted); }
+  .clock { text-align: right; }
+  .clock .time { font-size: 5.2vmin; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+  .clock .date { margin-top: 1vmin; font-size: 2.1vmin; color: var(--muted); white-space: nowrap; }
+  main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; transition: opacity 0.6s ease; }
+  main.fading { opacity: 0; }
+  footer {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    gap: 2vmin;
+    margin-top: 1.6vmin;
+    font-size: 1.7vmin;
+    color: var(--muted);
+  }
+  footer .warn { color: #fbbf24; }
+  .dots { display: flex; justify-content: center; margin-top: 1.4vmin; min-height: 1.2vmin; }
+  .dots span { width: 1.2vmin; height: 1.2vmin; margin: 0 0.5vmin; border-radius: 50%; background: var(--line); }
+  .dots span.on { background: var(--accent); }
+
+  /* ---------- Summary ---------- */
+  .tiles { display: flex; margin: 0 -0.8vmin; }
+  .tile {
+    flex: 1 1 0;
+    margin: 0 0.8vmin;
+    padding: 2.4vmin 2.6vmin;
+    background: var(--panel);
+    border: 0.15vmin solid var(--line);
+    border-top: 0.8vmin solid var(--accent);
+    border-radius: 1.6vmin;
+  }
+  .tile .n { font-size: 10vmin; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .tile .l { margin-top: 1vmin; font-size: 2.3vmin; font-weight: 600; color: var(--muted); }
+  .tile.red { border-top-color: var(--red); }
+  .tile.red.hot .n { color: #fca5a5; }
+  .tile.amber { border-top-color: var(--amber); }
+  .tile.amber.hot .n { color: #fcd34d; }
+  .tile.violet { border-top-color: var(--violet); }
+  .today {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 2vmin 0;
+    font-size: 2.4vmin;
+    color: var(--muted);
+  }
+  .today span { margin-right: 4vmin; }
+  .today b { color: var(--text); font-size: 3.2vmin; margin-right: 0.8vmin; font-variant-numeric: tabular-nums; }
+  table.teams { width: 100%; border-collapse: separate; border-spacing: 0 0.8vmin; font-size: 2.4vmin; }
+  table.teams th {
+    padding: 0 1.6vmin;
+    font-size: 1.7vmin;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: right;
+  }
+  table.teams th:first-child, table.teams td:first-child { text-align: left; }
+  table.teams td {
+    padding: 1.3vmin 1.6vmin;
+    background: var(--panel);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  table.teams td:first-child { border-radius: 1vmin 0 0 1vmin; font-weight: 700; max-width: 30vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.teams td:last-child { border-radius: 0 1vmin 1vmin 0; }
+  table.teams td.red { color: #fca5a5; font-weight: 700; }
+  table.teams td.amber { color: #fcd34d; font-weight: 700; }
+  table.teams td.zero { color: #475569; }
+
+  /* ---------- Open tickets ---------- */
+  .list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .tk {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    margin-bottom: 1vmin;
+    padding: 1.4vmin 2vmin 1.4vmin 1.8vmin;
+    background: var(--panel);
+    border: 0.15vmin solid var(--line);
+    border-left: 0.9vmin solid var(--line);
+    border-radius: 1.4vmin;
+  }
+  .tk.overdue { border-left-color: var(--red); }
+  .tk.soon { border-left-color: var(--amber); }
+  .tk.ontrack { border-left-color: var(--green); }
+  .tk .num { flex: 0 0 13vmin; font-size: 2.6vmin; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tk .info { flex: 1 1 auto; min-width: 0; }
+  .tk .t, .tk .m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tk .t { font-size: 2.6vmin; font-weight: 700; line-height: 1.2; }
+  .tk .m { margin-top: 0.4vmin; font-size: 2vmin; color: var(--muted); }
+  .tk .side { flex: 0 0 auto; margin-left: 2vmin; text-align: right; }
+  .flag { display: inline-block; padding: 0.4vmin 1.2vmin; border-radius: 0.8vmin; font-size: 1.9vmin; font-weight: 700; white-space: nowrap; }
+  .flag.overdue { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+  .flag.soon { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+  .flag.ontrack { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+  .flag.none { background: var(--panel-2); color: var(--muted); }
+  .tk .when { margin-top: 0.5vmin; font-size: 1.9vmin; color: var(--muted); white-space: nowrap; }
+
+  .empty {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 3vmin;
+    color: var(--muted);
+  }
+  .empty small { display: block; margin-top: 1.4vmin; font-size: 2vmin; }
+  .demo-flag {
+    position: fixed;
+    right: 2vmin;
+    bottom: 5vmin;
+    padding: 0.6vmin 1.6vmin;
+    border-radius: 0.8vmin;
+    background: #7c2d12;
+    color: #fed7aa;
+    font-size: 1.7vmin;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  @media (orientation: portrait) {
+    h1 { font-size: 7vmin; }
+    .sub, .clock .date { font-size: 2.8vmin; }
+    .clock .time { font-size: 7vmin; }
+    .tiles { flex-wrap: wrap; }
+    .tile { flex: 1 1 40%; margin-bottom: 1.6vmin; }
+    .tile .n { font-size: 13vmin; }
+    .tile .l { font-size: 3vmin; }
+    .today { font-size: 3vmin; }
+    .today b { font-size: 4vmin; }
+    table.teams { font-size: 3vmin; }
+    table.teams th { font-size: 2.2vmin; }
+    .tk .num { flex-basis: 16vmin; font-size: 3.2vmin; }
+    .tk .t { font-size: 3.3vmin; }
+    .tk .m { font-size: 2.5vmin; }
+    .flag { font-size: 2.4vmin; }
+    .tk .when { font-size: 2.4vmin; }
+    footer { font-size: 2.2vmin; }
+  }
+</style>
+</head>
+<body>
+<div class="screen" id="screen">
+  <header>
+    <div>
+      <h1 id="heading">Service Desk</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="clock">
+      <div class="time" id="clockTime">--:--</div>
+      <div class="date" id="clockDate"></div>
+    </div>
+  </header>
+  <main id="main"><div class="empty">Loading…</div></main>
+  <footer>
+    <span id="updated"></span>
+    <span id="problem" class="warn"></span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var params = new URLSearchParams(location.search);
+  var DEMO = params.get("demo") === "1";
+  var PAGE_SECONDS = 15;
+  var REFRESH_SECONDS = 60;
+
+  // SSC's screens are portrait, so portrait is the design. On a landscape
+  // window (a laptop, say) the page loads itself in a 1080 x 1920 frame,
+  // scaled to fit and centred, so the preview is exactly what a portrait
+  // screen shows. ?layout=auto uses whatever shape the window is instead.
+  var LAYOUT = String(params.get("layout") || "portrait").toLowerCase();
+  if (LAYOUT === "portrait" && params.get("frame") !== "1" && window.innerWidth > window.innerHeight) {
+    var src = new URL(location.href);
+    src.searchParams.set("frame", "1");
+    document.body.innerHTML = "";
+    document.body.style.background = "#000";
+    var frame = document.createElement("iframe");
+    frame.src = src.toString();
+    frame.setAttribute("scrolling", "no");
+    frame.style.cssText = "position:absolute;left:50%;top:50%;width:1080px;height:1920px;border:0;transform-origin:center center;";
+    document.body.appendChild(frame);
+    var fit = function () {
+      var scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+      frame.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return;
+  }
+
+  // A tall screen has room for more rows on each page.
+  var PORTRAIT = window.innerHeight > window.innerWidth;
+  var TEAMS_PER_PAGE = PORTRAIT ? 12 : 8;
+  var TICKETS_PER_PAGE = PORTRAIT ? 11 : 7;
+
+  var state = { summary: [], tickets: [], updatedAt: null, error: null };
+  var pages = [];
+  var pageIdx = 0;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  // A column from a report row, by its name, whatever the case.
+  function col(row, name) {
+    if (!row) return null;
+    if (row.hasOwnProperty(name)) return row[name];
+    var want = name.toLowerCase();
+    for (var k in row) {
+      if (row.hasOwnProperty(k) && k.toLowerCase() === want) return row[k];
+    }
+    return null;
+  }
+  function num(row, name) {
+    var n = Number(col(row, name));
+    return isFinite(n) ? n : 0;
+  }
+
+  // Halo hands back times in UTC, sometimes without saying so.
+  function parseUtc(v) {
+    if (!v) return null;
+    var s = String(v);
+    if (!/[zZ]|[+-]\d\d:?\d\d$/.test(s)) s += "Z";
+    var t = Date.parse(s);
+    return isNaN(t) ? null : new Date(t);
+  }
+  function span(ms) {
+    var m = Math.round(Math.abs(ms) / 60000);
+    if (m < 60) return m + "m";
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + "h" + (m % 60 ? " " + (m % 60) + "m" : "");
+    var d = Math.floor(h / 24);
+    return d + "d" + (h % 24 ? " " + (h % 24) + "h" : "");
+  }
+
+  // ---------- Clock ----------
+  function tick() {
+    var now = new Date();
+    document.getElementById("clockTime").textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    document.getElementById("clockDate").textContent = now.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long" });
+  }
+
+  // ---------- Summary pages ----------
+  function totals() {
+    for (var i = 0; i < state.summary.length; i++) {
+      if (String(col(state.summary[i], "Team")) === "All teams") return state.summary[i];
+    }
+    // No totals row: add the teams up.
+    var t = {};
+    ["Open", "Unassigned", "Overdue", "Due within 1 hour", "Opened today", "Closed today", "Closed today outside SLA"].forEach(function (k) {
+      t[k] = 0;
+      state.summary.forEach(function (r) { t[k] += num(r, k); });
+    });
+    return t;
+  }
+  function teams() {
+    return state.summary
+      .filter(function (r) { return String(col(r, "Team")) !== "All teams"; })
+      .sort(function (a, b) {
+        return num(b, "Overdue") - num(a, "Overdue") || num(b, "Open") - num(a, "Open") ||
+          String(col(a, "Team")).localeCompare(String(col(b, "Team")));
+      });
+  }
+
+  function tile(n, label, cls) {
+    var t = el("div", "tile" + (cls ? " " + cls : "") + (n > 0 && cls && cls !== "violet" ? " hot" : ""));
+    t.appendChild(el("div", "n", String(n)));
+    t.appendChild(el("div", "l", label));
+    return t;
+  }
+
+  function cell(tr, n, warn) {
+    var td = el("td", n === 0 ? "zero" : (warn || null), String(n));
+    tr.appendChild(td);
+  }
+
+  function summaryPage(teamSlice, pageNo, pageCount) {
+    return {
+      title: "Service Desk",
+      sub: function () {
+        var t = totals();
+        return num(t, "Open") + " open ticket" + (num(t, "Open") === 1 ? "" : "s") +
+          (pageCount > 1 ? " · teams " + pageNo + " of " + pageCount : "");
+      },
+      build: function (main) {
+        var t = totals();
+        var tiles = el("div", "tiles");
+        tiles.appendChild(tile(num(t, "Open"), "Open", null));
+        tiles.appendChild(tile(num(t, "Overdue"), "Overdue", "red"));
+        tiles.appendChild(tile(num(t, "Due within 1 hour"), "Due within the hour", "amber"));
+        tiles.appendChild(tile(num(t, "Unassigned"), "Unassigned", "violet"));
+        main.appendChild(tiles);
+
+        var today = el("div", "today");
+        [["Opened today", "opened today"], ["Closed today", "closed today"], ["Closed today outside SLA", "closed outside SLA"]].forEach(function (k) {
+          var s = el("span");
+          s.appendChild(el("b", null, String(num(t, k[0]))));
+          s.appendChild(document.createTextNode(k[1]));
+          today.appendChild(s);
+        });
+        main.appendChild(today);
+
+        if (!teamSlice.length) return;
+        var table = el("table", "teams");
+        var head = el("tr");
+        ["Team", "Open", "Overdue", "Due < 1h", "Unassigned", "Opened today", "Closed today"].forEach(function (h) { head.appendChild(el("th", null, h)); });
+        table.appendChild(head);
+        teamSlice.forEach(function (r) {
+          var tr = el("tr");
+          tr.appendChild(el("td", null, String(col(r, "Team") || "No team")));
+          cell(tr, num(r, "Open"));
+          cell(tr, num(r, "Overdue"), "red");
+          cell(tr, num(r, "Due within 1 hour"), "amber");
+          cell(tr, num(r, "Unassigned"));
+          cell(tr, num(r, "Opened today"));
+          cell(tr, num(r, "Closed today"));
+          table.appendChild(tr);
+        });
+        main.appendChild(table);
+      }
+    };
+  }
+
+  // ---------- Open ticket pages ----------
+  function slaClass(row) {
+    var s = String(col(row, "SLA") || "").toLowerCase();
+    if (s === "overdue") return "overdue";
+    if (s === "due soon") return "soon";
+    if (s === "on track") return "ontrack";
+    return "none";
+  }
+
+  function ticketRow(row) {
+    var cls = slaClass(row);
+    var r = el("div", "tk" + (cls === "overdue" ? " overdue" : cls === "soon" ? " soon" : cls === "ontrack" ? " ontrack" : ""));
+    r.appendChild(el("div", "num", "#" + (col(row, "Ticket") || "")));
+    var info = el("div", "info");
+    info.appendChild(el("div", "t", String(col(row, "Summary") || "(no summary)")));
+    var bits = [];
+    if (col(row, "Client")) bits.push(col(row, "Client"));
+    if (col(row, "Team")) bits.push(col(row, "Team"));
+    bits.push(col(row, "Agent") || "Unassigned");
+    info.appendChild(el("div", "m", bits.join(" · ")));
+    r.appendChild(info);
+
+    var side = el("div", "side");
+    side.appendChild(el("span", "flag " + cls, col(row, "SLA") || "No SLA"));
+    var now = Date.now();
+    var fix = parseUtc(col(row, "Fix by"));
+    var opened = parseUtc(col(row, "Opened"));
+    var when = "";
+    if (fix) when = fix.getTime() < now ? span(now - fix.getTime()) + " overdue" : "due in " + span(fix.getTime() - now);
+    else if (opened) when = "opened " + span(now - opened.getTime()) + " ago";
+    var detail = [when, col(row, "Priority"), col(row, "Status")].filter(Boolean).join(" · ");
+    if (detail) side.appendChild(el("div", "when", detail));
+    r.appendChild(side);
+    return r;
+  }
+
+  function ticketsPage(slice, pageNo, pageCount) {
+    return {
+      title: "Open Tickets",
+      sub: function () {
+        var overdue = state.tickets.filter(function (t) { return slaClass(t) === "overdue"; }).length;
+        return "Most urgent first" + (overdue ? " · " + overdue + " overdue" : "") +
+          (pageCount > 1 ? " · page " + pageNo + " of " + pageCount : "");
+      },
+      build: function (main) {
+        var list = el("div", "list");
+        slice.forEach(function (row) { list.appendChild(ticketRow(row)); });
+        main.appendChild(list);
+      }
+    };
+  }
+
+  // ---------- Pages and rotation ----------
+  function chunk(list, size) {
+    var out = [];
+    for (var i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+    return out;
+  }
+
+  function buildPages() {
+    var out = [];
+    var teamChunks = chunk(teams(), TEAMS_PER_PAGE);
+    if (!teamChunks.length) teamChunks = [[]];
+    teamChunks.forEach(function (c, i) { out.push(summaryPage(c, i + 1, teamChunks.length)); });
+    var ticketChunks = chunk(state.tickets, TICKETS_PER_PAGE);
+    ticketChunks.forEach(function (c, i) { out.push(ticketsPage(c, i + 1, ticketChunks.length)); });
+    return out;
+  }
+
+  function showPage(i) {
+    var main = document.getElementById("main");
+    main.innerHTML = "";
+    if (!state.updatedAt) {
+      var box = el("div", "empty", state.error ? "Can't reach Halo yet." : "Loading…");
+      if (state.error) box.appendChild(el("small", null, state.error));
+      main.appendChild(box);
+      document.getElementById("sub").textContent = "";
+      return;
+    }
+    var p = pages[i];
+    document.getElementById("heading").textContent = p.title;
+    document.getElementById("sub").textContent = p.sub();
+    p.build(main);
+    var dots = el("div", "dots");
+    if (pages.length > 1) for (var j = 0; j < pages.length; j++) dots.appendChild(el("span", j === i ? "on" : ""));
+    main.appendChild(dots);
+  }
+
+  var timer = null;
+  function next() {
+    clearTimeout(timer);
+    var main = document.getElementById("main");
+    main.classList.add("fading");
+    setTimeout(function () {
+      pageIdx = pages.length ? (pageIdx + 1) % pages.length : 0;
+      showPage(pageIdx);
+      main.classList.remove("fading");
+      timer = setTimeout(next, PAGE_SECONDS * 1000);
+    }, 600);
+  }
+
+  function render() {
+    pages = buildPages();
+    if (pageIdx >= pages.length) pageIdx = 0;
+    showPage(pageIdx);
+    var u = document.getElementById("updated");
+    if (state.updatedAt) {
+      var t = new Date(state.updatedAt);
+      u.textContent = "Halo sandbox · updated " + pad(t.getHours()) + ":" + pad(t.getMinutes());
+    }
+    document.getElementById("problem").textContent = state.error ? "Couldn't refresh: " + state.error : "";
+    var flag = document.querySelector(".demo-flag");
+    if (DEMO && !flag) document.body.appendChild(el("div", "demo-flag", "SAMPLE DATA"));
+  }
+
+  // ---------- Data ----------
+  function demoData() {
+    var now = Date.now();
+    function at(mins) { return new Date(now + mins * 60000).toISOString(); }
+    return {
+      updatedAt: new Date().toISOString(),
+      error: null,
+      summary: [
+        { "Team": "1st Line", "Open": 42, "Unassigned": 6, "Overdue": 3, "Due within 1 hour": 4, "Opened today": 31, "Closed today": 27, "Closed today outside SLA": 1 },
+        { "Team": "2nd Line", "Open": 28, "Unassigned": 2, "Overdue": 5, "Due within 1 hour": 1, "Opened today": 9, "Closed today": 12, "Closed today outside SLA": 2 },
+        { "Team": "Infrastructure", "Open": 15, "Unassigned": 0, "Overdue": 1, "Due within 1 hour": 0, "Opened today": 4, "Closed today": 3, "Closed today outside SLA": 0 },
+        { "Team": "Applications", "Open": 11, "Unassigned": 1, "Overdue": 0, "Due within 1 hour": 2, "Opened today": 5, "Closed today": 6, "Closed today outside SLA": 0 },
+        { "Team": "All teams", "Open": 96, "Unassigned": 9, "Overdue": 9, "Due within 1 hour": 7, "Opened today": 49, "Closed today": 48, "Closed today outside SLA": 3 }
+      ],
+      tickets: [
+        { "Ticket": 10482, "Summary": "Sample: Email not syncing on mobile", "Client": "Sample Client", "Team": "1st Line", "Agent": "Sample Agent", "Status": "In Progress", "Priority": "P2", "Opened": at(-600), "Fix by": at(-130), "SLA": "Overdue" },
+        { "Ticket": 10491, "Summary": "Sample: VPN drops every few minutes", "Client": "Sample Client", "Team": "2nd Line", "Agent": null, "Status": "New", "Priority": "P2", "Opened": at(-300), "Fix by": at(-45), "SLA": "Overdue" },
+        { "Ticket": 10503, "Summary": "Sample: Printer offline on floor 2", "Client": "Sample Client", "Team": "1st Line", "Agent": "Sample Agent", "Status": "Awaiting User", "Priority": "P3", "Opened": at(-200), "Fix by": at(25), "SLA": "Due soon" },
+        { "Ticket": 10510, "Summary": "Sample: New starter laptop setup", "Client": "Sample Client", "Team": "Infrastructure", "Agent": "Sample Agent", "Status": "In Progress", "Priority": "P4", "Opened": at(-1500), "Fix by": at(240), "SLA": "On track" },
+        { "Ticket": 10512, "Summary": "Sample: Shared drive permissions", "Client": "Sample Client", "Team": "Applications", "Agent": "Sample Agent", "Status": "New", "Priority": "P3", "Opened": at(-90), "Fix by": at(600), "SLA": "On track" },
+        { "Ticket": 10515, "Summary": "Sample: Password reset request", "Client": "Sample Client", "Team": "1st Line", "Agent": null, "Status": "New", "Priority": "P4", "Opened": at(-20), "Fix by": null, "SLA": "No SLA" }
+      ]
+    };
+  }
+
+  function load() {
+    if (DEMO) {
+      var d = demoData();
+      state = { summary: d.summary, tickets: d.tickets, updatedAt: d.updatedAt, error: null };
+      render();
+      return;
+    }
+    fetch("/data", { cache: "no-store" })
+      .then(function (res) { return res.json(); })
+      .then(function (body) {
+        state = {
+          summary: Array.isArray(body.summary) ? body.summary : [],
+          tickets: Array.isArray(body.tickets) ? body.tickets : [],
+          updatedAt: body.error && !(body.summary || []).length ? state.updatedAt : body.updatedAt,
+          error: body.error || null
+        };
+        render();
+      })
+      ["catch"](function () {
+        state.error = "the prototype server isn't running (start.cmd)";
+        render();
+      });
+  }
+
+  // ---------- Burn-in care: drift a few pixels every 90 seconds ----------
+  var DRIFT = [[0, 0], [3, 2], [5, -1], [2, -4], [-2, -3], [-5, 0], [-3, 3], [1, 5], [4, 3], [-1, -2]];
+  var driftIdx = 0;
+  function drift() {
+    driftIdx = (driftIdx + 1) % DRIFT.length;
+    var unit = Math.min(window.innerWidth, window.innerHeight) / 1080;
+    document.getElementById("screen").style.transform =
+      "translate(" + (DRIFT[driftIdx][0] * unit * 2) + "px, " + (DRIFT[driftIdx][1] * unit * 2) + "px)";
+  }
+
+  tick();
+  setInterval(tick, 5000);
+  setInterval(drift, 90 * 1000);
+  load();
+  setInterval(load, REFRESH_SECONDS * 1000);
+  timer = setTimeout(next, PAGE_SECONDS * 1000);
+})();
+</script>
+</body>
+</html>

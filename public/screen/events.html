@@ -28,6 +28,8 @@
     DAYS_AHEAD: 10,        // how far ahead to show events (7 to 365)
     SHOW_INSTALLS: true,   // a second page: a calendar of installs, go-lives,
                            // surveys and other jobs, coloured by kind
+    SHOW_TODAY: true,      // a "Today" page first: who's out where today,
+                           // plus today's events, birthdays and holidays
     INSTALL_DAYS: 30,      // how many days the install calendar covers (7 to 60)
     SHOW_WEATHER: true,    // Mansfield's temperature and a weather icon
                            // under the clock, on every page
@@ -325,6 +327,54 @@
   .dots span { width: 1.2vmin; height: 1.2vmin; border-radius: 50%; background: var(--line); }
   .dots span.on { background: var(--accent); }
   body.view-installs .dots span.on { background: var(--install); }
+
+  /* ---------- Today page: who's out where today ---------- */
+  .today-marks { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 1vmin; }
+  .today-marks .xtra { font-size: 2vmin; padding: 0.6vmin 1.4vmin; -webkit-line-clamp: 1; }
+  .today-sec {
+    flex: 0 0 auto;
+    margin-top: 0.4vmin;
+    font-size: 1.9vmin;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .trow {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 15vmin minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2vmin;
+    padding: 1.4vmin 2vmin 1.4vmin 1.8vmin;
+    background: var(--panel);
+    border: 0.15vmin solid var(--line);
+    border-left: 0.9vmin solid var(--accent);
+    border-radius: 1.4vmin;
+  }
+  .trow .tt { font-size: 3vmin; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .trow .tt small { display: block; margin-top: 0.3vmin; font-size: 1.8vmin; font-weight: 600; color: var(--muted); }
+  .trow .ti { min-width: 0; }
+  .trow .tn, .trow .tm, .trow .tp { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trow .tn { font-size: 2.6vmin; font-weight: 700; line-height: 1.2; }
+  .trow .tm { margin-top: 0.4vmin; font-size: 2vmin; color: var(--muted); }
+  .trow .tp { margin-top: 0.5vmin; font-size: 2.2vmin; font-weight: 600; color: #e2e8f0; }
+  .trow .ts { display: flex; flex-direction: column; align-items: flex-end; gap: 0.6vmin; }
+  .trow .ts .tag { margin-left: 0; white-space: nowrap; }
+  .klabel { display: inline-block; padding: 0.4vmin 1.2vmin; border-radius: 0.8vmin; font-size: 1.9vmin; font-weight: 700; white-space: nowrap; }
+  .trow .nth { font-size: 1.8vmin; color: var(--muted); white-space: nowrap; }
+  @media (orientation: portrait) {
+    .trow { grid-template-columns: 17vmin minmax(0, 1fr) auto; padding: 1.8vmin 2.4vmin 1.8vmin 2.2vmin; border-radius: 1.8vmin; }
+    .trow .tt { font-size: 3.8vmin; }
+    .trow .tt small { font-size: 2.3vmin; }
+    .trow .tn { font-size: 3.3vmin; }
+    .trow .tm { font-size: 2.5vmin; }
+    .trow .tp { font-size: 2.7vmin; }
+    .klabel { font-size: 2.4vmin; padding: 0.5vmin 1.5vmin; }
+    .trow .nth { font-size: 2.3vmin; }
+    .today-sec { font-size: 2.4vmin; }
+    .today-marks .xtra { font-size: 2.5vmin; }
+  }
 
   /* ---------- Installs page: a calendar of the next 30 days ---------- */
   .cal-wrap { min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
@@ -710,6 +760,7 @@
   var DAYS = num(params.get("days"), num(S.DAYS_AHEAD, 90));
   var INSTALL_DAYS = num(params.get("installDays"), num(S.INSTALL_DAYS, 14));
   var SHOW_INSTALLS = params.has("installs") ? params.get("installs") !== "0" : S.SHOW_INSTALLS !== false;
+  var SHOW_TODAY = params.has("today") ? params.get("today") !== "0" : S.SHOW_TODAY !== false;
   var SHOW_WEATHER = params.has("weather") ? params.get("weather") !== "0" : S.SHOW_WEATHER !== false;
   var QUIET = params.has("quiet") ? params.get("quiet") : (S.QUIET_HOURS == null ? "" : String(S.QUIET_HOURS));
   var REFRESH_MIN = Math.max(2, num(params.get("refresh"), num(S.REFRESH_MINUTES, 10)));
@@ -1270,8 +1321,141 @@
   var current = null;
   var timer = null;
 
+  // =====================================================================
+  //  Today page: who's out where today, then today's events. First in the
+  //  rotation, and left out on a day with nothing booked and no events.
+  // =====================================================================
+  function todayJobs() {
+    var today = localIso(new Date());
+    return installDays().filter(function (it) { return it.date === today; });
+  }
+  function todayEvents() {
+    return upcomingEvents().filter(function (ev) { return daysUntil(ev.date) <= 0; });
+  }
+  function todayMarks() {
+    var today = localIso(new Date());
+    return calendarExtras().filter(function (x) { return x.date === today; });
+  }
+
+  // "Dan & Sam", "Dan, Sam & Lee".
+  function namesList(names) {
+    if (!names || !names.length) return "";
+    if (names.length === 1) return names[0];
+    return names.slice(0, -1).join(", ") + " & " + names[names.length - 1];
+  }
+
+  function renderTodayJob(it) {
+    var job = it.job;
+    var ks = kindStyle(job);
+    var row = el("div", "trow");
+    row.style.borderLeftColor = ks[2];
+    var time = el("div", "tt", job.startTime || "All day");
+    if (job.startTime && job.endTime) time.appendChild(el("small", null, "to " + job.endTime));
+    row.appendChild(time);
+    var info = el("div", "ti");
+    info.appendChild(el("div", "tn", job.title || job.site || ks[1]));
+    var bits = [];
+    if (job.site && job.site !== job.title) bits.push(job.site);
+    if (job.client) bits.push(job.client);
+    if (bits.length) info.appendChild(el("div", "tm", bits.join(" · ")));
+    // Who's going: named engineers, and the firm when it isn't our own team.
+    // A go-live has nobody going; say who installed it.
+    var who;
+    if (ks[0] === "golive") {
+      who = job.team ? "Installed by " + job.team : "";
+    } else {
+      var people = namesList(job.people);
+      var firm = job.team && job.team !== "Our team" ? job.team : "";
+      who = people ? people + (firm ? " · " + firm : "") : (job.team || "No team yet");
+    }
+    if (who) info.appendChild(el("div", "tp", who));
+    row.appendChild(info);
+    var side = el("div", "ts");
+    var label = el("span", "klabel", ks[1]);
+    label.style.background = ks[3];
+    label.style.color = ks[2];
+    side.appendChild(label);
+    if (it.of > 1) side.appendChild(el("span", "nth", "Day " + it.nth + " of " + it.of));
+    if (job.screens && ks[0] !== "survey") side.appendChild(el("span", "nth", job.screens + " screen" + (job.screens === 1 ? "" : "s")));
+    row.appendChild(side);
+    return row;
+  }
+
+  function renderTodayEvent(ev) {
+    var row = el("div", "trow");
+    var w = whenLabel(ev);
+    row.appendChild(el("div", "tt", w.text));
+    var info = el("div", "ti");
+    info.appendChild(el("div", "tn", ev.title));
+    info.appendChild(el("div", "tm", metaLine(ev)));
+    row.appendChild(info);
+    var side = el("div", "ts");
+    var label = el("span", "klabel", "Event");
+    label.style.background = "rgba(255, 255, 255, 0.08)";
+    label.style.color = "var(--accent)";
+    side.appendChild(label);
+    var status = contentTag(ev);
+    if (status) side.appendChild(status);
+    row.appendChild(side);
+    return row;
+  }
+
+  var todayView = {
+    key: "today",
+    header: function () {
+      var jobs = todayJobs().length;
+      var evs = todayEvents().length;
+      var bits = [];
+      if (jobs) bits.push(jobs + (jobs === 1 ? " job" : " jobs") + " out");
+      if (evs) bits.push(evs + (evs === 1 ? " event" : " events"));
+      return { title: "Today", sub: bits.join(" · ") };
+    },
+    mount: function (main) {
+      main.className = "single";
+      var wrap = el("section", "list-wrap");
+      var marks = todayMarks();
+      if (marks.length) {
+        var strip = el("div", "today-marks");
+        marks.forEach(function (x) {
+          strip.appendChild(el("span", "xtra " + x.kind, (x.kind === "birthday" ? "🎂 " : x.kind === "bank" ? "Bank holiday: " : "") + x.title));
+        });
+        wrap.appendChild(strip);
+      }
+      var list = el("div", "list");
+      var dots = el("div", "dots");
+      wrap.appendChild(list);
+      wrap.appendChild(dots);
+      main.appendChild(wrap);
+
+      var jobs = todayJobs();
+      var evs = todayEvents();
+      var makers = [];
+      if (jobs.length) {
+        makers.push(function () { return el("div", "today-sec", "Out today"); });
+        jobs.forEach(function (it) { makers.push(function () { return renderTodayJob(it); }); });
+      } else {
+        makers.push(function () { return el("div", "today-sec", "Nobody booked out today"); });
+      }
+      if (evs.length) {
+        makers.push(function () { return el("div", "today-sec", "Events today"); });
+        evs.forEach(function (ev) { makers.push(function () { return renderTodayEvent(ev); }); });
+      }
+      var pages = paginate(list, makers);
+      return {
+        pages: pages.length,
+        show: function (idx) {
+          list.innerHTML = "";
+          pages[idx].forEach(function (make) { list.appendChild(make()); });
+          dotsFor(dots, pages.length, idx);
+        }
+      };
+    }
+  };
+
   function activeViews() {
-    var v = [eventsView];
+    var v = [];
+    if (SHOW_TODAY && (todayJobs().length || todayEvents().length)) v.push(todayView);
+    v.push(eventsView);
     if (SHOW_INSTALLS && (installDays().length || calendarExtras().length)) v.push(installsView);
     return v;
   }
@@ -1622,7 +1806,7 @@
   // Rebuild after new data or a resize, staying on the same view if it's
   // still there (and on the same page if someone has just used the remote).
   function render() {
-    var key = views[viewIdx] ? views[viewIdx].key : "events";
+    var key = views[viewIdx] ? views[viewIdx].key : null;
     // Someone picking days when new data arrives keeps their place.
     var wasBrowsing = browse && calendarDays() ? { iso: calendarDays()[browse.i].iso, detail: browse.detail } : null;
     views = activeViews();
@@ -1758,6 +1942,7 @@
     if (DEMO) {
       var demo = demoData();
       demo.events.forEach(function (ev, i) { if (!ev.content) ev.content = ["ready", "received", "asked", "not_asked"][i % 4]; });
+      demo.installs.forEach(function (j) { if (j.team === "Our team" && !j.people) j.people = ["Dan", "Sam"]; });
       var eventsUntil = localIso(new Date(Date.now() + DAYS * 86400000));
       state = { events: demo.events.filter(function (ev) { return ev.date <= eventsUntil; }), installs: demo.installs, extras: demo.extras, updatedAt: new Date().toISOString(), demo: true, days: DAYS, installDays: INSTALL_DAYS,
         weather: { place: "Mansfield", temp: 7, code: 2, isDay: true, at: new Date().toISOString() } };
@@ -1778,7 +1963,10 @@
     }
 
     var url = API_BASE + "/api/screen/events?key=" + encodeURIComponent(KEY) +
-      "&days=" + DAYS + "&installDays=" + INSTALL_DAYS;
+      "&days=" + DAYS + "&installDays=" + INSTALL_DAYS +
+      // Events only (Today and Coming Up both off): the app then doesn't
+      // send the schedule, birthdays or holidays at all.
+      (!SHOW_INSTALLS && !SHOW_TODAY ? "&installs=0" : "");
 
     fetch(url, { cache: "no-store" })
       .then(function (res) {

@@ -54,11 +54,25 @@ async function upcomingInstalls(supabase, from, days) {
 
   const live = (data || []).filter((e) => e.status !== 'cancelled' && e.site_status !== 'cancelled');
   const clientIds = [...new Set(live.map((e) => e.client_id).filter(Boolean))];
+  const engineerIds = [...new Set(live.flatMap((e) => e.engineer_ids || []))];
   let clientName = {};
-  if (clientIds.length) {
-    const { data: clients } = await supabase.from('clients').select('id, name').in('id', clientIds);
-    clientName = Object.fromEntries((clients || []).map((c) => [c.id, c.name]));
-  }
+  // Engineers named on a job, by first name (full name only where two share
+  // a first name), for the screen's Today page: "Dan & Sam". Nothing else
+  // about them is sent.
+  let personName = {};
+  await Promise.all([
+    clientIds.length
+      ? supabase.from('clients').select('id, name').in('id', clientIds).then(({ data: clients }) => {
+        clientName = Object.fromEntries((clients || []).map((c) => [c.id, c.name]));
+      })
+      : null,
+    engineerIds.length
+      ? supabase.from('profiles').select('id, full_name, email').in('id', engineerIds).then(({ data: people }) => {
+        const named = shortNames((people || []).map((p) => ({ id: p.id, name: (p.full_name || '').trim() || String(p.email || '').split('@')[0] })));
+        personName = Object.fromEntries(named.map((p) => [p.id, p.name]));
+      })
+      : null,
+  ]);
 
   const out = [];
   for (const e of live) {
@@ -72,6 +86,7 @@ async function upcomingInstalls(supabase, from, days) {
       client: clientName[e.client_id] || null,
       // Named engineers with no firm picked are our own team (same rule as the schedule).
       team: e.team || ((e.engineer_ids || []).length ? 'Our team' : null),
+      people: (e.engineer_ids || []).map((id) => personName[id]).filter(Boolean),
       days: allDays,
       startTime: e.start_time ? String(e.start_time).slice(0, 5) : null,
       endTime: e.end_time ? String(e.end_time).slice(0, 5) : null,
@@ -236,20 +251,27 @@ export async function GET(request) {
 
   // Installs are a second page on the screen. If they can't be read, the
   // events still show and the page says installs are unavailable.
+  //
+  // ?installs=0 is for screens that show events only (another department's,
+  // say): the schedule, team birthdays and holidays aren't read or sent at
+  // all, rather than sent and hidden.
+  const eventsOnly = searchParams.get('installs') === '0';
   const idRaw = Number(searchParams.get('installDays'));
   const installDays = Number.isFinite(idRaw) && idRaw >= 1 && idRaw <= 60 ? Math.round(idRaw) : DEFAULT_INSTALL_DAYS;
-  let installs = null;
-  try {
-    ({ installs } = await upcomingInstalls(supabase, from, installDays));
-  } catch (err) {
-    console.error(err);
+  let installs = eventsOnly ? [] : null;
+  if (!eventsOnly) {
+    try {
+      ({ installs } = await upcomingInstalls(supabase, from, installDays));
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   let extras = [];
   let weather = null;
   try {
     [extras, weather] = await Promise.all([
-      calendarExtrasFor(supabase, from, installDays).catch((err) => { console.error(err); return []; }),
+      eventsOnly ? [] : calendarExtrasFor(supabase, from, installDays).catch((err) => { console.error(err); return []; }),
       currentWeather(),
     ]);
   } catch (err) {
