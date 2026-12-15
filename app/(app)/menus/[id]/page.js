@@ -6,6 +6,7 @@ import { MenuProducts } from '../../../../components/menus/MenuProducts';
 import { MenuOutlets } from '../../../../components/menus/MenuOutlets';
 import { MenuImport } from '../../../../components/menus/MenuImport';
 import { MenuChanges } from '../../../../components/menus/MenuChanges';
+import { canEditRole } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,9 +40,14 @@ async function fetchAllRanges(supabase, venueId) {
 export default async function MenuVenuePage({ params, searchParams }) {
   const { id } = await params;
   const query = (await searchParams) || {};
-  const tab = TABS.some((t) => t.key === query.tab) ? query.tab : 'grid';
-
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: me } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+  // View-only accounts (migration 063): no importing or archiving. The other
+  // tabs still show; the database refuses any change they try to save.
+  const canEdit = canEditRole(me?.role);
+  const tabs = canEdit ? TABS : TABS.filter((t) => t.key !== 'import');
+  const tab = tabs.some((t) => t.key === query.tab) ? query.tab : 'grid';
   const { data: venue, error } = await supabase
     .from('menu_venues')
     .select('id, name, notes, archived_at, client_id, clients(name)')
@@ -114,7 +120,7 @@ export default async function MenuVenuePage({ params, searchParams }) {
     <main className="project-main">
       <a className="back-link" href="/menus">&larr; Back to Menus</a>
       <div className="toolbar">
-        <ArchiveButton table="menu_venues" recordId={venue.id} archived={Boolean(venue.archived_at)} />
+        {canEdit && <ArchiveButton table="menu_venues" recordId={venue.id} archived={Boolean(venue.archived_at)} />}
       </div>
 
       <div className="panel">
@@ -136,7 +142,7 @@ export default async function MenuVenuePage({ params, searchParams }) {
       )}
 
       <div className="view-tabs">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <a key={t.key} className={tab === t.key ? 'on' : ''} href={tabHref(t.key)}>{t.label}</a>
         ))}
       </div>

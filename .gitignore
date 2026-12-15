@@ -7,3 +7,7 @@ node_modules
 # Imports that carry internal costs and margins (e.g. the price list from the
 # internal cost sheet). Kept on this machine only, never committed.
 scripts/private/
+
+# CMS upload packages (zips for Screens V2). They carry the screen key, so
+# they stay on this machine and are never committed.
+cms-packages/

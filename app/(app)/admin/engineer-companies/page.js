@@ -1,5 +1,6 @@
 import { createClient } from '../../../../lib/supabaseServer';
 import { EngineerCompanyManagementPanel } from '../../../../components/EngineerCompanyManagementPanel';
+import { canEditRole } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +10,7 @@ export default async function EngineerCompaniesSetupPage() {
   const { data: myProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
 
   // Any internal account (migration 060), not just super admins.
-  if (myProfile?.role !== 'super_admin' && myProfile?.role !== 'user') {
+  if (!canEditRole(myProfile?.role)) {
     return (
       <main>
         <div className="empty-state">You don't have permission to view this page.</div>

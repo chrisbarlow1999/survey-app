@@ -2,6 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<script>
+  /* Screens V2 player hooks. The SoC player drops HTML items that don't
+     define these within 1.5 s of loading ("unable to display content").
+     The page runs and refreshes itself, so there is nothing to start or
+     pause here. Defined first so they exist even if later code fails. */
+  window.pageShown = window.pageShown || function () {};
+  window.pageHidden = window.pageHidden || function () {};
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta name="robots" content="noindex" />
 <title>Upcoming Events</title>

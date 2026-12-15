@@ -3,6 +3,7 @@ import { formatDate } from '../../../../lib/formatDate';
 import { CostSheetEditor } from '../../../../components/CostSheetEditor';
 import { ArchiveButton } from '../../../../components/ArchiveButton';
 import { CostSheetApprovalPanel } from '../../../../components/CostSheetApprovalPanel';
+import { canEditRole } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export default async function CostSheetPage({ params }) {
   const { data: { user } } = await supabase.auth.getUser();
   const { data: myProfile } = await supabase
     .from('profiles').select('full_name, email, role').eq('id', user.id).single();
-  const canEdit = myProfile?.role !== 'client_viewer';
+  const canEdit = canEditRole(myProfile?.role);
 
   // The catalogue, and this client's rates for it. Both are only used to add
   // new lines — a line already on the sheet keeps the price it was saved with,

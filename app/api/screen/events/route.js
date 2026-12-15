@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { calendarExtras, shortNames } from '../../../../lib/calendarExtras';
 import { loadBankHolidays } from '../../../../lib/bankHolidays';
 import { cleanEventType } from '../../../../lib/events';
+import { INTERNAL_ROLES } from '../../../../lib/roles';
 
 // Feeds the office events screen (public/screen/events.html).
 //
@@ -107,7 +108,7 @@ async function calendarExtrasFor(supabase, from, days) {
     supabase
       .from('profiles')
       .select('full_name, birth_month, birth_day')
-      .in('role', ['user', 'super_admin', 'engineer'])
+      .in('role', [...INTERNAL_ROLES, 'engineer'])
       .eq('active', true)
       .not('birth_month', 'is', null),
   ]);

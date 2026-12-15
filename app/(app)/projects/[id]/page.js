@@ -14,6 +14,7 @@ import { ProjectClientPanel } from '../../../../components/ProjectClientPanel';
 import { ProjectSitesPanel } from '../../../../components/ProjectSitesPanel';
 import { loadSectors } from '../../../../lib/sectors';
 import { CollapsibleSection, SectionControls } from '../../../../components/CollapsibleSection';
+import { canEditRole, OWNER_ROLES } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +44,7 @@ export default async function ProjectPage({ params, searchParams }) {
 
   const { data: { user } } = await supabase.auth.getUser();
   const { data: myProfile } = await supabase.from('profiles').select('full_name, email, role').eq('id', user.id).single();
-  const canEdit = myProfile?.role !== 'client_viewer';
+  const canEdit = canEditRole(myProfile?.role);
   const actorName = myProfile?.full_name || myProfile?.email || 'Unknown user';
 
   const [
@@ -82,7 +83,7 @@ export default async function ProjectPage({ params, searchParams }) {
     supabase.from('visits').select('id, site_location, visit_date').eq('project_id', id).is('archived_at', null),
     supabase.from('project_notes').select('*').eq('project_id', id).order('created_at', { ascending: true }),
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
-    supabase.from('profiles').select('id, full_name, email').in('role', ['user', 'super_admin']).eq('active', true).order('full_name', { ascending: true }),
+    supabase.from('profiles').select('id, full_name, email').in('role', OWNER_ROLES).eq('active', true).order('full_name', { ascending: true }),
     // Errors (rather than returning nothing) until migration 044 is run; the
     // Sites panel is simply left off in that case.
     supabase.from('project_sites').select('*').eq('project_id', id).order('position', { ascending: true }).order('created_at', { ascending: true }),

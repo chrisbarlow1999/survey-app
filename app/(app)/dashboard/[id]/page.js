@@ -16,6 +16,7 @@ import { costSheetLabel, costSheetTone } from '../../../../lib/costSheetStatus';
 import { formatGBP } from '../../../../lib/money';
 import { describeSelfSurveyArea } from '../../../../lib/selfSurveyGuide';
 import { SurveyChargePanel } from '../../../../components/SurveyChargePanel';
+import { canEditRole } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +46,7 @@ export default async function ReportPage({ params }) {
 
   const { data: { user } } = await supabase.auth.getUser();
   const { data: myProfile } = await supabase.from('profiles').select('full_name, email, role').eq('id', user.id).single();
-  const canEdit = myProfile?.role !== 'client_viewer';
+  const canEdit = canEditRole(myProfile?.role);
   const hw = await loadHardware(supabase);
   const actorName = myProfile?.full_name || myProfile?.email || 'Unknown user';
 

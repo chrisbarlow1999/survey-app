@@ -27,7 +27,8 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Email is required.' }, { status: 400 });
     }
     // 'engineer' (migration 057): an internal engineer who sees only their own jobs.
-    if (!['user', 'super_admin', 'client_viewer', 'engineer'].includes(role)) {
+    // 'project_manager' (migration 063): edits; 'user' is now view-only.
+    if (!['user', 'project_manager', 'super_admin', 'client_viewer', 'engineer'].includes(role)) {
       return NextResponse.json({ error: 'Invalid role.' }, { status: 400 });
     }
     if (role === 'client_viewer' && (!Array.isArray(clientIds) || clientIds.length !== 1)) {

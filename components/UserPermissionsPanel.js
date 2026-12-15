@@ -282,7 +282,8 @@ export function UserPermissionsPanel({ currentUserId, initialProfiles, clients, 
                   disabled={busyKey === `role:${p.id}`}
                   style={{ width: 'auto', minWidth: 150 }}
                 >
-                  <option value="user">User</option>
+                  <option value="project_manager">Project Manager</option>
+                  <option value="user">User (view only)</option>
                   <option value="super_admin">Super Admin</option>
                   <option value="client_viewer">Client Viewer</option>
                   <option value="engineer">Engineer (internal)</option>
@@ -377,7 +378,7 @@ export function UserPermissionsPanel({ currentUserId, initialProfiles, clients, 
               </div>
             )}
 
-            {p.role === 'user' && (
+            {(p.role === 'user' || p.role === 'project_manager') && (
               clients.length === 0 ? (
                 <p className="hint" style={{ margin: '8px 0 0' }}>No clients exist yet — add some in Admin → Clients first.</p>
               ) : (

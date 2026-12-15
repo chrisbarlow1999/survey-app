@@ -1,6 +1,7 @@
 import { createClient } from '../../../../lib/supabaseServer';
 import { ProjectForm } from '../../../../components/ProjectForm';
 import { loadSectors } from '../../../../lib/sectors';
+import { canEditRole, OWNER_ROLES } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +10,7 @@ export default async function NewProjectPage() {
   const { data: { user } } = await supabase.auth.getUser();
   const { data: profile } = await supabase.from('profiles').select('full_name, email, role').eq('id', user.id).single();
 
-  if (profile?.role === 'client_viewer') {
+  if (!canEditRole(profile?.role)) {
     return (
       <main>
         <div className="empty-state">You don't have permission to create projects.</div>
@@ -19,7 +20,7 @@ export default async function NewProjectPage() {
 
   const [{ data: clients }, { data: owners }, { data: templates }, { data: templateTasks }, sectors] = await Promise.all([
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
-    supabase.from('profiles').select('id, full_name, email').in('role', ['user', 'super_admin']).eq('active', true).order('full_name', { ascending: true }),
+    supabase.from('profiles').select('id, full_name, email').in('role', OWNER_ROLES).eq('active', true).order('full_name', { ascending: true }),
     supabase.from('project_templates').select('*').order('name', { ascending: true }),
     supabase.from('project_template_tasks').select('*').order('position', { ascending: true }),
     loadSectors(supabase),

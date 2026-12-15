@@ -99,7 +99,8 @@ export function CreateUserForm({ clients }) {
           <div className="field">
             <label>Role</label>
             <select value={role} onChange={(e) => setRole(e.target.value)}>
-              <option value="user">User</option>
+              <option value="project_manager">Project Manager</option>
+              <option value="user">User (view only)</option>
               <option value="super_admin">Super Admin</option>
               <option value="client_viewer">Client Viewer</option>
               <option value="engineer">Engineer (internal)</option>
@@ -118,7 +119,14 @@ export function CreateUserForm({ clients }) {
           </div>
         </div>
 
-        {role === 'user' && (
+        {(role === 'user' || role === 'project_manager') && (
+          <p className="hint" style={{ margin: '0 0 8px' }}>
+            {role === 'project_manager'
+              ? 'Project Managers see and edit everything for the clients ticked below.'
+              : 'Users see everything for the clients ticked below, but can’t change anything.'}
+          </p>
+        )}
+        {(role === 'user' || role === 'project_manager') && (
           clients.length === 0 ? (
             <p className="hint">No clients exist yet — add some above first.</p>
           ) : (

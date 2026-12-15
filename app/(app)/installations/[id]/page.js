@@ -8,6 +8,7 @@ import { formatBytes } from '../../../../lib/formatBytes';
 import { formatDate, formatDateTime } from '../../../../lib/formatDate';
 import { ProjectLinkPicker } from '../../../../components/ProjectLinkPicker';
 import { installPhotoPaths } from '../../../../lib/installArea';
+import { canEditRole } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,7 @@ export default async function InstallationReportPage({ params }) {
 
   const { data: { user } } = await supabase.auth.getUser();
   const { data: myProfile } = await supabase.from('profiles').select('full_name, email, role').eq('id', user.id).single();
-  const canEdit = myProfile?.role !== 'client_viewer';
+  const canEdit = canEditRole(myProfile?.role);
   const actorName = myProfile?.full_name || myProfile?.email || 'Unknown user';
 
   // Only same-client projects are offered by the link picker below.

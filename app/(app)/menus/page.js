@@ -1,6 +1,7 @@
 import { createClient } from '../../../lib/supabaseServer';
 import { formatDate } from '../../../lib/formatDate';
 import { CreateMenuVenueForm } from '../../../components/menus/CreateMenuVenueForm';
+import { canEditRole } from '../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,9 @@ export default async function MenusPage({ searchParams }) {
   const params = (await searchParams) || {};
   const showArchived = params.archived === '1';
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: me } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+  const canEdit = canEditRole(me?.role);
 
   let query = supabase
     .from('menu_venues')
@@ -45,7 +49,7 @@ export default async function MenusPage({ searchParams }) {
           What every outlet sells, per menu set. Tick the ranges once and the schedules can be
           worked out from them instead of compared across spreadsheets.
         </p>
-        <CreateMenuVenueForm clients={clients || []} venues={sourceVenues || []} />
+        {canEdit && <CreateMenuVenueForm clients={clients || []} venues={sourceVenues || []} />}
       </div>
 
       {catalogueClients.length > 0 && (

@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { NextResponse } from 'next/server';
 import { createClient } from '../../../../lib/supabaseServer';
 import { cleanEventType } from '../../../../lib/events';
+import { EDITOR_ROLES } from '../../../../lib/roles';
 
 // Drafts a list of upcoming events at the watched venues.
 //
@@ -93,7 +94,7 @@ export async function POST(request) {
     .from('profiles').select('role').eq('id', user.id).single();
   // Internal staff only: an allow-list, so a new role (like engineers, 057)
   // can't reach a paid endpoint by default.
-  if (!profile || !['user', 'super_admin'].includes(profile.role)) {
+  if (!profile || !EDITOR_ROLES.includes(profile.role)) {
     return NextResponse.json({ error: 'Not allowed.' }, { status: 403 });
   }
 

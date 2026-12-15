@@ -6,6 +6,7 @@ import { SuggestEventsButton } from '../../../components/SuggestEventsButton';
 import { EventEntry } from '../../../components/EventEntry';
 import { needsChasing } from '../../../lib/events';
 import { todayIso, addDays } from '../../../lib/installCalendar';
+import { canEditRole } from '../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,7 +37,7 @@ export default async function EventsPage({ searchParams }) {
   const { data: { user } } = await supabase.auth.getUser();
   const { data: profile } = await supabase
     .from('profiles').select('role').eq('id', user.id).single();
-  const canEdit = profile?.role !== 'client_viewer';
+  const canEdit = canEditRole(profile?.role);
 
   let query = supabase
     .from('venue_events')

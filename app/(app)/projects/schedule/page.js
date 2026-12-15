@@ -18,6 +18,7 @@ import { loadEngineerCompanies, activeCompanyNames } from '../../../../lib/engin
 import { loadEngineers, engineerNames, isInternalTeam } from '../../../../lib/engineers';
 import { calendarExtras } from '../../../../lib/calendarExtras';
 import { loadBankHolidays } from '../../../../lib/bankHolidays';
+import { INTERNAL_ROLES, OWNER_ROLES, canEditRole } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,7 +63,9 @@ export default async function ProjectSchedulePage({ searchParams }) {
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const { data: me } = await supabase.from('profiles').select('full_name, email').eq('id', user.id).single();
+  const { data: me } = await supabase.from('profiles').select('full_name, email, role').eq('id', user.id).single();
+  // View-only accounts (migration 063) see the schedule but can't add or edit jobs.
+  const canEdit = canEditRole(me?.role);
   const actorName = me?.full_name || me?.email || 'Unknown user';
 
   function applyFilters(query) {
@@ -98,7 +101,7 @@ export default async function ProjectSchedulePage({ searchParams }) {
         .gte('last_date', range.from)
         .order('start_date', { ascending: true }),
       supabase.from('clients').select('id, name').order('name', { ascending: true }),
-      supabase.from('profiles').select('id, full_name, email').in('role', ['user', 'super_admin']).eq('active', true).order('full_name', { ascending: true }),
+      supabase.from('profiles').select('id, full_name, email').in('role', OWNER_ROLES).eq('active', true).order('full_name', { ascending: true }),
       // Booked for a date that's been and gone, on work that isn't finished.
       // Judged on the last day, so day 1 of a three-day install isn't late.
       applyFilters(supabase.from('install_jobs').select(INSTALL_SELECT))
@@ -117,7 +120,7 @@ export default async function ProjectSchedulePage({ searchParams }) {
       // and engineers. Before 059 it errors and is simply left off.
       loadBankHolidays(range.from, range.to),
       supabase.from('profiles').select('full_name, birth_month, birth_day')
-        .in('role', ['user', 'super_admin', 'engineer']).eq('active', true).not('birth_month', 'is', null),
+        .in('role', [...INTERNAL_ROLES, 'engineer']).eq('active', true).not('birth_month', 'is', null),
     ]);
   const calendarMarks = calendarExtras({
     from: range.from,
@@ -182,8 +185,8 @@ export default async function ProjectSchedulePage({ searchParams }) {
   const closeHref = scheduleHref({ job: '', new: '', date: '', team: '', engineer: '' });
 
   // ---- The job editor, when one is open ----
-  const editingId = params.job || null;
-  const creating = params.new === '1';
+  const editingId = canEdit ? params.job || null : null;
+  const creating = canEdit && params.new === '1';
   let editingJob = null;
   let projectChoices = [];
   if (editingId || creating) {
@@ -319,7 +322,7 @@ export default async function ProjectSchedulePage({ searchParams }) {
           <a className={view === 'month' ? 'on' : ''} href={toggleHref('month')}>Month</a>
           <a className={view === 'map' ? 'on' : ''} href={toggleHref('map')}>Map</a>
         </div>
-        <a className="btn btn-primary" href={newJobHref({ date: view === 'week' && anchor >= today ? anchor : '' })}>+ New job</a>
+        {canEdit && <a className="btn btn-primary" href={newJobHref({ date: view === 'week' && anchor >= today ? anchor : '' })}>+ New job</a>}
       </div>
 
       {(late || []).length > 0 && (

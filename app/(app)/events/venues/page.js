@@ -1,5 +1,6 @@
 import { createClient } from '../../../../lib/supabaseServer';
 import { EventVenueManager } from '../../../../components/EventVenueManager';
+import { canEditRole } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +10,7 @@ export default async function EventVenuesPage() {
   const { data: { user } } = await supabase.auth.getUser();
   const { data: profile } = await supabase
     .from('profiles').select('role').eq('id', user.id).single();
-  const canEdit = profile?.role !== 'client_viewer';
+  const canEdit = canEditRole(profile?.role);
 
   const [{ data: venues, error }, { data: clients }] = await Promise.all([
     supabase

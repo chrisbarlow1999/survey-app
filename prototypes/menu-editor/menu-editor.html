@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Menu editor prototype</title>
+<!--
+  EPOS-linked menu editor: CONCEPT PROTOTYPE with made-up data.
+
+  Open this file in a browser; it needs no server and saves to this browser
+  only (localStorage). Nothing here talks to a real EPOS, CMS or client.
+
+  The idea, in four tabs:
+    1. EPOS (mock)  stands in for the supplier (Kappture, say). It is the
+                    master for product names, sizes, prices per outlet and
+                    stock.
+    2. Template     the content team draws product boxes on a menu board.
+    3. Menu editor  the client clicks a box, types "coke", picks the product,
+                    and price, size and calories fill themselves in. Any
+                    field can be switched to "Manual override".
+    4. Preview      the finished board for an outlet, as a screen shows it.
+
+  Boxes store the product's EPOS ID, not its values, so an EPOS change shows
+  on every menu at the next sync. Calories usually aren't held in an EPOS,
+  so they come from a "product library" kept on our side.
+-->
+<style>
+  :root {
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --bg: #f1f5f9;
+    --accent: #2563eb;
+    --amber: #d97706;
+    --red: #dc2626;
+    --green: #16a34a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--ink); background: var(--bg); font-size: 14px; }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 20px; background: #0f172a; color: #fff; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 16px; margin: 0 10px 0 0; white-space: nowrap; }
+  header h1 small { font-weight: 400; color: #94a3b8; margin-left: 6px; }
+  nav { display: flex; gap: 4px; }
+  nav button { background: transparent; color: #cbd5e1; border: 0; padding: 8px 12px; border-radius: 6px; font: inherit; cursor: pointer; }
+  nav button:hover { color: #fff; }
+  nav button.on { background: #1e293b; color: #fff; font-weight: 600; }
+  .sync { margin-left: auto; font-size: 12px; color: #cbd5e1; text-align: right; }
+  .sync b { color: #fbbf24; font-weight: 600; }
+  .btn { font: inherit; padding: 7px 12px; border-radius: 7px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  .btn:hover { border-color: #94a3b8; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.danger { color: var(--red); }
+  .btn.small { padding: 4px 9px; font-size: 12px; }
+  header .btn { background: transparent; color: #cbd5e1; border-color: #334155; }
+  main { padding: 20px; }
+  .intro { color: var(--muted); margin: 0 0 14px; max-width: 980px; line-height: 1.5; }
+  .intro b { color: var(--ink); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .toolbar label { display: flex; align-items: center; gap: 6px; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .stagecol { flex: 1 1 auto; min-width: 0; }
+  .panel { flex: 0 0 380px; width: 380px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .panel h3 { margin: 0 0 10px; font-size: 15px; }
+  .panel .hint { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .row { margin-bottom: 14px; }
+  .row > label, .lbl { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px; }
+  input[type=text], input[type=number], select { font: inherit; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: var(--ink); width: 100%; }
+  input:disabled { background: #f8fafc; color: #334155; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+  /* Product picker */
+  .picked { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; margin-bottom: 8px; }
+  .picked .p { font-weight: 600; }
+  .picked .s { color: var(--muted); font-size: 12px; }
+  .results { border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; max-height: 260px; overflow: auto; }
+  .results:empty { display: none; }
+  .results div { padding: 7px 10px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); }
+  .results div:last-child { border-bottom: 0; }
+  .results div:hover { background: #eff6ff; }
+  .results .s { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+  /* Field rows */
+  .field { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+  .field.ov { border-color: #fcd34d; background: #fffbeb; }
+  .field .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .field .top .lbl { margin: 0; }
+  .field .top select { width: auto; padding: 3px 6px; font-size: 12px; }
+  .field .src { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .drift { margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: #fef3c7; color: #92400e; font-size: 12px; line-height: 1.4; }
+  .drift button { margin-top: 4px; }
+
+  /* EPOS table */
+  table.epos { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  table.epos th { text-align: left; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 10px; background: #f8fafc; border-bottom: 1px solid var(--line); }
+  table.epos td { padding: 4px 10px; border-bottom: 1px solid var(--line); }
+  table.epos tr.changed td { background: #fffbeb; }
+  table.epos input[type=text], table.epos input[type=number] { padding: 4px 6px; }
+  table.epos td.plu { color: var(--muted); font-variant-numeric: tabular-nums; }
+  table.epos td.num { width: 110px; }
+  table.epos td.chk { text-align: center; width: 70px; }
+  .cat { color: var(--muted); font-size: 12px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: #fef3c7; color: #92400e; }
+
+  /* ---------- The menu board (1920 x 1080, scaled to fit) ---------- */
+  .stagewrap { position: relative; width: 100%; overflow: hidden; border-radius: 10px; background: #000; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25); }
+  .stagewrap.fs { border-radius: 0; }
+  .stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0;
+    background: radial-gradient(1200px 700px at 85% -10%, rgba(220, 38, 38, 0.35), transparent 60%), linear-gradient(160deg, #111827, #020617);
+    color: #fff; font-family: "Segoe UI", system-ui, Arial, sans-serif; overflow: hidden;
+  }
+  .stage .heading { position: absolute; left: 80px; top: 56px; margin: 0; font-size: 88px; font-weight: 800; letter-spacing: -0.02em; }
+  .stage .outlet { position: absolute; right: 80px; top: 92px; font-size: 32px; color: #94a3b8; }
+  .stage .foot { position: absolute; left: 80px; right: 80px; bottom: 34px; display: flex; justify-content: space-between; font-size: 22px; color: #64748b; }
+  .mbox { position: absolute; padding: 14px 28px; border-radius: 18px; background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+  .mbox .r1 { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; font-size: 46px; font-weight: 700; line-height: 1.1; }
+  .mbox .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 12px; margin-bottom: -12px; }
+  .mbox .pr { color: #fbbf24; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mbox .r2 { font-size: 28px; color: #cbd5e1; margin-top: 6px; display: flex; gap: 22px; white-space: nowrap; }
+  .mbox .r2 span:empty { display: none; }
+  .mbox.soldout { opacity: 0.4; }
+  .mbox.soldout.label { opacity: 0.55; }
+  .mbox.soldout.label .pr { color: #f87171; text-transform: uppercase; font-size: 34px; letter-spacing: 0.06em; }
+  .mbox.empty { border: 3px dashed rgba(255, 255, 255, 0.25); background: transparent; align-items: center; color: #64748b; font-size: 30px; }
+  .mbox.clickable { cursor: pointer; }
+  .mbox.clickable:hover { border-color: rgba(96, 165, 250, 0.7); }
+  .mbox.sel { outline: 6px solid #3b82f6; outline-offset: 4px; }
+  .mbox .ov { text-decoration: underline dotted #f59e0b; text-decoration-thickness: 4px; text-underline-offset: 8px; }
+  .mbox .flag { position: absolute; top: 8px; right: 10px; width: 34px; height: 34px; border-radius: 50%; background: #f59e0b; color: #111; font-weight: 800; font-size: 24px; display: flex; align-items: center; justify-content: center; }
+  .mbox.design { cursor: move; background: rgba(59, 130, 246, 0.12); border: 3px dashed rgba(96, 165, 250, 0.6); align-items: center; text-align: center; }
+  .mbox.design .dl { font-size: 32px; font-weight: 700; color: #bfdbfe; }
+  .mbox.design .dp { font-size: 24px; color: #94a3b8; margin-top: 4px; }
+  .mbox .handle { position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; background: #3b82f6; border-radius: 10px 0 14px 0; cursor: nwse-resize; }
+  .legend { display: flex; gap: 18px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+  .legend span::before { content: ""; display: inline-block; width: 18px; height: 0; border-bottom: 3px dotted #f59e0b; vertical-align: middle; margin-right: 6px; }
+  .legend span.w::before { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #f59e0b; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Menu editor <small>concept prototype · sample data</small></h1>
+  <nav id="tabs"></nav>
+  <div class="sync" id="syncStatus"></div>
+  <button class="btn small" id="reset" title="Put all the sample data back">Reset demo</button>
+</header>
+<main id="main"></main>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "menuEditorPrototype.v1";
+  var AUTO_SYNC_SECONDS = 30;
+  var SITES = [
+    { id: "kiosk", name: "North Stand · Kiosk 4" },
+    { id: "bar", name: "East Stand · Bar 2" }
+  ];
+  var FIELDS = [
+    { key: "name", label: "Product name", source: "EPOS" },
+    { key: "price", label: "Price", source: "EPOS" },
+    { key: "size", label: "Size", source: "EPOS" },
+    { key: "calories", label: "Calories", source: "product library" }
+  ];
+  var TABS = [
+    { id: "epos", label: "1. EPOS (mock)" },
+    { id: "template", label: "2. Template" },
+    { id: "editor", label: "3. Menu editor" },
+    { id: "preview", label: "4. Preview" }
+  ];
+
+  // ---------- Helpers ----------
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function round2(n) { return Math.round(n * 100) / 100; }
+  function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+  function snap(n) { return Math.round(n / 10) * 10; }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function hms(t) { var d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); }
+  function blank(v) { return v == null || v === ""; }
+  function fmt(field, v) {
+    if (blank(v)) return "";
+    if (field === "price") return isFinite(Number(v)) ? "£" + Number(v).toFixed(2) : String(v);
+    if (field === "calories") return isFinite(Number(v)) ? v + " kcal" : String(v);
+    return String(v);
+  }
+  function same(field, a, b) {
+    if (blank(a) && blank(b)) return true;
+    if (field === "price" || field === "calories") return Number(a) === Number(b);
+    return String(a) === String(b);
+  }
+
+  // ---------- Sample data (all made up) ----------
+  function seed() {
+    var rows = [
+      ["1001", "Coca-Cola", "330ml can", "Soft drinks", 2.5, 139],
+      ["1002", "Diet Coke", "330ml can", "Soft drinks", 2.5, 1],
+      ["1003", "Coca-Cola", "500ml bottle", "Soft drinks", 3.2, 210],
+      ["1004", "Fanta Orange", "330ml can", "Soft drinks", 2.5, 63],
+      ["1005", "Still Water", "500ml bottle", "Soft drinks", 2.2, 0],
+      ["1006", "Fruit Shoot", "275ml", "Soft drinks", 2.0, null],
+      ["1101", "Tea", "Regular", "Hot drinks", 2.4, 20],
+      ["1102", "Coffee", "Regular", "Hot drinks", 2.8, 25],
+      ["1103", "Hot Chocolate", "Regular", "Hot drinks", 3.0, 190],
+      ["1104", "Bovril", "Regular", "Hot drinks", 2.6, null],
+      ["1201", "Lager", "Pint", "Beer & cider", 6.2, 240],
+      ["1202", "Lager", "Half pint", "Beer & cider", 3.4, 120],
+      ["1203", "Bitter", "Pint", "Beer & cider", 5.9, 180],
+      ["1204", "Cider", "Pint", "Beer & cider", 6.4, 215],
+      ["1205", "Alcohol-free Lager", "330ml bottle", "Beer & cider", 4.5, null],
+      ["1301", "Red Wine", "187ml", "Wine", 7.5, 160],
+      ["1302", "White Wine", "187ml", "Wine", 7.5, 155],
+      ["1303", "Prosecco", "200ml", "Wine", 8.0, 150],
+      ["2001", "Steak Pie", "Each", "Hot food", 5.2, 520],
+      ["2002", "Cheese & Onion Pie", "Each", "Hot food", 5.0, 480],
+      ["2003", "Chicken Balti Pie", "Each", "Hot food", 5.2, null],
+      ["2004", "Hot Dog", "Each", "Hot food", 5.5, 410],
+      ["2005", "Cheeseburger", "Each", "Hot food", 7.5, 620],
+      ["2006", "Chips", "Regular", "Hot food", 3.5, 380],
+      ["2007", "Chips", "Large", "Hot food", 4.2, 520],
+      ["2008", "Loaded Nachos", "Each", "Hot food", 6.5, null],
+      ["2101", "Crisps", "40g bag", "Snacks", 1.8, 210],
+      ["2102", "Chocolate Bar", "45g", "Snacks", 2.0, 240],
+      ["2103", "Popcorn", "Regular", "Snacks", 3.0, null],
+      ["2104", "Sweets", "140g bag", "Snacks", 2.5, 480]
+    ];
+    var products = [];
+    var details = {};
+    rows.forEach(function (r) {
+      var id = "P" + r[0];
+      products.push({
+        id: id, plu: r[0], name: r[1], size: r[2], category: r[3],
+        prices: { kiosk: r[4], bar: round2(r[4] + 0.2) },
+        available: { kiosk: true, bar: true }
+      });
+      if (r[5] != null) details[id] = { calories: r[5] };
+    });
+
+    var boxes = [];
+    for (var i = 0; i < 12; i++) {
+      boxes.push({ id: "b" + (i + 1), x: i < 6 ? 80 : 1000, y: 230 + (i % 6) * 132, w: 840, h: 112 });
+    }
+    var assign = ["P1001", "P1002", "P1003", "P1005", "P1101", "P1104", "P2001", "P2004", "P2006", "P2007", "P2101", null];
+    var menu = {};
+    boxes.forEach(function (b, i) { if (assign[i]) menu[b.id] = { productId: assign[i], overrides: {} }; });
+    // Two overrides, to show the idea: calories the library doesn't hold,
+    // and a marketing name for the hot dog.
+    menu.b6.overrides.calories = { value: "15", baseline: null };
+    menu.b8.overrides.name = { value: "Matchday Hot Dog", baseline: "Hot Dog" };
+
+    var now = Date.now();
+    return {
+      epos: { products: products },
+      catalogue: { products: clone(products), syncedAt: now },
+      details: details,
+      template: { heading: "Drinks & Snacks", boxes: boxes },
+      menu: menu,
+      ui: { tab: "editor", site: "kiosk", soldOut: "label", autoSync: true, selected: "b1" }
+    };
+  }
+
+  var state;
+  try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
+  if (!state || !state.epos || !state.template) state = seed();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } }
+
+  // ---------- Sync: EPOS -> our product table ----------
+  function findIn(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+  function catalogueProduct(id) { return findIn(state.catalogue.products, id); }
+  function changedIds() {
+    var ids = [];
+    state.epos.products.forEach(function (p) {
+      var c = catalogueProduct(p.id);
+      if (!c || JSON.stringify(c) !== JSON.stringify(p)) ids.push(p.id);
+    });
+    state.catalogue.products.forEach(function (c) { if (!findIn(state.epos.products, c.id)) ids.push(c.id); });
+    return ids;
+  }
+  function sync() {
+    state.catalogue.products = clone(state.epos.products);
+    state.catalogue.syncedAt = Date.now();
+    save();
+    render();
+  }
+  setInterval(function () { if (state.ui.autoSync && changedIds().length) sync(); }, AUTO_SYNC_SECONDS * 1000);
+
+  // ---------- What a box shows ----------
+  function autoValue(field, productId, site) {
+    var p = catalogueProduct(productId);
+    if (!p) return null;
+    if (field === "price") return p.prices[site];
+    if (field === "calories") return state.details[productId] ? state.details[productId].calories : null;
+    return p[field];
+  }
+  function fieldState(boxId, field, site) {
+    var a = state.menu[boxId];
+    if (!a) return null;
+    var auto = autoValue(field, a.productId, site);
+    var o = a.overrides[field];
+    if (!o) return { value: auto, auto: auto, overridden: false, drift: false };
+    return { value: o.value, auto: auto, overridden: true, drift: !same(field, o.baseline, auto) };
+  }
+  function available(boxId, site) {
+    var a = state.menu[boxId];
+    var p = a && catalogueProduct(a.productId);
+    return !p || p.available[site] !== false;
+  }
+
+  // ---------- The board ----------
+  function place(node, b) {
+    node.style.left = b.x + "px";
+    node.style.top = b.y + "px";
+    node.style.width = b.w + "px";
+    node.style.height = b.h + "px";
+  }
+
+  function productBox(b, site, mode) {
+    var a = state.menu[b.id];
+    var node = el("div", "mbox");
+    place(node, b);
+    if (!a) {
+      if (mode === "preview") return null;
+      node.className += " empty";
+      node.textContent = "Empty: click to choose a product";
+    } else {
+      var inStock = available(b.id, site);
+      var soldOut = mode === "preview" ? state.ui.soldOut : "label";
+      if (!inStock && soldOut === "hide") return null;
+      if (!inStock) node.className += " soldout" + (soldOut === "label" ? " label" : "");
+      var drift = false;
+      var part = function (field, cls) {
+        var s = fieldState(b.id, field, site);
+        var span = el("span", cls, fmt(field, s.value));
+        if (mode === "edit" && s.overridden) span.className += " ov";
+        if (s.drift) drift = true;
+        return span;
+      };
+      var r1 = el("div", "r1");
+      r1.appendChild(part("name", "nm"));
+      var pr = part("price", "pr");
+      if (!inStock && soldOut === "label") pr.textContent = "Sold out";
+      r1.appendChild(pr);
+      var r2 = el("div", "r2");
+      r2.appendChild(part("size", "sz"));
+      r2.appendChild(part("calories", "kc"));
+      node.appendChild(r1);
+      node.appendChild(r2);
+      if (mode === "edit" && drift) node.appendChild(el("div", "flag", "!"));
+    }
+    if (mode === "edit") {
+      node.className += " clickable" + (state.ui.selected === b.id ? " sel" : "");
+      node.addEventListener("click", function () { state.ui.selected = b.id; save(); render(); });
+    }
+    return node;
+  }
+
+  function designBox(b, wrap, index) {
+    var node = el("div", "mbox design" + (state.ui.selected === b.id ? " sel" : ""));
+    place(node, b);
+    node.appendChild(el("div", "dl", "Product box " + (index + 1)));
+    var a = state.menu[b.id];
+    var p = a && catalogueProduct(a.productId);
+    node.appendChild(el("div", "dp", p ? "(client has chosen: " + p.name + " " + p.size + ")" : "(not filled in yet)"));
+    node.appendChild(el("div", "handle"));
+    node.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      var resizing = e.target.classList.contains("handle");
+      var s = wrap._scale || 1;
+      var sx = e.clientX, sy = e.clientY;
+      var o = { x: b.x, y: b.y, w: b.w, h: b.h };
+      if (state.ui.selected !== b.id) {
+        state.ui.selected = b.id;
+        Array.prototype.forEach.call(wrap.querySelectorAll(".mbox.sel"), function (n) { n.classList.remove("sel"); });
+        node.classList.add("sel");
+      }
+      function move(ev) {
+        var dx = (ev.clientX - sx) / s, dy = (ev.clientY - sy) / s;
+        if (resizing) {
+          b.w = clamp(snap(o.w + dx), 200, 1920 - b.x);
+          b.h = clamp(snap(o.h + dy), 60, 1080 - b.y);
+        } else {
+          b.x = clamp(snap(o.x + dx), 0, 1920 - b.w);
+          b.y = clamp(snap(o.y + dy), 0, 1080 - b.h);
+        }
+        place(node, b);
+      }
+      function up() {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        save();
+        render();
+      }
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    });
+    return node;
+  }
+
+  var currentBoard = null; // the board on show: { fit, fill }
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function () { if (currentBoard) currentBoard.fit(); });
+  }
+  document.addEventListener("fullscreenchange", function () { if (currentBoard) currentBoard.fit(); });
+
+  function board(container, mode) {
+    var wrap = el("div", "stagewrap");
+    var stage = el("div", "stage");
+    wrap.appendChild(stage);
+    container.appendChild(wrap);
+
+    function fill() {
+      var site = state.ui.site;
+      stage.innerHTML = "";
+      stage.appendChild(el("h2", "heading", state.template.heading));
+      if (mode !== "design") {
+        stage.appendChild(el("div", "outlet", findIn(SITES, site).name));
+        var foot = el("div", "foot");
+        foot.appendChild(el("span", null, "All prices include VAT · Adults need around 2000 kcal a day"));
+        foot.appendChild(el("span", null, "Prices updated " + hms(state.catalogue.syncedAt).slice(0, 5)));
+        stage.appendChild(foot);
+      }
+      state.template.boxes.forEach(function (b, i) {
+        var node = mode === "design" ? designBox(b, wrap, i) : productBox(b, site, mode);
+        if (node) stage.appendChild(node);
+      });
+    }
+    fill();
+
+    function fit() {
+      var full = document.fullscreenElement === wrap;
+      var s = full ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080) : wrap.clientWidth / 1920;
+      wrap._scale = s;
+      stage.style.transform = "scale(" + s + ")";
+      if (full) {
+        stage.style.left = (window.innerWidth - 1920 * s) / 2 + "px";
+        stage.style.top = (window.innerHeight - 1080 * s) / 2 + "px";
+      } else {
+        stage.style.left = stage.style.top = "0px";
+        wrap.style.height = 1080 * s + "px";
+      }
+      wrap.classList.toggle("fs", full);
+    }
+    fit();
+    if (currentBoard && ro) ro.unobserve(currentBoard.wrap);
+    currentBoard = { wrap: wrap, fit: fit, fill: fill };
+    if (ro) ro.observe(wrap);
+    return wrap;
+  }
+
+  function siteSelect() {
+    var sel = el("select");
+    SITES.forEach(function (s) {
+      var o = el("option", null, s.name);
+      o.value = s.id;
+      if (s.id === state.ui.site) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener("change", function () { state.ui.site = sel.value; save(); render(); });
+    return sel;
+  }
+
+  // ---------- Tab 1: the mock EPOS ----------
+  function eposTab(main) {
+    main.appendChild(introP(
+      "<b>This stands in for the EPOS supplier.</b> In the real thing it would be Kappture (or another supplier) and we'd only read from it. " +
+      "Change a price or tick an item out of stock: nothing changes on the menus until the next sync, which runs every " +
+      AUTO_SYNC_SECONDS + " seconds when auto sync is on. Highlighted rows have changes waiting."));
+
+    var bar = el("div", "toolbar");
+    var syncBtn = el("button", "btn primary", "Sync now");
+    syncBtn.addEventListener("click", sync);
+    bar.appendChild(syncBtn);
+    var auto = el("label");
+    var cb = el("input");
+    cb.type = "checkbox";
+    cb.checked = state.ui.autoSync;
+    cb.addEventListener("change", function () { state.ui.autoSync = cb.checked; save(); render(); });
+    auto.appendChild(cb);
+    auto.appendChild(document.createTextNode("Auto sync every " + AUTO_SYNC_SECONDS + "s"));
+    bar.appendChild(auto);
+
+    var rise = el("button", "btn", "Simulate: soft drinks up 10p");
+    rise.addEventListener("click", function () {
+      state.epos.products.forEach(function (p) {
+        if (p.category === "Soft drinks") SITES.forEach(function (s) { p.prices[s.id] = round2(p.prices[s.id] + 0.1); });
+      });
+      save(); render();
+    });
+    bar.appendChild(rise);
+    var out = el("button", "btn", "Simulate: Steak Pie sells out at Kiosk 4");
+    out.addEventListener("click", function () {
+      var p = findIn(state.epos.products, "P2001");
+      if (p) p.available.kiosk = false;
+      save(); render();
+    });
+    bar.appendChild(out);
+    main.appendChild(bar);
+
+    var changed = changedIds();
+    var t = el("table", "epos");
+    var head = el("tr");
+    ["PLU", "Product", "Size", "Category"].concat(SITES.map(function (s) { return s.name + " £"; }))
+      .concat(SITES.map(function (s) { return "In stock: " + s.name.split(" · ")[1]; }))
+      .forEach(function (h) { head.appendChild(el("th", null, h)); });
+    t.appendChild(head);
+    state.epos.products.forEach(function (p) {
+      var tr = el("tr", changed.indexOf(p.id) >= 0 ? "changed" : null);
+      tr.appendChild(el("td", "plu", p.plu));
+      ["name", "size"].forEach(function (k) {
+        var td = el("td");
+        var inp = el("input");
+        inp.type = "text";
+        inp.value = p[k];
+        inp.addEventListener("change", function () { p[k] = inp.value.trim(); save(); render(); });
+        td.appendChild(inp);
+        tr.appendChild(td);
+      });
+      tr.appendChild(el("td", "cat", p.category));
+      SITES.forEach(function (s) {
+        var td = el("td", "num");
+        var inp = el("input");
+        inp.type = "number";
+        inp.step = "0.1";
+        inp.min = "0";
+        inp.value = p.prices[s.id].toFixed(2);
+        inp.addEventListener("change", function () {
+          var v = parseFloat(inp.value);
+          if (isFinite(v) && v >= 0) p.prices[s.id] = round2(v);
+          save(); render();
+        });
+        td.appendChild(inp);
+        tr.appendChild(td);
+      });
+      SITES.forEach(function (s) {
+        var td = el("td", "chk");
+        var c = el("input");
+        c.type = "checkbox";
+        c.checked = p.available[s.id] !== false;
+        c.addEventListener("change", function () { p.available[s.id] = c.checked; save(); render(); });
+        td.appendChild(c);
+        tr.appendChild(td);
+      });
+      t.appendChild(tr);
+    });
+    main.appendChild(t);
+  }
+
+  // ---------- Tab 2: template designer (content team) ----------
+  function templateTab(main) {
+    main.appendChild(introP(
+      "<b>The content team's view.</b> Drag product boxes into place on the board and resize them from the blue corner. " +
+      "This sets out the layout only; the client fills the boxes in the menu editor."));
+    var lay = el("div", "layout");
+    var col = el("div", "stagecol");
+    lay.appendChild(col);
+    var panel = el("div", "panel");
+    lay.appendChild(panel);
+    main.appendChild(lay);
+    board(col, "design");
+
+    panel.appendChild(el("h3", null, "Template"));
+    var r = el("div", "row");
+    r.appendChild(el("label", null, "Heading"));
+    var h = el("input");
+    h.type = "text";
+    h.value = state.template.heading;
+    h.addEventListener("change", function () { state.template.heading = h.value; save(); render(); });
+    r.appendChild(h);
+    panel.appendChild(r);
+
+    var add = el("button", "btn", "+ Add product box");
+    add.addEventListener("click", function () {
+      var n = 1;
+      while (state.template.boxes.some(function (b) { return b.id === "b" + n; })) n++;
+      var b = { id: "b" + n, x: 540, y: 480, w: 840, h: 112 };
+      state.template.boxes.push(b);
+      state.ui.selected = b.id;
+      save(); render();
+    });
+    panel.appendChild(add);
+
+    var b = findIn(state.template.boxes, state.ui.selected);
+    if (!b) {
+      panel.appendChild(el("p", "hint", "Click a box to see its position and size."));
+      return;
+    }
+    var idx = state.template.boxes.indexOf(b);
+    panel.appendChild(el("h3", null, "Product box " + (idx + 1))).style.marginTop = "18px";
+    var g = el("div", "grid4 row");
+    [["x", "Left"], ["y", "Top"], ["w", "Width"], ["h", "Height"]].forEach(function (f) {
+      var c = el("div");
+      c.appendChild(el("span", "lbl", f[1]));
+      var inp = el("input");
+      inp.type = "number";
+      inp.step = "10";
+      inp.value = b[f[0]];
+      inp.addEventListener("change", function () {
+        var v = Number(inp.value);
+        if (isFinite(v)) b[f[0]] = Math.max(f[0] === "w" ? 200 : f[0] === "h" ? 60 : 0, Math.round(v));
+        save(); render();
+      });
+      c.appendChild(inp);
+      g.appendChild(c);
+    });
+    panel.appendChild(g);
+    var del = el("button", "btn danger", "Delete this box");
+    del.addEventListener("click", function () {
+      state.template.boxes.splice(idx, 1);
+      delete state.menu[b.id];
+      state.ui.selected = null;
+      save(); render();
+    });
+    panel.appendChild(del);
+  }
+
+  // ---------- Tab 3: menu editor (client) ----------
+  function editorTab(main) {
+    main.appendChild(introP(
+      "<b>The client's view.</b> Click a box, type a product (try <b>coke</b> or <b>pie</b>) and pick it: price, size and calories fill themselves in. " +
+      "If something's wrong, switch that field to <b>Manual override</b>."));
+    var lay = el("div", "layout");
+    var col = el("div", "stagecol");
+    lay.appendChild(col);
+    var panel = el("div", "panel");
+    lay.appendChild(panel);
+    main.appendChild(lay);
+    board(col, "edit");
+    var legend = el("div", "legend");
+    legend.appendChild(el("span", null, "Manual override"));
+    legend.appendChild(el("span", "w", "EPOS has changed under an override"));
+    col.appendChild(legend);
+
+    var r = el("div", "row");
+    r.appendChild(el("label", null, "Outlet"));
+    r.appendChild(siteSelect());
+    panel.appendChild(r);
+
+    var b = findIn(state.template.boxes, state.ui.selected);
+    if (!b) {
+      panel.appendChild(el("p", "hint", "Click a product box on the menu to fill it in."));
+      return;
+    }
+    var idx = state.template.boxes.indexOf(b);
+    panel.appendChild(el("h3", null, "Product box " + (idx + 1)));
+    var a = state.menu[b.id];
+    var p = a && catalogueProduct(a.productId);
+
+    // Product picker
+    var pr = el("div", "row");
+    pr.appendChild(el("label", null, "Product"));
+    if (a) {
+      var picked = el("div", "picked");
+      var info = el("div");
+      info.appendChild(el("div", "p", p ? p.name + " · " + p.size : "Product " + a.productId + " (no longer in the EPOS)"));
+      if (p) info.appendChild(el("div", "s", "PLU " + p.plu + " · " + p.category + (p.available[state.ui.site] === false ? " · sold out here" : "")));
+      picked.appendChild(info);
+      var rm = el("button", "btn small", "Clear");
+      rm.addEventListener("click", function () { delete state.menu[b.id]; save(); render(); });
+      picked.appendChild(rm);
+      pr.appendChild(picked);
+    }
+    var search = el("input");
+    search.type = "text";
+    search.placeholder = a ? "Change product: type to search…" : "Type a product, e.g. coke";
+    pr.appendChild(search);
+    var results = el("div", "results");
+    pr.appendChild(results);
+    panel.appendChild(pr);
+    search.addEventListener("input", function () {
+      results.innerHTML = "";
+      var words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length) return;
+      state.catalogue.products.filter(function (c) {
+        var hay = (c.name + " " + c.size + " " + c.plu + " " + c.category).toLowerCase();
+        return words.every(function (w) { return hay.indexOf(w) >= 0; });
+      }).slice(0, 10).forEach(function (c) {
+        var row = el("div");
+        row.appendChild(el("span", null, c.name + " · " + c.size));
+        row.appendChild(el("span", "s", fmt("price", c.prices[state.ui.site]) + " · PLU " + c.plu));
+        row.addEventListener("click", function () {
+          state.menu[b.id] = { productId: c.id, overrides: {} };
+          save(); render();
+        });
+        results.appendChild(row);
+      });
+      if (!results.children.length) results.appendChild(el("div", "s", "No matching products"));
+    });
+    if (!a) { setTimeout(function () { search.focus(); }, 0); return; }
+
+    // Fields
+    FIELDS.forEach(function (f) {
+      var s = fieldState(b.id, f.key, state.ui.site);
+      var box = el("div", "field" + (s.overridden ? " ov" : ""));
+      var top = el("div", "top");
+      top.appendChild(el("span", "lbl", f.label));
+      var mode = el("select");
+      [["auto", "From " + f.source], ["manual", "Manual override"]].forEach(function (m) {
+        var o = el("option", null, m[1]);
+        o.value = m[0];
+        if ((m[0] === "manual") === s.overridden) o.selected = true;
+        mode.appendChild(o);
+      });
+      mode.addEventListener("change", function () {
+        if (mode.value === "manual") a.overrides[f.key] = { value: blank(s.auto) ? "" : String(s.auto), baseline: s.auto };
+        else delete a.overrides[f.key];
+        save(); render();
+      });
+      top.appendChild(mode);
+      box.appendChild(top);
+
+      var inp = el("input");
+      inp.type = "text";
+      if (s.overridden) {
+        inp.value = s.value == null ? "" : s.value;
+        inp.placeholder = "Type what should show";
+        inp.addEventListener("change", function () {
+          a.overrides[f.key].value = f.key === "price" ? inp.value.replace(/^£/, "").trim() : inp.value.trim();
+          save(); render();
+        });
+      } else {
+        inp.disabled = true;
+        inp.value = fmt(f.key, s.auto);
+        inp.placeholder = f.key === "calories" ? "Not in the product library: use Manual override" : "Not in the EPOS";
+      }
+      box.appendChild(inp);
+      if (s.overridden) {
+        box.appendChild(el("div", "src", f.key === "price"
+          ? "Overridden price applies at every outlet. " + f.source + " says " + (fmt("price", s.auto) || "nothing") + " here."
+          : f.source + " says: " + (fmt(f.key, s.auto) || "nothing")));
+      }
+      if (s.drift) {
+        var d = el("div", "drift", "The " + f.source + " has changed since this was overridden: it now says " +
+          (fmt(f.key, s.auto) || "nothing") + ". The screen still shows " + (fmt(f.key, s.value) || "nothing") + ".");
+        var keep = el("button", "btn small", "Keep my override");
+        keep.addEventListener("click", function () { a.overrides[f.key].baseline = s.auto; save(); render(); });
+        var use = el("button", "btn small", "Use the " + f.source + " value");
+        use.addEventListener("click", function () { delete a.overrides[f.key]; save(); render(); });
+        d.appendChild(el("br"));
+        d.appendChild(keep);
+        d.appendChild(document.createTextNode(" "));
+        d.appendChild(use);
+        box.appendChild(d);
+      }
+      panel.appendChild(box);
+    });
+  }
+
+  // ---------- Tab 4: preview ----------
+  function previewTab(main) {
+    main.appendChild(introP(
+      "<b>What the screen shows.</b> In the real product this would be rendered and sent to the CMS as content (or loaded by an HTML5 overlay), " +
+      "and scheduled there as usual. It updates itself after each sync."));
+    var bar = el("div", "toolbar");
+    var l1 = el("label", null, "Outlet ");
+    l1.appendChild(siteSelect());
+    bar.appendChild(l1);
+    var l2 = el("label", null, "Sold-out items ");
+    var so = el("select");
+    [["label", "Show “Sold out”"], ["grey", "Grey out"], ["hide", "Hide"]].forEach(function (m) {
+      var o = el("option", null, m[1]);
+      o.value = m[0];
+      if (m[0] === state.ui.soldOut) o.selected = true;
+      so.appendChild(o);
+    });
+    so.addEventListener("change", function () { state.ui.soldOut = so.value; save(); render(); });
+    l2.appendChild(so);
+    bar.appendChild(l2);
+    var fs = el("button", "btn", "Full screen");
+    bar.appendChild(fs);
+    main.appendChild(bar);
+    var wrap = board(main, "preview");
+    fs.addEventListener("click", function () { if (wrap.requestFullscreen) wrap.requestFullscreen(); });
+  }
+
+  function introP(html) {
+    var p = el("p", "intro");
+    p.innerHTML = html; // fixed text from this file only
+    return p;
+  }
+
+  // ---------- Shell ----------
+  function render() {
+    var nav = document.getElementById("tabs");
+    nav.innerHTML = "";
+    TABS.forEach(function (t) {
+      var b = el("button", t.id === state.ui.tab ? "on" : null, t.label);
+      b.addEventListener("click", function () { state.ui.tab = t.id; save(); render(); });
+      nav.appendChild(b);
+    });
+    var waiting = changedIds().length;
+    var st = document.getElementById("syncStatus");
+    st.innerHTML = "";
+    st.appendChild(document.createTextNode("Product table synced from EPOS at " + hms(state.catalogue.syncedAt)));
+    if (waiting) {
+      st.appendChild(el("br"));
+      st.appendChild(el("b", null, waiting + " EPOS change" + (waiting === 1 ? "" : "s") + " waiting" + (state.ui.autoSync ? " (auto sync on)" : "")));
+    }
+    // Full-screen preview: refresh the board in place rather than rebuilding
+    // the page under it (which would drop out of full screen).
+    if (document.fullscreenElement && currentBoard) { currentBoard.fill(); return; }
+    var main = document.getElementById("main");
+    main.innerHTML = "";
+    ({ epos: eposTab, template: templateTab, editor: editorTab, preview: previewTab }[state.ui.tab] || editorTab)(main);
+  }
+
+  document.getElementById("reset").addEventListener("click", function () {
+    if (!confirm("Put all the sample data back? Your changes in this demo will be lost.")) return;
+    state = seed();
+    save();
+    render();
+  });
+  document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement) render(); });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -11,6 +11,7 @@ import { screenTotals } from '../../../../lib/screenCount';
 import { valueTotals, formatGBPShort } from '../../../../lib/money';
 import { SECTOR_EMBED, loadSectors } from '../../../../lib/sectors';
 import { applyStatusFilter } from '../../../../lib/projectStatus';
+import { canEditRole, OWNER_ROLES } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,7 @@ export default async function ProjectsTablePage({ searchParams }) {
   const { data: { user } } = await supabase.auth.getUser();
   const { data: myProfile } = await supabase
     .from('profiles').select('full_name, email, role').eq('id', user.id).single();
-  const canEdit = myProfile?.role !== 'client_viewer';
+  const canEdit = canEditRole(myProfile?.role);
   const actorName = myProfile?.full_name || myProfile?.email || 'Unknown user';
 
   // Applied to both the page query and the totals query, so the figure in the
@@ -78,7 +79,7 @@ export default async function ProjectsTablePage({ searchParams }) {
     await Promise.all([
       query,
       supabase.from('clients').select('id, name').order('name', { ascending: true }),
-      supabase.from('profiles').select('id, full_name, email').in('role', ['user', 'super_admin']).eq('active', true).order('full_name', { ascending: true }),
+      supabase.from('profiles').select('id, full_name, email').in('role', OWNER_ROLES).eq('active', true).order('full_name', { ascending: true }),
       totalsQuery,
       loadSectors(supabase),
       // This person's saved columns (migration 053). Errors until it's run —

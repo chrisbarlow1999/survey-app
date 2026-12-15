@@ -1,5 +1,6 @@
 import { createClient } from '../../../../lib/supabaseServer';
 import { HardwareManagementPanel } from '../../../../components/HardwareManagementPanel';
+import { canEditRole } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export default async function AdminHardwarePage() {
     .single();
 
   // Any internal account (migration 060), not just super admins.
-  if (myProfile?.role !== 'super_admin' && myProfile?.role !== 'user') {
+  if (!canEditRole(myProfile?.role)) {
     return (
       <main>
         <div className="empty-state">You don't have permission to view this page.</div>

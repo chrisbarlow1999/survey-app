@@ -11,6 +11,7 @@ import { ExportCsvButton } from '../../../components/ExportCsvButton';
 import { screenTotals, screenLabel } from '../../../lib/screenCount';
 import { valueTotals, formatGBPShort } from '../../../lib/money';
 import { SECTOR_EMBED, loadSectors, projectClientLabel } from '../../../lib/sectors';
+import { OWNER_ROLES } from '../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,7 +62,7 @@ export default async function ProjectsPage({ searchParams }) {
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
     supabase.from('projects').select(`status, screen_count, value_gbp, clients(name), ${SECTOR_EMBED}`).is('archived_at', null),
     supabase.from('project_tasks').select('id').is('completed_at', null),
-    supabase.from('profiles').select('id, full_name, email').in('role', ['user', 'super_admin']).eq('active', true).order('full_name', { ascending: true }),
+    supabase.from('profiles').select('id, full_name, email').in('role', OWNER_ROLES).eq('active', true).order('full_name', { ascending: true }),
     loadSectors(supabase),
   ]);
 

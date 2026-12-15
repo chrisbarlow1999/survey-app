@@ -1,5 +1,6 @@
 import { createClient } from '../../../lib/supabaseServer';
 import { TemplateManager } from '../../../components/TemplateManager';
+import { canEditRole, OWNER_ROLES } from '../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +13,7 @@ export default async function TemplatesPage() {
   const { data: myProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
   const role = myProfile?.role;
 
-  if (role !== 'super_admin' && role !== 'user') {
+  if (!canEditRole(role)) {
     return (
       <main>
         <div className="empty-state">You don't have permission to view this page.</div>
@@ -25,7 +26,7 @@ export default async function TemplatesPage() {
     supabase.from('project_templates').select('*').order('name', { ascending: true }),
     supabase.from('project_template_tasks').select('*').order('position', { ascending: true }),
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
-    supabase.from('profiles').select('id, full_name, email').in('role', ['user', 'super_admin']).eq('active', true).order('full_name', { ascending: true }),
+    supabase.from('profiles').select('id, full_name, email').in('role', OWNER_ROLES).eq('active', true).order('full_name', { ascending: true }),
     isSuperAdmin ? Promise.resolve({ data: null }) : supabase.from('profile_clients').select('client_id').eq('profile_id', user.id),
   ]);
 

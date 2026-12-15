@@ -1,5 +1,6 @@
 import { createClient } from '../../../../../lib/supabaseServer';
 import { EditVisitForm } from '../../../../../components/EditVisitForm';
+import { canEditRole } from '../../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ export default async function EditVisitPage({ params }) {
   const { data: editorProfile } = await supabase.from('profiles').select('full_name, email, role').eq('id', user.id).single();
   const editorName = editorProfile?.full_name || editorProfile?.email || 'Unknown user';
 
-  if (editorProfile?.role === 'client_viewer') {
+  if (!canEditRole(editorProfile?.role)) {
     return (
       <main>
         <div className="empty-state">You don't have permission to edit this.</div>

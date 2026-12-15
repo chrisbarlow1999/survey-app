@@ -1,5 +1,6 @@
 import { createClient } from '../../../../lib/supabaseServer';
 import { RequestLinkList } from '../../../../components/RequestLinkList';
+import { canEditRole } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,7 @@ export default async function AdminRequestLinksPage() {
   const { data: myProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
   const role = myProfile?.role;
 
-  if (role !== 'super_admin' && role !== 'user') {
+  if (!canEditRole(role)) {
     return (
       <main>
         <div className="empty-state">You don't have permission to view this page.</div>

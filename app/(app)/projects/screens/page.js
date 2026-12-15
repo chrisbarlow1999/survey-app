@@ -7,6 +7,7 @@ import { screenTotals } from '../../../../lib/screenCount';
 import { screensFromSurveys, screenMix, mountMix, surveyInclusion } from '../../../../lib/surveyScreens';
 import { loadSectors } from '../../../../lib/sectors';
 import { loadHardware } from '../../../../lib/hardware';
+import { OWNER_ROLES } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +50,7 @@ export default async function ProjectScreensPage({ searchParams }) {
     await Promise.all([
       applyFilters(supabase.from('projects').select('id, title, status, screen_count')),
       supabase.from('clients').select('id, name').order('name', { ascending: true }),
-      supabase.from('profiles').select('id, full_name, email').in('role', ['user', 'super_admin']).eq('active', true).order('full_name', { ascending: true }),
+      supabase.from('profiles').select('id, full_name, email').in('role', OWNER_ROLES).eq('active', true).order('full_name', { ascending: true }),
       // Surveys nobody has attached to a project can't appear in any of this.
       // Saying so is the difference between a report that's incomplete and a
       // report that's wrong.

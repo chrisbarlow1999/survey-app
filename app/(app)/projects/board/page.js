@@ -6,6 +6,7 @@ import { ProjectViewTabs } from '../../../../components/ProjectViewTabs';
 import { SectorSelect } from '../../../../components/ProjectFilters';
 import { SECTOR_EMBED, loadSectors, groupSectors } from '../../../../lib/sectors';
 import { CLOSED_STATUSES } from '../../../../lib/projectStatus';
+import { canEditRole, OWNER_ROLES } from '../../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,13 +53,13 @@ export default async function ProjectBoardPage({ searchParams }) {
       .order('created_at', { ascending: false })
       .limit(BOARD_LIMIT),
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
-    supabase.from('profiles').select('id, full_name, email').in('role', ['user', 'super_admin']).eq('active', true).order('full_name', { ascending: true }),
+    supabase.from('profiles').select('id, full_name, email').in('role', OWNER_ROLES).eq('active', true).order('full_name', { ascending: true }),
     supabase.auth.getUser(),
     loadSectors(supabase),
   ]);
 
   const { data: myProfile } = await supabase.from('profiles').select('full_name, email, role').eq('id', user.id).single();
-  const canEdit = myProfile?.role !== 'client_viewer';
+  const canEdit = canEditRole(myProfile?.role);
   const actorName = myProfile?.full_name || myProfile?.email || 'Unknown user';
 
   // Task and note counts for the card chips. Fetched as two flat lists and
