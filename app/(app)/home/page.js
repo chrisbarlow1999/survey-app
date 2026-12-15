@@ -140,7 +140,8 @@ export default async function HomePage() {
   }
 
   const projects = openProjects || [];
-  const overdueProjects = projects.filter((p) => p.due_date && p.due_date < today).length;
+  // No "past due date" count: the go-live date is a target, not a deadline
+  // (most projects pass it), so it isn't flagged anywhere.
   const mine = projects.filter((p) => p.owner_id === user.id).length;
   // Screens across open projects — the figure management asked for. Closed and
   // cancelled work is already excluded by the query above, so this is what's
@@ -194,10 +195,6 @@ export default async function HomePage() {
         <div className="stat-tile">
           <div className="stat-value">{mine}</div>
           <div className="stat-label">Owned By You</div>
-        </div>
-        <div className={`stat-tile${overdueProjects ? ' stat-tile-alert' : ''}`}>
-          <div className="stat-value">{overdueProjects}</div>
-          <div className="stat-label">Past Due Date</div>
         </div>
         <div className={`stat-tile${overdueTasks.length ? ' stat-tile-alert' : ''}`}>
           <div className="stat-value">{overdueTasks.length}</div>

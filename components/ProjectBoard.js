@@ -151,8 +151,9 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
     // The booked install wins over the client's requested deadline: it's the
     // harder commitment, and showing both dates makes the card unreadable.
     const keyDate = p.install_date || p.due_date;
-    // A multi-day install (migration 054) is only overdue after its last day.
-    const lateDate = p.install_date ? lastInstallDay(p) : keyDate;
+    // Only a booked install can be late, and only after its last day (migration
+    // 054). The go-live date is a target, so passing it isn't flagged.
+    const lateDate = p.install_date ? lastInstallDay(p) : null;
     const overdue = lateDate && !['complete', 'cancelled'].includes(p.status)
       && new Date(lateDate) < new Date(new Date().toDateString());
     return (
