@@ -17,6 +17,7 @@ import { formatGBP } from '../../../../lib/money';
 import { describeSelfSurveyArea } from '../../../../lib/selfSurveyGuide';
 import { SurveyChargePanel } from '../../../../components/SurveyChargePanel';
 import { canEditRole } from '../../../../lib/roles';
+import { BrandBanner } from '../../../../components/BrandBanner';
 
 export const dynamic = 'force-dynamic';
 
@@ -103,6 +104,7 @@ export default async function ReportPage({ params }) {
 
   return (
     <main>
+      <BrandBanner inPage />
       <a className="back-link" href="/dashboard">&larr; Back to Dashboard</a>
       <div className="toolbar no-print">
         {canEdit && <a className="btn btn-ghost" href={`/dashboard/${survey.id}/edit`}>Edit Survey</a>}

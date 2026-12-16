@@ -42,7 +42,11 @@ export default async function EventsPage({ searchParams }) {
   let query = supabase
     .from('venue_events')
     .select('id, event_date, end_date, title, event_type, status, content_status, source, source_note, notes, venue_id, event_venues!inner(id, name, town, client_id, clients(name))')
-    .gte('event_date', today)
+    // Anything not finished yet: a multi-day event that started before today
+    // but is still running (end_date today or later) stays listed, as it does
+    // on the office screen. Otherwise it would show there with no way to edit
+    // it here.
+    .or(`event_date.gte.${today},end_date.gte.${today}`)
     .lte('event_date', to)
     .order('event_date', { ascending: true });
 

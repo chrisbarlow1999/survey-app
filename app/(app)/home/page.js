@@ -135,8 +135,27 @@ export default async function HomePage() {
     q = profile?.role === 'super_admin'
       ? q.or(`owner_id.eq.${user.id},owner_id.is.null`)
       : q.eq('owner_id', user.id);
-    const { data } = await q;
-    chargeFlags = data || [];
+    // Also projects and sites flagged by their own Survey date (migration 065),
+    // which are dealt with on the project page rather than a survey.
+    let dq = supabase
+      .from('project_survey_charge_flags')
+      .select('kind, flag_id, survey_date, chargeable_from, site_name, project_title, project_id')
+      .order('survey_date', { ascending: true })
+      .limit(PANEL_LIMIT);
+    dq = profile?.role === 'super_admin'
+      ? dq.or(`owner_id.eq.${user.id},owner_id.is.null`)
+      : dq.eq('owner_id', user.id);
+    const [{ data }, { data: dateFlags }] = await Promise.all([q, dq]);
+    chargeFlags = [
+      ...(data || []).map((f) => ({ ...f, key: `survey-${f.survey_id}`, href: `/dashboard/${f.survey_id}` })),
+      ...(dateFlags || []).map((f) => ({
+        ...f,
+        key: `${f.kind}-${f.flag_id}`,
+        href: `/projects/${f.project_id}`,
+        site_name: f.kind === 'site' ? f.site_name : null,
+        site_location: f.kind === 'project' ? 'Project survey date' : null,
+      })),
+    ].sort((a, b) => String(a.survey_date).localeCompare(String(b.survey_date))).slice(0, PANEL_LIMIT);
   }
 
   const projects = openProjects || [];
@@ -295,10 +314,11 @@ export default async function HomePage() {
             <h2>Surveys to charge for <span className="panel-count">{chargeFlags.length}</span></h2>
             <p className="hint">
               Surveyed over 16 weeks ago and not gone ahead, so the survey can be billed. Open one to mark
-              it charged, or not charging.
+              it charged, or not charging. Counted from the survey itself, or from the Survey date on a
+              project or site.
             </p>
             {chargeFlags.map((f) => (
-              <a className="sub-row" key={f.survey_id} href={`/dashboard/${f.survey_id}`}>
+              <a className="sub-row" key={f.key} href={f.href}>
                 <div>
                   <div className="site">{f.site_name || f.site_location || 'Untitled site'}</div>
                   <div className="meta">{f.project_title || 'Not linked to a project'} · surveyed {formatDate(f.survey_date)}</div>

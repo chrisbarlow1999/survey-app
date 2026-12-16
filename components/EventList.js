@@ -112,7 +112,11 @@ export function EventList({ events, canEdit, today }) {
                   {/* Urgency is the whole reason for the page — how long is
                       left to get artwork in. */}
                   <span className={`event-away${away != null && away <= 7 ? ' soon' : ''}`}>
-                    {away == null ? '' : away < 0 ? 'passed' : away === 0 ? 'today' : `in ${away} day${away === 1 ? '' : 's'}`}
+                    {away == null
+                      ? ''
+                      : away < 0
+                        ? ((e.end_date || e.event_date) >= today ? 'on now' : 'passed')
+                        : away === 0 ? 'today' : `in ${away} day${away === 1 ? '' : 's'}`}
                   </span>
                 </div>
 

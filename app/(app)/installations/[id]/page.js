@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from '../../../../lib/formatDate';
 import { ProjectLinkPicker } from '../../../../components/ProjectLinkPicker';
 import { installPhotoPaths } from '../../../../lib/installArea';
 import { canEditRole } from '../../../../lib/roles';
+import { BrandBanner } from '../../../../components/BrandBanner';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,6 +76,7 @@ export default async function InstallationReportPage({ params }) {
 
   return (
     <main>
+      <BrandBanner inPage />
       <a className="back-link" href="/installations">&larr; Back to Installations</a>
       <div className="toolbar no-print">
         {canEdit && <a className="btn btn-ghost" href={`/installations/${installation.id}/edit`}>Edit</a>}

@@ -16,6 +16,7 @@ import { loadSectors } from '../../../../lib/sectors';
 import { CollapsibleSection, SectionControls } from '../../../../components/CollapsibleSection';
 import { canEditRole, OWNER_ROLES } from '../../../../lib/roles';
 import { KIND_LABELS, formatTimeRange } from '../../../../lib/installCalendar';
+import { ProjectSurveyChargeRow } from '../../../../components/ProjectSurveyChargeRow';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,6 +61,7 @@ export default async function ProjectPage({ params, searchParams }) {
     { data: siteRows, error: sitesError },
     sectors,
     { data: chargeFlagRows },
+    { data: dateFlagRows },
   ] = await Promise.all([
     supabase
       .from('project_tasks')
@@ -92,8 +94,11 @@ export default async function ProjectPage({ params, searchParams }) {
     // Surveys on this project now billable (migration 056). Errors, and so
     // shows nothing, until that migration has run.
     supabase.from('survey_charge_flags').select('survey_id, survey_date, chargeable_from, site_location, site_name').eq('project_id', id),
+    // The same, by the project's or a site's own Survey date (migration 065).
+    supabase.from('project_survey_charge_flags').select('kind, flag_id, project_site_id, site_name, survey_date, chargeable_from').eq('project_id', id),
   ]);
   const chargeFlags = canEdit ? (chargeFlagRows || []) : [];
+  const dateFlags = canEdit ? (dateFlagRows || []) : [];
 
   const sites = await Promise.all(
     (siteRows || []).map(async (s) => ({
@@ -107,6 +112,16 @@ export default async function ProjectPage({ params, searchParams }) {
     }))
   );
   const siteNameById = Object.fromEntries(sites.map((s) => [s.id, s.site_name]));
+
+  // Charge decisions already made by Survey date (migration 065), shown with
+  // Undo so a mistake can be put back. Absent until 065 has run.
+  const decidedOf = (r) => (r?.survey_charge_status
+    ? { status: r.survey_charge_status, by: r.survey_charge_decided_by, at: r.survey_charge_decided_at, note: r.survey_charge_note }
+    : null);
+  const decidedDateCharges = !canEdit ? [] : [
+    ...(decidedOf(project) ? [{ kind: 'project', id: project.id, label: 'This project', decided: decidedOf(project) }] : []),
+    ...sites.filter((s) => decidedOf(s)).map((s) => ({ kind: 'site', id: s.id, label: s.site_name || 'Site', decided: decidedOf(s) })),
+  ];
 
   // Extra visits booked by hand on the schedule (schedule_jobs, migration 057):
   // a return survey, a snagging visit, maintenance. Linked to the project, or
@@ -222,9 +237,33 @@ export default async function ProjectPage({ params, searchParams }) {
         />
       </CollapsibleSection>
 
-      {chargeFlags.length > 0 && (
+      {(chargeFlags.length > 0 || dateFlags.length > 0 || decidedDateCharges.length > 0) && (
         <div className="panel charge-flag-panel">
-          <h2>Survey to charge for <span className="panel-count">{chargeFlags.length}</span></h2>
+          <h2>Survey to charge for <span className="panel-count">{chargeFlags.length + dateFlags.length}</span></h2>
+          {dateFlags.map((f) => (
+            <ProjectSurveyChargeRow
+              key={`${f.kind}-${f.flag_id}`}
+              kind={f.kind}
+              id={f.flag_id}
+              projectId={project.id}
+              label={f.kind === 'site' ? (f.site_name || 'Site') : 'This project'}
+              flag={f}
+              decided={null}
+              actorName={actorName}
+            />
+          ))}
+          {decidedDateCharges.map((d) => (
+            <ProjectSurveyChargeRow
+              key={`decided-${d.kind}-${d.id}`}
+              kind={d.kind}
+              id={d.id}
+              projectId={project.id}
+              label={d.label}
+              flag={null}
+              decided={d.decided}
+              actorName={actorName}
+            />
+          ))}
           <p className="hint">
             Surveyed over 16 weeks ago and not gone ahead, so the survey can be billed. Open it to mark it
             charged, or not charging.

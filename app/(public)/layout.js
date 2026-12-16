@@ -1,4 +1,5 @@
 import { AppShell } from '../../components/AppShell';
+import { BrandBanner } from '../../components/BrandBanner';
 import { PUBLIC_NAV } from '../../lib/nav';
 
 // Every public page: the engineer forms (survey, install, visit), client
@@ -8,10 +9,7 @@ import { PUBLIC_NAV } from '../../lib/nav';
 export default function PublicLayout({ children }) {
   return (
     <AppShell navItems={PUBLIC_NAV} footer={<a href="/login" className="sidebar-footer-link">Login</a>} checkSession>
-      <div className="public-brand">
-        <img className="logo-for-light" src="/brand/sf-logo-grey.png" alt="ScreenFlow" width="546" height="478" />
-        <img className="logo-for-dark" src="/brand/sf-logo-white.png" alt="ScreenFlow" width="546" height="478" />
-      </div>
+      <BrandBanner />
       {children}
     </AppShell>
   );

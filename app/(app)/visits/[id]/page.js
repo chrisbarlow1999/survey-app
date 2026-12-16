@@ -8,6 +8,7 @@ import { formatBytes } from '../../../../lib/formatBytes';
 import { formatDate, formatDateTime } from '../../../../lib/formatDate';
 import { ProjectLinkPicker } from '../../../../components/ProjectLinkPicker';
 import { canEditRole } from '../../../../lib/roles';
+import { BrandBanner } from '../../../../components/BrandBanner';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,6 +68,7 @@ export default async function VisitReportPage({ params }) {
 
   return (
     <main>
+      <BrandBanner inPage />
       <a className="back-link" href="/visits">&larr; Back to Engineer Visits</a>
       <div className="toolbar no-print">
         {canEdit && <a className="btn btn-ghost" href={`/visits/${visit.id}/edit`}>Edit</a>}
