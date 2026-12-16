@@ -8,17 +8,16 @@ export const metadata = {
   // changes again give the file a new name (or bump ?v=) rather than
   // overwriting it, or people keep seeing the old one.
   //
-  // The SVG holds both logo versions and picks grey or white from the
-  // browser's light/dark setting (Chrome, Edge, Firefox). Safari can't read SVG
-  // tab icons and falls back to the grey PNG / ICO. The home-screen (apple)
-  // icon keeps its black tile: iOS needs a solid background.
+  // Always the white-text logo on a transparent background (chosen to suit the
+  // tab bar the team uses). The home-screen (apple) icon keeps its black tile:
+  // iOS needs a solid background.
   icons: {
     icon: [
-      { url: '/favicon.ico?v=3', sizes: '16x16 32x32 48x48' },
-      { url: '/brand/sf-tab-icon.png?v=3', type: 'image/png', sizes: '192x192' },
-      { url: '/brand/sf-tab-icon.svg?v=3', type: 'image/svg+xml', sizes: 'any' },
+      { url: '/favicon.ico?v=4', sizes: '16x16 32x32 48x48' },
+      { url: '/brand/sf-tab-icon.png?v=4', type: 'image/png', sizes: '192x192' },
+      { url: '/brand/sf-tab-icon.svg?v=4', type: 'image/svg+xml', sizes: 'any' },
     ],
-    shortcut: '/favicon.ico?v=3',
+    shortcut: '/favicon.ico?v=4',
     apple: '/brand/sf-apple-icon.png?v=2',
   },
 };
