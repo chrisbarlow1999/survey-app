@@ -16,15 +16,20 @@ import { PROJECT_PRIORITIES } from '../lib/projectStatus';
 // here saves as you change it, the same as the project page — there's no Save
 // button and no separate edit screen.
 //
-// Who can change what (migration 049): super admins anything; staff only the
-// templates they created, and not once one is auto-applied. Everything else
-// renders read-only — the database refuses the writes regardless.
+// Who can change what (migrations 049, 063, 064): super admins anything; PMs
+// the templates they created, auto-applied or not. Turning auto-apply on or
+// off, and deleting an auto-applied template, stay with super admins.
+// Everything else renders read-only — the database refuses the writes regardless.
 export function TemplateManager({ templates, clients, scopeClients = clients, owners, userId, isSuperAdmin = false, canCreate = true }) {
   const supabase = createClient();
   const router = useRouter();
 
   function canEdit(t) {
-    return isSuperAdmin || (Boolean(userId) && t.created_by === userId && !t.is_default);
+    return isSuperAdmin || (Boolean(userId) && t.created_by === userId);
+  }
+
+  function canDelete(t) {
+    return isSuperAdmin || (canEdit(t) && !t.is_default);
   }
 
   function creatorName(t) {
@@ -379,23 +384,22 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
                   Duplicate
                 </button>
               )}
-              {editable ? (
+              {canDelete(t) && (
                 <button className="btn btn-danger" type="button" onClick={() => removeTemplate(t)} disabled={busy}>
                   Delete
                 </button>
-              ) : (
-                <span className="client-badge archived-badge">View only</span>
               )}
+              {!editable && <span className="client-badge archived-badge">View only</span>}
             </div>
 
             {open && (
               <div className="template-body">
                 <p className="hint">
                   {editable
-                    ? 'Everything here saves as you change it.'
-                    : t.is_default
-                      ? 'This template is auto-applied to client requests, so only a super admin can change it.'
-                      : 'Only the person who created this template (or a super admin) can change it.'}
+                    ? (t.is_default && !isSuperAdmin
+                      ? 'Everything here saves as you change it. This template is auto-applied to client requests, so changes apply to the next request that comes in.'
+                      : 'Everything here saves as you change it.')
+                    : 'Only the person who created this template (or a super admin) can change it. Duplicate it to make your own copy.'}
                 </p>
 
                 <fieldset disabled={!editable} className="template-fields">
