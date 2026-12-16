@@ -4,6 +4,17 @@ import { SeasonalTheme } from '../components/SeasonalTheme';
 export const metadata = {
   title: 'ScreenFlow',
   description: 'Surveys, installs, engineer visits and project management for digital signage',
+  // The tab icon, named explicitly. Browsers cache tab icons hard, so if it
+  // changes again give the file a new name (or bump ?v=) rather than
+  // overwriting it, or people keep seeing the old one.
+  icons: {
+    icon: [
+      { url: '/brand/sf-tab-icon.png?v=2', type: 'image/png', sizes: '192x192' },
+      { url: '/favicon.ico?v=2', sizes: '16x16 32x32 48x48' },
+    ],
+    shortcut: '/favicon.ico?v=2',
+    apple: '/brand/sf-apple-icon.png?v=2',
+  },
 };
 
 // Runs before the first paint, so someone who has chosen dark never sees a
