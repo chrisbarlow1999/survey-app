@@ -9,7 +9,8 @@ export default function PublicLayout({ children }) {
   return (
     <AppShell navItems={PUBLIC_NAV} footer={<a href="/login" className="sidebar-footer-link">Login</a>} checkSession>
       <div className="public-brand">
-        <img src="/brand/sf-logo.jpg" alt="ScreenFlow" width="720" height="480" />
+        <img className="logo-for-light" src="/brand/sf-logo-grey.png" alt="ScreenFlow" width="546" height="478" />
+        <img className="logo-for-dark" src="/brand/sf-logo-white.png" alt="ScreenFlow" width="546" height="478" />
       </div>
       {children}
     </AppShell>
