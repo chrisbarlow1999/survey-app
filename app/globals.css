@@ -934,6 +934,13 @@ a.attachment-name:hover{text-decoration:underline;}
   font-size:12px;font-weight:500;color:var(--text-tertiary);
 }
 .template-task-list li button:hover{color:var(--danger);}
+/* Editable tasks on an existing template. */
+.template-task-list li input.template-task-title{flex:1 1 auto;min-width:0;}
+.template-task-list li input.template-task-offset{flex:0 0 76px;width:76px;}
+.template-task-days{font-size:12px;color:var(--text-tertiary);flex:0 0 auto !important;}
+.template-task-list li button.template-task-move{font-size:14px;padding:0 2px;}
+.template-task-list li button.template-task-move:hover{color:var(--accent);}
+.template-task-list li button.template-task-move:disabled{opacity:.35;cursor:default;}
 
 /* ============================================================
    Small screens

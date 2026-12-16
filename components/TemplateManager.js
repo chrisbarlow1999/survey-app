@@ -177,6 +177,104 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
     router.refresh();
   }
 
+  // Edit a task already on the template: its name or its due offset. Projects
+  // already made from the template keep their own copy of the task.
+  async function updateTask(task, key, raw) {
+    let value;
+    if (key === 'title') {
+      value = String(raw || '').trim();
+      if (!value || value === task.title) return; // a task needs a name
+    } else {
+      const s = String(raw ?? '').trim();
+      value = s === '' ? null : Math.round(Number(s));
+      if (value !== null && (!Number.isFinite(value) || value < 0 || value > 365)) {
+        setError('Due days must be between 0 and 365, or blank for no date.');
+        return;
+      }
+      if (value === (task.due_offset_days ?? null)) return;
+    }
+    setBusy(true);
+    const { error: updErr } = await supabase
+      .from('project_template_tasks')
+      .update({ [key]: value })
+      .eq('id', task.id);
+    setBusy(false);
+    if (updErr) {
+      console.error(updErr);
+      setError('Could not change that task.');
+      return;
+    }
+    setError('');
+    router.refresh();
+  }
+
+  // Move a task up or down the list. Positions are rewritten 0, 1, 2… so
+  // older templates with duplicate positions end up in a clean order too.
+  async function moveTask(template, index, step) {
+    const order = [...template.tasks];
+    const to = index + step;
+    if (to < 0 || to >= order.length) return;
+    [order[index], order[to]] = [order[to], order[index]];
+    setBusy(true);
+    const changes = order
+      .map((task, i) => ({ task, i }))
+      .filter(({ task, i }) => task.position !== i)
+      .map(({ task, i }) => supabase.from('project_template_tasks').update({ position: i }).eq('id', task.id));
+    const results = await Promise.all(changes);
+    setBusy(false);
+    const failed = results.find((r) => r.error);
+    if (failed) {
+      console.error(failed.error);
+      setError('Could not reorder those tasks.');
+    }
+    router.refresh();
+  }
+
+  // A new template with everything copied: details, tasks and files (files are
+  // shared by path, as they are with projects, so nothing is re-uploaded).
+  // The copy belongs to whoever made it and is never auto-applied, so it can
+  // be edited straight away, even when the original can't be.
+  async function duplicateTemplate(t) {
+    setBusy(true);
+    setError('');
+    const { data, error: insErr } = await supabase
+      .from('project_templates')
+      .insert({
+        name: `${t.name} (copy)`,
+        client_id: t.client_id || null,
+        description: t.description || null,
+        priority: t.priority || 'normal',
+        default_owner_id: t.default_owner_id || null,
+        attachments: t.attachments || [],
+      })
+      .select('id')
+      .single();
+    if (insErr) {
+      setBusy(false);
+      console.error(insErr);
+      setError(t.client_id
+        ? 'Could not copy that template. It applies to a client you may not have access to.'
+        : 'Could not copy that template.');
+      return;
+    }
+    if (t.tasks.length) {
+      const rows = t.tasks.map((task, i) => {
+        const row = { template_id: data.id, title: task.title, position: i, due_offset_days: task.due_offset_days ?? null };
+        if (task.client_visible !== undefined) row.client_visible = Boolean(task.client_visible);
+        return row;
+      });
+      const { error: taskErr } = await supabase.from('project_template_tasks').insert(rows);
+      if (taskErr) {
+        console.error(taskErr);
+        setError('The copy was made, but its tasks could not be copied. Add them to the copy, or delete it and try again.');
+      }
+    }
+    setBusy(false);
+    if (isSuperAdmin) logAdminAction(supabase, 'create_project_template', `${t.name} (copy)`);
+    setOpenId(data.id);
+    router.refresh();
+  }
+
   async function removeTask(task) {
     setBusy(true);
     const { error: delErr } = await supabase.from('project_template_tasks').delete().eq('id', task.id);
@@ -276,6 +374,11 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
                   {t.is_default ? 'Stop auto-applying' : 'Auto-apply to requests'}
                 </button>
               )}
+              {canCreate && (
+                <button className="btn btn-ghost" type="button" onClick={() => duplicateTemplate(t)} disabled={busy} title="Make an editable copy of this template, with its tasks and files">
+                  Duplicate
+                </button>
+              )}
               {editable ? (
                 <button className="btn btn-danger" type="button" onClick={() => removeTemplate(t)} disabled={busy}>
                   Delete
@@ -349,13 +452,45 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
                 {t.tasks.length === 0 && <div className="empty-state">No tasks in this template yet.</div>}
                 {t.tasks.length > 0 && (
                   <ol className="template-task-list">
-                    {t.tasks.map((task) => (
+                    {t.tasks.map((task, index) => (
                       <li key={task.id}>
-                        <span>{task.title}</span>
-                        {task.due_offset_days != null && (
-                          <span className="template-task-due">
-                            due +{task.due_offset_days} day{task.due_offset_days === 1 ? '' : 's'}
-                          </span>
+                        {editable ? (
+                          <>
+                            <input
+                              type="text"
+                              className="template-task-title"
+                              aria-label="Task name"
+                              defaultValue={task.title}
+                              key={`title-${task.id}-${task.title}`}
+                              onBlur={(e) => { if (!e.target.value.trim()) e.target.value = task.title; else updateTask(task, 'title', e.target.value); }}
+                              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+                            />
+                            <input
+                              type="number"
+                              min="0"
+                              max="365"
+                              className="template-task-offset"
+                              aria-label="Due in how many days"
+                              title="Days after the project is raised that this task is due. Blank for no date."
+                              placeholder="No date"
+                              defaultValue={task.due_offset_days ?? ''}
+                              key={`offset-${task.id}-${task.due_offset_days ?? ''}`}
+                              onBlur={(e) => updateTask(task, 'due_offset_days', e.target.value)}
+                              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+                            />
+                            <span className="template-task-days">days</span>
+                            <button type="button" className="template-task-move" onClick={() => moveTask(t, index, -1)} disabled={busy || index === 0} aria-label="Move up" title="Move up">↑</button>
+                            <button type="button" className="template-task-move" onClick={() => moveTask(t, index, 1)} disabled={busy || index === t.tasks.length - 1} aria-label="Move down" title="Move down">↓</button>
+                          </>
+                        ) : (
+                          <>
+                            <span>{task.title}</span>
+                            {task.due_offset_days != null && (
+                              <span className="template-task-due">
+                                due +{task.due_offset_days} day{task.due_offset_days === 1 ? '' : 's'}
+                              </span>
+                            )}
+                          </>
                         )}
                         {task.client_visible !== undefined && (
                           <button
