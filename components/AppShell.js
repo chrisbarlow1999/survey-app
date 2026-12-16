@@ -98,7 +98,7 @@ export function AppShell({ navItems, footer, checkSession, role, children }) {
       </button>
 
       <aside className={`sidebar no-print${open ? ' open' : ''}`}>
-        <a href="/" className="brand"><span className="mark"></span>ScreenFlow</a>
+        <a href="/" className="brand"><img className="mark" src="/brand/sf-mark.png" alt="" width="28" height="28" />ScreenFlow</a>
         {canSearch && (
           <form className="sidebar-search" method="get" action="/search" role="search">
             <input

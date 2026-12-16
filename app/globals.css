@@ -191,10 +191,26 @@ a{color:inherit;}
   padding:0 18px 16px;margin-bottom:10px;
   border-bottom:1px solid var(--border);
 }
+/* The ScreenFlow logo (public/brand/sf-mark.png): black tile, so it reads on
+   both the light and dark sidebars. */
 .sidebar .brand .mark{
-  width:24px;height:24px;flex-shrink:0;border-radius:6px;
-  background:var(--accent);
+  width:28px;height:28px;flex-shrink:0;border-radius:6px;
+  display:block;object-fit:cover;background:#000;
 }
+/* Logo banner above every public form (app/(public)/layout.js). The logo has a
+   black background, so the strip is black too and it reads as one piece. */
+.public-brand{max-width:960px;margin:0 auto;padding:28px 28px 0;}
+.public-brand img{
+  display:block;width:100%;height:110px;object-fit:contain;
+  background:#000;border-radius:var(--radius, 12px);
+}
+@media (max-width:600px){
+  .public-brand{padding:16px 16px 0;}
+  .public-brand img{height:84px;}
+}
+/* Embedded in the board's pop-up, or printed: no banner. */
+[data-embedded] .public-brand{display:none;}
+@media print{ .public-brand{display:none;} }
 .sidebar nav{display:flex;flex-direction:column;gap:1px;padding:0 10px;}
 .sidebar nav a{
   font-size:13.5px;font-weight:500;
