@@ -15,10 +15,11 @@ import { ProjectSitesPanel } from '../../../../components/ProjectSitesPanel';
 import { loadSectors } from '../../../../lib/sectors';
 import { CollapsibleSection, SectionControls } from '../../../../components/CollapsibleSection';
 import { canEditRole, OWNER_ROLES } from '../../../../lib/roles';
+import { KIND_LABELS, formatTimeRange } from '../../../../lib/installCalendar';
 
 export const dynamic = 'force-dynamic';
 
-const SECTION_IDS = ['details', 'survey-counts', 'sites', 'client', 'attachments', 'tasks', 'site-records', 'notes'];
+const SECTION_IDS = ['details', 'survey-counts', 'sites', 'site-visits', 'client', 'attachments', 'tasks', 'site-records', 'notes'];
 
 export default async function ProjectPage({ params, searchParams }) {
   const { id } = await params;
@@ -106,6 +107,34 @@ export default async function ProjectPage({ params, searchParams }) {
     }))
   );
   const siteNameById = Object.fromEntries(sites.map((s) => [s.id, s.site_name]));
+
+  // Extra visits booked by hand on the schedule (schedule_jobs, migration 057):
+  // a return survey, a snagging visit, maintenance. Linked to the project, or
+  // to one of its sites, from the job editor.
+  const siteIds = sites.map((s) => s.id);
+  let jobQuery = supabase
+    .from('schedule_jobs')
+    .select('id, title, kind, job_date, extra_dates, start_time, end_time, team, engineer_ids, project_site_id, site_name, status');
+  jobQuery = siteIds.length
+    ? jobQuery.or(`project_id.eq.${project.id},project_site_id.in.(${siteIds.join(',')})`)
+    : jobQuery.eq('project_id', project.id);
+  const { data: jobRows, error: jobsError } = await jobQuery
+    .order('job_date', { ascending: true, nullsFirst: false })
+    .order('start_time', { ascending: true, nullsFirst: false });
+  const siteJobs = jobRows || [];
+  const engineerIds = [...new Set(siteJobs.flatMap((j) => j.engineer_ids || []))];
+  const { data: engineerRows } = engineerIds.length
+    ? await supabase.from('profiles').select('id, full_name, email').in('id', engineerIds)
+    : { data: [] };
+  const engineerName = Object.fromEntries((engineerRows || []).map((p) => [p.id, (p.full_name || '').trim() || p.email]));
+  const jobSiteName = (j) => (j.project_site_id ? siteNameById[j.project_site_id] : null) || j.site_name || null;
+  // "Site A ×3 · Site B ×1": which sites have needed going back to, at a glance.
+  const jobsPerSite = new Map();
+  for (const j of siteJobs) {
+    if (j.status === 'cancelled') continue;
+    const name = jobSiteName(j) || 'No site';
+    jobsPerSite.set(name, (jobsPerSite.get(name) || 0) + 1);
+  }
   const surveysBySite = {};
   for (const s of surveys || []) {
     if (s.project_site_id) (surveysBySite[s.project_site_id] ||= []).push(s);
@@ -234,6 +263,64 @@ export default async function ProjectPage({ params, searchParams }) {
           />
         </CollapsibleSection>
       )}
+
+      <CollapsibleSection id="site-visits" label="additional site visits">
+        <div className="panel">
+          <h2>
+            Additional Site Visits
+            {siteJobs.length > 0 && <span className="panel-count">{siteJobs.length}</span>}
+          </h2>
+          <p className="hint">
+            Extra jobs booked on the schedule for this project or its sites: return surveys, visits,
+            maintenance. Add one from the schedule (+ New job) and pick this project. Click one to open it there.
+          </p>
+          {jobsError && (
+            <p className="error-text">
+              Could not load the schedule&apos;s jobs: {jobsError.message}. This section is empty because the
+              query failed, not because none are booked.
+            </p>
+          )}
+          {!jobsError && siteJobs.length === 0 && (
+            <div className="empty-state">No additional visits booked for this project.</div>
+          )}
+          {jobsPerSite.size > 1 && (
+            <p className="hint" style={{ marginTop: 0 }}>
+              {[...jobsPerSite.entries()].map(([name, n]) => `${name} ×${n}`).join(' · ')}
+            </p>
+          )}
+          {siteJobs.map((j) => {
+            const extraDays = (j.extra_dates || []).length;
+            const people = (j.engineer_ids || []).map((eid) => engineerName[eid]).filter(Boolean);
+            const meta = [
+              j.job_date
+                ? `${formatDate(j.job_date)}${extraDays ? ` (+${extraDays} more day${extraDays === 1 ? '' : 's'})` : ''} · ${formatTimeRange(j.start_time, j.end_time)}`
+                : 'Not dated yet',
+              jobSiteName(j) ? `Site: ${jobSiteName(j)}` : null,
+              j.team || null,
+              people.length ? people.join(', ') : null,
+            ].filter(Boolean).join(' · ');
+            return (
+              <a
+                className="sub-row"
+                key={j.id}
+                href={`/projects/schedule?job=${j.id}`}
+                style={j.status === 'cancelled' ? { opacity: 0.55 } : undefined}
+              >
+                <div>
+                  <div className="site">
+                    {j.title}
+                    <span className={`cal-job-kind kind-${j.kind}`}>{KIND_LABELS[j.kind] || 'Job'}</span>
+                  </div>
+                  <div className="meta">{meta}</div>
+                </div>
+                <div className="count">
+                  {j.status === 'complete' ? 'Done' : j.status === 'cancelled' ? 'Cancelled' : 'Planned'}
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </CollapsibleSection>
 
       <CollapsibleSection id="client" label="client view">
         <ProjectClientPanel
