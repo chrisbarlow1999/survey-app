@@ -7,7 +7,7 @@ import { logProjectActivity } from '../lib/logProjectActivity';
 import { formatDate, formatDateTime } from '../lib/formatDate';
 import { PROJECT_STATUSES, PROJECT_PRIORITIES, statusLabel, statusTone, priorityLabel } from '../lib/projectStatus';
 import { screenLabel } from '../lib/screenCount';
-import { formatGBP } from '../lib/money';
+import { formatGBPExact } from '../lib/money';
 import { companyOptions } from '../lib/engineerCompanies';
 import { contentRequested } from '../lib/intakeQuestions';
 import { useEngineerCompanies } from '../lib/useEngineerCompanies';
@@ -152,7 +152,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
       return { action: 'Screen count changed', detail: show(from) + ' → ' + show(to) };
     }
     if (key === 'value_gbp') {
-      const show = (v) => (v === '' || v == null ? 'Not quoted' : formatGBP(v));
+      const show = (v) => (v === '' || v == null ? 'Not quoted' : formatGBPExact(v));
       return { action: 'Value changed', detail: show(from) + ' → ' + show(to) };
     }
     if (key === 'priority') {
@@ -230,7 +230,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     // null. Sending '' would be rejected outright, and sending 0 would claim
     // the project needs no screens.
     const toWrite = (key === 'screen_count' || key === 'value_gbp')
-      ? (value === '' ? null : Number(value))
+      ? (value === '' ? null : key === 'value_gbp' ? Math.round(Number(value) * 100) / 100 : Number(value))
       : (nullable.includes(key) ? (value || null) : value);
     const patch = { [key]: toWrite };
     if (key === 'install_date' && !toWrite) {
@@ -559,7 +559,8 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
               type="number"
               min="0"
               max="10000000"
-              step="1"
+              step="0.01"
+              inputMode="decimal"
               placeholder="Not quoted"
               key={`value-${values.value_gbp}`}
               defaultValue={values.value_gbp}
@@ -567,7 +568,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
             />
           ) : (
-            <div className="v">{formatGBP(values.value_gbp === '' ? null : values.value_gbp)}</div>
+            <div className="v">{formatGBPExact(values.value_gbp === '' ? null : values.value_gbp)}</div>
           )}
         </div>
         {/* A project with sites is booked site by site (migration 046), in

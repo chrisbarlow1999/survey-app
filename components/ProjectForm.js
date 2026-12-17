@@ -78,7 +78,8 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
         // Null, not 0, when left blank: the pipeline figure reports
         // "not estimated yet" separately from "no screens needed".
         screen_count: form.screenCount === '' ? null : Number(form.screenCount),
-        value_gbp: form.valueGbp === '' ? null : Number(form.valueGbp),
+        // To the penny (the column is numeric(12,2)).
+        value_gbp: form.valueGbp === '' ? null : Math.round(Number(form.valueGbp) * 100) / 100,
         owner_id: form.ownerId || null,
         attachments: savedAttachments,
       };
@@ -264,7 +265,8 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
               type="number"
               min="0"
               max="10000000"
-              step="1"
+              step="0.01"
+              inputMode="decimal"
               placeholder="Leave blank until quoted"
               value={form.valueGbp}
               onChange={(e) => setField('valueGbp', e.target.value)}
