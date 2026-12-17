@@ -3,7 +3,7 @@ import { Pagination } from '../../../components/Pagination';
 import { PAGE_SIZE, resolveProjectSort, parsePage } from '../../../lib/listQuery';
 import { formatDate } from '../../../lib/formatDate';
 import { applyArchiveFilter } from '../../../components/ArchiveFilter';
-import { statusLabel, statusTone, isClosed, applyStatusFilter } from '../../../lib/projectStatus';
+import { statusLabel, statusTone, isClosed, applyStatusFilter, CLOSED_STATUSES } from '../../../lib/projectStatus';
 import { ProjectFilters } from '../../../components/ProjectFilters';
 import { projectHref } from '../../../lib/projectBackLink';
 import { ProjectViewTabs } from '../../../components/ProjectViewTabs';
@@ -56,12 +56,41 @@ export default async function ProjectsPage({ searchParams }) {
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
   // The stats row deliberately counts open work rather than "this month" — a
-  // project list is about what's outstanding, not throughput.
+  // project list is about what's outstanding, not throughput. It follows the
+  // client, sector, owner and search filters, so picking a client shows that
+  // client's figures (as the Table view's totals do). It stays on open,
+  // unarchived work whatever the status filter says: "Open Projects" showing
+  // a count of completed ones would be wrong.
+  //
+  // `col` prefixes the column names, for the task count, which filters on its
+  // project through the embed (projects!inner).
+  const scope = (qb, col = '') => {
+    if (clientId) qb = qb.eq(`${col}client_id`, clientId);
+    if (sectorId) qb = qb.eq(`${col}sector_id`, sectorId);
+    if (owner === 'none') qb = qb.is(`${col}owner_id`, null);
+    else if (owner) qb = qb.eq(`${col}owner_id`, owner);
+    if (q) {
+      const safeQ = q.replace(/[",()]/g, '');
+      const cond = `title.ilike."%${safeQ}%",reference.ilike."%${safeQ}%",site_location.ilike."%${safeQ}%"`;
+      qb = col ? qb.or(cond, { referencedTable: 'projects' }) : qb.or(cond);
+    }
+    return qb;
+  };
+  const closedList = `(${CLOSED_STATUSES.join(',')})`;
   const [{ data: projects, error, count }, { data: clients }, { data: statsRows }, { data: openTasks }, { data: owners }, sectors] = await Promise.all([
     query,
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
-    supabase.from('projects').select(`status, screen_count, value_gbp, clients(name), ${SECTOR_EMBED}`).is('archived_at', null),
-    supabase.from('project_tasks').select('id').is('completed_at', null),
+    scope(supabase.from('projects').select(`status, screen_count, value_gbp, clients(name), ${SECTOR_EMBED}`).is('archived_at', null)),
+    // Open tasks on the open projects counted beside it.
+    scope(
+      supabase
+        .from('project_tasks')
+        .select('id, projects!inner(id)')
+        .is('completed_at', null)
+        .is('projects.archived_at', null)
+        .not('projects.status', 'in', closedList),
+      'projects.'
+    ),
     supabase.from('profiles').select('id, full_name, email').in('role', OWNER_ROLES).eq('active', true).order('full_name', { ascending: true }),
     loadSectors(supabase),
   ]);

@@ -1,9 +1,34 @@
 import './globals.css';
 import { SeasonalTheme } from '../components/SeasonalTheme';
 
+// The site's own address, for link previews: WhatsApp, Teams and the rest need
+// the share image as a full URL. NEXT_PUBLIC_APP_URL if set in Vercel, else
+// Vercel's production domain (a system variable it provides automatically).
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL
+  || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
+
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'ScreenFlow',
   description: 'Surveys, installs, engineer visits and project management for digital signage',
+  // The picture shown when a link is shared (WhatsApp, Teams, iMessage...):
+  // the grey-text logo on white, since the white tab icon vanishes on the
+  // white preview card. Logo centred so a square crop still shows all of it.
+  // Rename the file (or bump ?v=) if it changes: apps cache previews hard.
+  openGraph: {
+    type: 'website',
+    siteName: 'ScreenFlow',
+    title: 'ScreenFlow',
+    description: 'Surveys, installs, engineer visits and project management for digital signage',
+    images: [
+      { url: '/brand/sf-share.png?v=1', width: 1200, height: 630, alt: 'ScreenFlow' },
+      { url: '/brand/sf-share-square.png?v=1', width: 600, height: 600, alt: 'ScreenFlow' },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    images: ['/brand/sf-share.png?v=1'],
+  },
   // The tab icon, named explicitly. Browsers cache tab icons hard, so if it
   // changes again give the file a new name (or bump ?v=) rather than
   // overwriting it, or people keep seeing the old one.
