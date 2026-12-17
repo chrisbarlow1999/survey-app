@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { logProjectActivity } from '../lib/logProjectActivity';
 import { formatDate, formatDateTime } from '../lib/formatDate';
-import { PROJECT_STATUSES, PROJECT_PRIORITIES, statusLabel, statusTone, priorityLabel } from '../lib/projectStatus';
+import { statusesFor, projectKind, CONTENT_TYPES, PROJECT_PRIORITIES, statusLabel, statusTone, priorityLabel } from '../lib/projectStatus';
 import { screenLabel } from '../lib/screenCount';
 import { formatGBPExact } from '../lib/money';
 import { companyOptions } from '../lib/engineerCompanies';
@@ -62,8 +62,13 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
   const companies = useEngineerCompanies();
   const engineers = useEngineers();
   const router = useRouter();
+  // Content jobs (migration 066) have their own stages and a content type,
+  // and none of the site, survey, install or screens fields.
+  const kind = projectKind(project);
+  const isContent = kind === 'content';
 
   const [values, setValues] = useState({
+    content_type: project.content_type || '',
     title: project.title || '',
     reference: project.reference || '',
     site_location: project.site_location || '',
@@ -155,6 +160,9 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
       const show = (v) => (v === '' || v == null ? 'Not quoted' : formatGBPExact(v));
       return { action: 'Value changed', detail: show(from) + ' → ' + show(to) };
     }
+    if (key === 'content_type') {
+      return { action: 'Content type changed', detail: `${from || 'Not set'} → ${to || 'Not set'}` };
+    }
     if (key === 'priority') {
       return { action: 'Priority changed', detail: `${priorityLabel(from)} → ${priorityLabel(to)}` };
     }
@@ -225,7 +233,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
       ...(key === 'client_id' ? { sector_id: '' } : {}),
     }));
 
-    const nullable = ['reference', 'site_location', 'address', 'description', 'due_date', 'survey_date', 'survey_company', 'install_date', 'install_company', 'install_start_time', 'install_end_time', 'owner_id', 'requested_by', 'requester_email', 'screen_count', 'value_gbp', 'sector_id'];
+    const nullable = ['content_type', 'reference', 'site_location', 'address', 'description', 'due_date', 'survey_date', 'survey_company', 'install_date', 'install_company', 'install_start_time', 'install_end_time', 'owner_id', 'requested_by', 'requester_email', 'screen_count', 'value_gbp', 'sector_id'];
     // screen_count is an integer column, so a cleared box has to be written as
     // null. Sending '' would be rejected outright, and sending 0 would claim
     // the project needs no screens.
@@ -456,7 +464,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
         {selectField({
           label: 'Status',
           fieldKey: 'status',
-          options: PROJECT_STATUSES.map((s) => ({ value: s.key, label: s.label })),
+          options: statusesFor(kind).map((s) => ({ value: s.key, label: s.label })),
         })}
         {selectField({
           label: 'Owner',
@@ -477,6 +485,13 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
           options: [{ value: '', label: 'None' }, ...clientSectors.map((s) => ({ value: s.id, label: s.name }))],
           render: sectorName,
         })}
+        {isContent && selectField({
+          label: 'Content Type',
+          fieldKey: 'content_type',
+          // Keeps a type no longer in the list selectable, so it isn't lost.
+          options: [{ value: '', label: 'Not set' }, ...[...new Set([...CONTENT_TYPES, ...(values.content_type ? [values.content_type] : [])])].map((c) => ({ value: c, label: c }))],
+          render: (v) => v || 'Not set',
+        })}
         {selectField({
           label: 'Priority',
           fieldKey: 'priority',
@@ -488,7 +503,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
             site in the Sites panel, so here it gets the install summary and
             the overall go-live date only. */}
         <div className="project-dates">
-          {sites.length === 0 && (
+          {!isContent && sites.length === 0 && (
             <div className={`kv inline-kv${savingKey === 'survey_date' ? ' saving' : ''}`}>
               <div className="k" title="When the site survey is booked">Survey Date</div>
               {canEdit ? (
@@ -498,8 +513,8 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
               )}
             </div>
           )}
-          {sites.length > 0 && <InstallSummary sites={sites} />}
-          {sites.length === 0 && (
+          {!isContent && sites.length > 0 && <InstallSummary sites={sites} />}
+          {!isContent && sites.length === 0 && (
             <div className={`kv inline-kv${savingKey === 'install_date' ? ' saving' : ''}`}>
               <div className="k" title="When engineers are booked to fit it. Separate from the go-live date.">Install Date</div>
               {canEdit ? (
@@ -516,7 +531,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
             </div>
           )}
           <div className={`kv inline-kv${savingKey === 'due_date' ? ' saving' : ''}`}>
-            <div className="k" title="When the screens need to be live">Due Date (go-live)</div>
+            <div className="k" title={isContent ? 'When the content needs to be live on screen' : 'When the screens need to be live'}>{isContent ? 'Due Live' : 'Due Date (go-live)'}</div>
             {canEdit ? (
               <DateSaveInput className="inline-select" value={values.due_date} onSave={(v) => save('due_date', v || '')} />
             ) : (
@@ -528,7 +543,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
             management reports on, so it's always visible and always ready to
             type into, the same as Due Date. Saves on blur rather than on every
             keystroke. */}
-        <div className={`kv inline-kv${savingKey === 'screen_count' ? ' saving' : ''}`}>
+        {!isContent && <div className={`kv inline-kv${savingKey === 'screen_count' ? ' saving' : ''}`}>
           <div className="k" title={surveyedScreens > 0 ? 'Forecast for the pipeline. The surveyed figure is what engineers have actually recorded.' : undefined}>
             Screens{surveyedScreens > 0 ? ` · ${surveyedScreens} surveyed` : ''}
           </div>
@@ -550,7 +565,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
           ) : (
             <div className="v">{screenLabel(values.screen_count === '' ? null : values.screen_count)}</div>
           )}
-        </div>
+        </div>}
         <div className={`kv inline-kv${savingKey === 'value_gbp' ? ' saving' : ''}`}>
           <div className="k" title="What the job has been quoted at. Leave blank until it has been.">Value</div>
           {canEdit ? (
@@ -574,7 +589,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
         {/* A project with sites is booked site by site (migration 046), in
             the Sites panel. Its own install fields are then a summary kept in
             step by the database, so they're shown, not edited, here. */}
-        {sites.length === 0 && (<>
+        {!isContent && sites.length === 0 && (<>
         {/* Survey and install can be different teams (migration 057); our
             own engineers are picked by name. */}
         {'survey_company' in project && selectField({
@@ -639,11 +654,11 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
         </div>
         </>)}
         {textField({ label: 'Reference', fieldKey: 'reference', placeholder: 'Add a job number…' })}
-        {textField({ label: 'Site', fieldKey: 'site_location', placeholder: 'Add a site…' })}
-        {textField({ label: 'Address', fieldKey: 'address', placeholder: 'Add an address…', multiline: true })}
+        {!isContent && textField({ label: 'Site', fieldKey: 'site_location', placeholder: 'Add a site…' })}
+        {!isContent && textField({ label: 'Address', fieldKey: 'address', placeholder: 'Add an address…', multiline: true })}
       </div>
 
-      {textField({ label: 'Description', fieldKey: 'description', placeholder: 'Add a description…', multiline: true })}
+      {textField({ label: isContent ? 'Brief' : 'Description', fieldKey: 'description', placeholder: isContent ? 'Add the brief…' : 'Add a description…', multiline: true })}
 
       <div className="kv-grid">
         {textField({ label: 'Requested By', fieldKey: 'requested_by', placeholder: 'Add a name…' })}

@@ -240,6 +240,8 @@ export function ExportCsvButton({ kind, filters, role }) {
       let query = applyArchiveFilter(supabase.from(recordTable(config.table, role)).select(config.select), filters.archived);
       if (filters.clientId) query = query.eq('client_id', filters.clientId);
       if (filters.sectorId) query = query.eq('sector_id', filters.sectorId);
+      // The projects export is the screens list's; content jobs (066) are left out.
+      if (config.table === 'projects') query = query.eq('kind', 'screens');
       if (config.dateColumn && filters.from) query = query.gte(config.dateColumn, filters.from);
       if (config.dateColumn && filters.to) query = query.lte(config.dateColumn, filters.to);
       // Projects-only filters. Harmless for the other kinds, which never send them.

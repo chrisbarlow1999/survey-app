@@ -62,7 +62,7 @@ export default async function HomePage() {
     { count: visitsThisMonth },
   ] = await Promise.all([
     isClientViewer ? none : supabase
-      .from('projects').select('id, status, due_date, owner_id, screen_count, value_gbp')
+      .from('projects').select('id, status, due_date, owner_id, screen_count, value_gbp').eq('kind', 'screens')
       .is('archived_at', null).not('status', 'in', closed),
     isClientViewer ? none : supabase
       .from('project_tasks')

@@ -41,6 +41,8 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
 
   const [newName, setNewName] = useState('');
   const [newClient, setNewClient] = useState('');
+  // 'screens' or 'content' (migration 066): which kind of job it's offered for.
+  const [newKind, setNewKind] = useState('screens');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState(null);
@@ -82,7 +84,8 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
     setError('');
     const { data, error: insErr } = await supabase
       .from('project_templates')
-      .insert({ name, client_id: newClient || null })
+      // kind only when it's content, so this still works before migration 066.
+      .insert({ name, client_id: newClient || null, ...(newKind === 'content' ? { kind: 'content' } : {}) })
       .select('id')
       .single();
     setBusy(false);
@@ -94,6 +97,7 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
     if (isSuperAdmin) logAdminAction(supabase, 'create_project_template', name);
     setNewName('');
     setNewClient('');
+    setNewKind('screens');
     setOpenId(data.id);
     router.refresh();
   }
@@ -122,7 +126,9 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
     // current holder first rather than letting the write bounce.
     if (!t.is_default) {
       const scope = supabase.from('project_templates').update({ is_default: false }).eq('is_default', true);
-      await (t.client_id ? scope.eq('client_id', t.client_id) : scope.is('client_id', null));
+      // One per kind as well (066), so a content default doesn't knock out the screens one.
+      const kindScope = t.kind ? scope.eq('kind', t.kind) : scope;
+      await (t.client_id ? kindScope.eq('client_id', t.client_id) : kindScope.is('client_id', null));
     }
     const { error: updErr } = await supabase
       .from('project_templates')
@@ -251,6 +257,7 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
         priority: t.priority || 'normal',
         default_owner_id: t.default_owner_id || null,
         attachments: t.attachments || [],
+        ...(t.kind === 'content' ? { kind: 'content' } : {}),
       })
       .select('id')
       .single();
@@ -348,6 +355,13 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
           <label>Applies To</label>
           <SearchSelect ariaLabel="Client" value={newClient} onChange={setNewClient} emptyLabel="All clients" options={clientOptions(scopeClients)} placeholder="Type the client's name…" />
         </div>
+        <div className="field" style={{ flex: '1 1 150px' }}>
+          <label>For</label>
+          <select value={newKind} onChange={(e) => setNewKind(e.target.value)}>
+            <option value="screens">Screens projects</option>
+            <option value="content">Content jobs</option>
+          </select>
+        </div>
         <button className="btn btn-primary" type="submit" disabled={busy}>Add Template</button>
       </form>
       )}
@@ -372,6 +386,7 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
               <span className="client-badge">
                 {t.client_id ? (clients.find((c) => c.id === t.client_id)?.name || 'Unknown client') : 'All clients'}
               </span>
+              {t.kind === 'content' && <span className="client-badge content-badge">Content</span>}
               {t.is_default && <span className="client-badge intake-badge">Auto-applied</span>}
               {by && <span className="template-by">by {by}</span>}
               {isSuperAdmin && (
@@ -423,6 +438,15 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
                       placeholder="Type the client's name…"
                     />
                   </div>
+                  {'kind' in t && (
+                    <div className="field" style={{ flex: '1 1 150px' }}>
+                      <label>For</label>
+                      <select value={valueOf(t, 'kind') || 'screens'} onChange={(e) => patch(t, 'kind', e.target.value)}>
+                        <option value="screens">Screens projects</option>
+                        <option value="content">Content jobs</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 <div className="field-row">

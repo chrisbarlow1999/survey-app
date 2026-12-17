@@ -8,11 +8,19 @@ import { createClient } from '../lib/supabaseClient';
 import { AttachmentPicker } from './AttachmentPicker';
 import { uploadAttachments, newAttachmentItems } from '../lib/uploadAttachments';
 import { logProjectActivity } from '../lib/logProjectActivity';
-import { PROJECT_STATUSES, PROJECT_PRIORITIES } from '../lib/projectStatus';
+import { statusesFor, firstStatus, PROJECT_PRIORITIES, CONTENT_TYPES } from '../lib/projectStatus';
+import { formatDate } from '../lib/formatDate';
 
 // Create only. Editing happens in place on the project page itself — there is
 // no Edit screen any more, so nothing here needs an update branch.
-export function ProjectForm({ clients, sectors = [], owners, templates, actorName, userId }) {
+//
+// kind 'content' (migration 066) makes a content job: its own stages, a content
+// type and optional links to the screens project, event or menu venue it's
+// for, and none of the site, install or screens fields.
+export function ProjectForm({ clients, sectors = [], owners, templates, actorName, userId, kind = 'screens', parentProjects = [], events = [], menuVenues = [], initial = {} }) {
+  const isContent = kind === 'content';
+  const noun = isContent ? 'content job' : 'project';
+  const listHref = isContent ? '/content-jobs' : '/projects';
   const supabase = createClient();
   const router = useRouter();
 
@@ -26,7 +34,11 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
     description: '',
     requestedBy: '',
     requesterEmail: '',
-    status: 'new',
+    status: firstStatus(kind),
+    contentType: '',
+    parentProjectId: '',
+    eventId: '',
+    menuVenueId: '',
     priority: 'normal',
     dueDate: '',
     screenCount: '',
@@ -36,13 +48,19 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
     // projects being raised with nobody answerable for them.
     ownerId: userId,
     templateId: '',
+    // Prefilled when started from a project or an event (?project= / ?event=).
+    ...initial,
   });
   const [attachments, setAttachments] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   // Templates scoped to the chosen client, plus the all-client ones.
-  const availableTemplates = templates.filter((t) => !t.client_id || t.client_id === form.clientId);
+  const availableTemplates = templates.filter((t) => (t.kind || 'screens') === kind && (!t.client_id || t.client_id === form.clientId));
+  // Links offered are the chosen client's own.
+  const clientProjects = parentProjects.filter((x) => x.client_id === form.clientId);
+  const clientEvents = events.filter((x) => x.client_id === form.clientId);
+  const clientMenuVenues = menuVenues.filter((x) => x.client_id === form.clientId);
   const clientSectors = sectors.filter((s) => s.client_id === form.clientId);
 
   function setField(key, value) {
@@ -53,7 +71,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
     e.preventDefault();
     setError('');
     if (!form.title || !form.clientId) {
-      setError('Please give the project a title and pick a client.');
+      setError(`Please give the ${noun} a title and pick a client.`);
       return;
     }
     setSubmitting(true);
@@ -82,6 +100,19 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
         value_gbp: form.valueGbp === '' ? null : Math.round(Number(form.valueGbp) * 100) / 100,
         owner_id: form.ownerId || null,
         attachments: savedAttachments,
+        // Content jobs only; screens projects leave kind to its default so this
+        // form keeps working before migration 066.
+        ...(isContent ? {
+          kind: 'content',
+          content_type: form.contentType || null,
+          parent_project_id: form.parentProjectId || null,
+          event_id: form.eventId || null,
+          menu_venue_id: form.menuVenueId || null,
+          site_location: null,
+          address: null,
+          install_date: null,
+          screen_count: null,
+        } : {}),
       };
 
       function ownerName(id) {
@@ -114,7 +145,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
       await logProjectActivity(supabase, {
         projectId: data.id,
         actorName,
-        action: 'Project created',
+        action: isContent ? 'Content job created' : 'Project created',
         detail: `Created manually · owner ${ownerName(payload.owner_id)}`,
       });
 
@@ -146,7 +177,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
       router.refresh();
     } catch (err) {
       console.error(err);
-      setError('Something went wrong saving this project. Please try again.');
+      setError(`Something went wrong saving this ${noun}. Please try again.`);
       setSubmitting(false);
     }
   }
@@ -154,11 +185,11 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
   return (
     <form onSubmit={handleSubmit}>
       <div className="panel">
-        <h2>Project Details</h2>
+        <h2>{isContent ? 'Content Job Details' : 'Project Details'}</h2>
         <div className="field-row">
           <div className="field" style={{ flex: 3, minWidth: 260 }}>
             <label className="req">Title</label>
-            <input value={form.title} onChange={(e) => setField('title', e.target.value)} placeholder="e.g. Compass — 12 site screen rollout" />
+            <input value={form.title} onChange={(e) => setField('title', e.target.value)} placeholder={isContent ? 'e.g. Starbucks — winter menu boards' : 'e.g. Compass — 12 site screen rollout'} />
           </div>
           <div className="field" style={{ flex: 1, minWidth: 160 }}>
             <label>Reference</label>
@@ -172,7 +203,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
               ariaLabel="Client"
               value={form.clientId}
               // A sector belongs to one client, so a new client starts with none.
-              onChange={(v) => setForm((f) => ({ ...f, clientId: v, sectorId: '' }))}
+              onChange={(v) => setForm((f) => ({ ...f, clientId: v, sectorId: '', parentProjectId: '', eventId: '', menuVenueId: '' }))}
               options={clientOptions(clients)}
               placeholder="Type the client's name…"
             />
@@ -186,11 +217,48 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
               </select>
             </div>
           )}
-          <div className="field" style={{ flex: 2, minWidth: 220 }}>
-            <label>Site Name</label>
-            <input value={form.siteLocation} onChange={(e) => setField('siteLocation', e.target.value)} />
-          </div>
+          {isContent ? (
+            <div className="field" style={{ flex: 2, minWidth: 220 }}>
+              <label>Content Type</label>
+              <select value={form.contentType} onChange={(e) => setField('contentType', e.target.value)}>
+                <option value="">Not set</option>
+                {CONTENT_TYPES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+          ) : (
+            <div className="field" style={{ flex: 2, minWidth: 220 }}>
+              <label>Site Name</label>
+              <input value={form.siteLocation} onChange={(e) => setField('siteLocation', e.target.value)} />
+            </div>
+          )}
         </div>
+        {isContent && (
+          <div className="field-row">
+            <div className="field" style={{ flex: 1, minWidth: 220 }}>
+              <label>For Screens Project</label>
+              <select value={form.parentProjectId} onChange={(e) => setField('parentProjectId', e.target.value)} disabled={!form.clientId}>
+                <option value="">{form.clientId ? 'None' : 'Pick a client first'}</option>
+                {clientProjects.map((x) => <option key={x.id} value={x.id}>{x.reference ? `${x.reference} · ` : ''}{x.title}</option>)}
+              </select>
+            </div>
+            <div className="field" style={{ flex: 1, minWidth: 220 }}>
+              <label>For Event</label>
+              <select value={form.eventId} onChange={(e) => setField('eventId', e.target.value)} disabled={!form.clientId}>
+                <option value="">{form.clientId ? 'None' : 'Pick a client first'}</option>
+                {clientEvents.map((x) => <option key={x.id} value={x.id}>{formatDate(x.event_date)} · {x.title}{x.venue ? ` (${x.venue})` : ''}</option>)}
+              </select>
+            </div>
+            {clientMenuVenues.length > 0 && (
+              <div className="field" style={{ flex: 1, minWidth: 200 }}>
+                <label>For Menu Venue</label>
+                <select value={form.menuVenueId} onChange={(e) => setField('menuVenueId', e.target.value)}>
+                  <option value="">None</option>
+                  {clientMenuVenues.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+              </div>
+            )}
+          </div>
+        )}
         <div className="field-row">
           <div className="field" style={{ flex: '1 1 100%' }}>
             <label>Start From a Template</label>
@@ -203,20 +271,22 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
               ))}
             </select>
             <p className="hint" style={{ margin: '4px 0 0' }}>
-              Copies a standard checklist onto the project. Pick a client first to see templates
+              Copies a standard checklist onto the {noun}. Pick a client first to see templates
               scoped to them.
             </p>
           </div>
         </div>
-        <div className="field-row">
-          <div className="field" style={{ flex: '1 1 100%' }}>
-            <label>Address</label>
-            <input value={form.address} onChange={(e) => setField('address', e.target.value)} />
+        {!isContent && (
+          <div className="field-row">
+            <div className="field" style={{ flex: '1 1 100%' }}>
+              <label>Address</label>
+              <input value={form.address} onChange={(e) => setField('address', e.target.value)} />
+            </div>
           </div>
-        </div>
+        )}
         <div className="field-row">
           <div className="field" style={{ flex: '1 1 100%' }}>
-            <label>Description</label>
+            <label>{isContent ? 'Brief' : 'Description'}</label>
             <textarea value={form.description} onChange={(e) => setField('description', e.target.value)} />
           </div>
         </div>
@@ -225,7 +295,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
       <div className="panel">
         <h2>Ownership &amp; Scheduling</h2>
         <p className="hint">
-          The owner is the internal person answerable for this project. Tasks below sit under
+          The owner is the internal person answerable for this {noun}. Tasks below sit under
           them — they don&apos;t get owners of their own.
         </p>
         <div className="field-row">
@@ -241,7 +311,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
           <div className="field">
             <label>Status</label>
             <select value={form.status} onChange={(e) => setField('status', e.target.value)}>
-              {PROJECT_STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+              {statusesFor(kind).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
           </div>
           <div className="field">
@@ -251,14 +321,14 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
             </select>
           </div>
           <div className="field">
-            <label>Due Date</label>
+            <label>{isContent ? 'Due Live' : 'Due Date'}</label>
             <input type="date" min="2000-01-01" max="2100-12-31" value={form.dueDate} onChange={(e) => setField('dueDate', e.target.value)} />
           </div>
-          <div className="field">
+          {!isContent && <div className="field">
             <label>Install Date</label>
             <input type="date" min="2000-01-01" max="2100-12-31" value={form.installDate} onChange={(e) => setField('installDate', e.target.value)} />
             <p className="hint">When engineers are booked. Leave blank until it&apos;s scheduled.</p>
-          </div>
+          </div>}
           <div className="field">
             <label>Value (£)</label>
             <input
@@ -272,7 +342,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
               onChange={(e) => setField('valueGbp', e.target.value)}
             />
           </div>
-          <div className="field">
+          {!isContent && <div className="field">
             <label>Screens</label>
             <input
               type="number"
@@ -284,13 +354,13 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
               onChange={(e) => setField('screenCount', e.target.value)}
             />
             <p className="hint">Best estimate is fine — it feeds the pipeline figures and can be changed later.</p>
-          </div>
+          </div>}
         </div>
       </div>
 
       <div className="panel">
         <h2>Requested By</h2>
-        <p className="hint">Who asked for this. Filled in automatically when a project comes in through a client request link.</p>
+        <p className="hint">Who asked for this.{isContent ? '' : ' Filled in automatically when a project comes in through a client request link.'}</p>
         <div className="field-row">
           <div className="field"><label>Name</label><input value={form.requestedBy} onChange={(e) => setField('requestedBy', e.target.value)} /></div>
           <div className="field"><label>Email</label><input type="email" value={form.requesterEmail} onChange={(e) => setField('requesterEmail', e.target.value)} /></div>
@@ -313,9 +383,9 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
 
       {error && <p className="error-text">{error}</p>}
       <div className="actions-row">
-        <button className="btn btn-ghost" type="button" onClick={() => router.push('/projects')}>Cancel</button>
+        <button className="btn btn-ghost" type="button" onClick={() => router.push(listHref)}>Cancel</button>
         <button className="btn btn-primary" type="submit" disabled={submitting}>
-          {submitting ? 'Creating…' : 'Create Project'}
+          {submitting ? 'Creating…' : isContent ? 'Create Content Job' : 'Create Project'}
         </button>
       </div>
     </form>

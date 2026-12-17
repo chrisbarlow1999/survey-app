@@ -17,16 +17,20 @@ import { CollapsibleSection, SectionControls } from '../../../../components/Coll
 import { canEditRole, OWNER_ROLES } from '../../../../lib/roles';
 import { KIND_LABELS, formatTimeRange } from '../../../../lib/installCalendar';
 import { ProjectSurveyChargeRow } from '../../../../components/ProjectSurveyChargeRow';
+import { statusLabel, statusTone, projectKind } from '../../../../lib/projectStatus';
 
 export const dynamic = 'force-dynamic';
 
-const SECTION_IDS = ['details', 'survey-counts', 'sites', 'site-visits', 'client', 'attachments', 'tasks', 'site-records', 'notes'];
+const SECTION_IDS = ['details', 'content-jobs', 'survey-counts', 'sites', 'site-visits', 'client', 'attachments', 'tasks', 'site-records', 'notes'];
+// Content jobs (migration 066) have none of the site, survey or install sections.
+const CONTENT_SECTION_IDS = ['details', 'links', 'attachments', 'tasks', 'notes'];
 
 export default async function ProjectPage({ params, searchParams }) {
   const { id } = await params;
   // Where to go back to. Rebuilt from an allowlist rather than followed as
   // given — see lib/projectBackLink.js.
-  const backHref = parseReturnHref((await searchParams)?.back);
+  const rawBack = (await searchParams)?.back;
+  let backHref = parseReturnHref(rawBack);
   const supabase = await createClient();
 
   const { data: project, error } = await supabase
@@ -43,6 +47,10 @@ export default async function ProjectPage({ params, searchParams }) {
       </main>
     );
   }
+
+  const isContent = projectKind(project) === 'content';
+  // Opened directly, a content job goes back to the content list.
+  if (isContent && !rawBack) backHref = '/content-jobs';
 
   const { data: { user } } = await supabase.auth.getUser();
   const { data: myProfile } = await supabase.from('profiles').select('full_name, email, role').eq('id', user.id).single();
@@ -97,8 +105,26 @@ export default async function ProjectPage({ params, searchParams }) {
     // The same, by the project's or a site's own Survey date (migration 065).
     supabase.from('project_survey_charge_flags').select('kind, flag_id, project_site_id, site_name, survey_date, chargeable_from').eq('project_id', id),
   ]);
-  const chargeFlags = canEdit ? (chargeFlagRows || []) : [];
-  const dateFlags = canEdit ? (dateFlagRows || []) : [];
+  const chargeFlags = canEdit && !isContent ? (chargeFlagRows || []) : [];
+  const dateFlags = canEdit && !isContent ? (dateFlagRows || []) : [];
+
+  // Content jobs (migration 066). A screens project lists the content jobs made
+  // for it; a content job shows what it's for. Both error, and so show nothing,
+  // until 066 has run.
+  const [{ data: childJobs }, { data: parentProject }, { data: linkedEvent }, { data: linkedMenuVenue }] = await Promise.all([
+    isContent
+      ? { data: [] }
+      : supabase.from('projects').select('id, title, reference, status, content_type, due_date').eq('parent_project_id', project.id).is('archived_at', null).order('created_at', { ascending: false }),
+    isContent && project.parent_project_id
+      ? supabase.from('projects').select('id, title, reference, status').eq('id', project.parent_project_id).maybeSingle()
+      : { data: null },
+    isContent && project.event_id
+      ? supabase.from('venue_events').select('id, title, event_date, end_date, event_venues(name)').eq('id', project.event_id).maybeSingle()
+      : { data: null },
+    isContent && project.menu_venue_id
+      ? supabase.from('menu_venues').select('id, name').eq('id', project.menu_venue_id).maybeSingle()
+      : { data: null },
+  ]);
 
   const sites = await Promise.all(
     (siteRows || []).map(async (s) => ({
@@ -211,7 +237,7 @@ export default async function ProjectPage({ params, searchParams }) {
 
       {project.archived_at && (
         <div className="archived-banner">
-          This project is archived — it's hidden from the main list. Use Restore to bring it back.
+          This {isContent ? 'content job' : 'project'} is archived — it's hidden from the main list. Use Restore to bring it back.
         </div>
       )}
 
@@ -222,9 +248,9 @@ export default async function ProjectPage({ params, searchParams }) {
         <div className="project-col-main">
       {/* Every section can be minimised to its heading (CollapsibleSection),
           to cut the clutter when focusing on one thing. */}
-      <SectionControls ids={SECTION_IDS} />
+      <SectionControls ids={isContent ? CONTENT_SECTION_IDS : SECTION_IDS} />
 
-      <CollapsibleSection id="details" label="project details">
+      <CollapsibleSection id="details" label={isContent ? 'content job details' : 'project details'}>
         <ProjectDetailsPanel
           project={project}
           clients={clients || []}
@@ -236,6 +262,77 @@ export default async function ProjectPage({ params, searchParams }) {
           sites={sites}
         />
       </CollapsibleSection>
+
+      {isContent && (
+        <CollapsibleSection id="links" label="linked to">
+          <div className="panel">
+            <h2>Linked To</h2>
+            <p className="hint">What this content is for. Set when the job is created.</p>
+            {!parentProject && !linkedEvent && !linkedMenuVenue && (
+              <div className="empty-state">Not linked to a screens project, event or menu venue.</div>
+            )}
+            {parentProject && (
+              <a className="sub-row" href={`/projects/${parentProject.id}`}>
+                <div>
+                  <div className="site">{parentProject.title}</div>
+                  <div className="meta">{parentProject.reference ? `${parentProject.reference} · ` : ''}{statusLabel(parentProject.status)}</div>
+                </div>
+                <div className="count">Screens project</div>
+              </a>
+            )}
+            {linkedEvent && (
+              <a className="sub-row" href="/events">
+                <div>
+                  <div className="site">{linkedEvent.title}</div>
+                  <div className="meta">
+                    {formatDate(linkedEvent.event_date)}
+                    {linkedEvent.end_date && linkedEvent.end_date !== linkedEvent.event_date ? ` to ${formatDate(linkedEvent.end_date)}` : ''}
+                    {linkedEvent.event_venues?.name ? ` · ${linkedEvent.event_venues.name}` : ''}
+                  </div>
+                </div>
+                <div className="count">Event</div>
+              </a>
+            )}
+            {linkedMenuVenue && (
+              <a className="sub-row" href={`/menus/${linkedMenuVenue.id}`}>
+                <div><div className="site">{linkedMenuVenue.name}</div></div>
+                <div className="count">Menu venue</div>
+              </a>
+            )}
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {!isContent && (canEdit || (childJobs || []).length > 0) && (
+        <CollapsibleSection id="content-jobs" label="content jobs">
+          <div className="panel">
+            <h2>
+              Content Jobs
+              {(childJobs || []).length > 0 && <span className="panel-count">{childJobs.length}</span>}
+            </h2>
+            <p className="hint">Content being made for this project&apos;s screens.</p>
+            {(childJobs || []).map((c) => (
+              <a className="sub-row" key={c.id} href={`/projects/${c.id}`}>
+                <div>
+                  <div className="site">{c.title}</div>
+                  <div className="meta">
+                    {[c.reference, c.content_type, c.due_date ? `Due live ${formatDate(c.due_date)}` : null].filter(Boolean).join(' · ') || 'Content job'}
+                  </div>
+                </div>
+                <div className="count">
+                  <span className={`status-pill status-${statusTone(c.status)}`}>{statusLabel(c.status)}</span>
+                </div>
+              </a>
+            ))}
+            {(childJobs || []).length === 0 && <div className="empty-state">No content jobs for this project yet.</div>}
+            {canEdit && (
+              <div className="toolbar" style={{ margin: '10px 0 0' }}>
+                <a className="btn btn-ghost" href={`/content-jobs/new?project=${project.id}`}>+ New Content Job</a>
+              </div>
+            )}
+          </div>
+        </CollapsibleSection>
+      )}
 
       {(chargeFlags.length > 0 || dateFlags.length > 0 || decidedDateCharges.length > 0) && (
         <div className="panel charge-flag-panel">
@@ -280,7 +377,7 @@ export default async function ProjectPage({ params, searchParams }) {
         </div>
       )}
 
-      {(surveys || []).length > 0 && (
+      {!isContent && (surveys || []).length > 0 && (
         <CollapsibleSection id="survey-counts" label="survey counts">
           <SurveyCountPanel
             projectId={project.id}
@@ -291,7 +388,7 @@ export default async function ProjectPage({ params, searchParams }) {
         </CollapsibleSection>
       )}
 
-      {!sitesError && (
+      {!isContent && !sitesError && (
         <CollapsibleSection id="sites" label="sites">
           <ProjectSitesPanel
             project={project}
@@ -303,7 +400,7 @@ export default async function ProjectPage({ params, searchParams }) {
         </CollapsibleSection>
       )}
 
-      <CollapsibleSection id="site-visits" label="additional site visits">
+      {!isContent && <CollapsibleSection id="site-visits" label="additional site visits">
         <div className="panel">
           <h2>
             Additional Site Visits
@@ -359,9 +456,9 @@ export default async function ProjectPage({ params, searchParams }) {
             );
           })}
         </div>
-      </CollapsibleSection>
+      </CollapsibleSection>}
 
-      <CollapsibleSection id="client" label="client view">
+      {!isContent && <CollapsibleSection id="client" label="client view">
         <ProjectClientPanel
           project={project}
           ramsFiles={ramsFiles}
@@ -369,7 +466,7 @@ export default async function ProjectPage({ params, searchParams }) {
           actorName={actorName}
           readOnly={!canEdit}
         />
-      </CollapsibleSection>
+      </CollapsibleSection>}
 
       <CollapsibleSection id="attachments" label="attachments">
         <ProjectAttachments
@@ -390,7 +487,7 @@ export default async function ProjectPage({ params, searchParams }) {
         />
       </CollapsibleSection>
 
-      <CollapsibleSection id="site-records" label="site records">
+      {!isContent && <CollapsibleSection id="site-records" label="site records">
       <div className="panel">
         <h2>Site Records</h2>
         <p className="hint">
@@ -419,7 +516,7 @@ export default async function ProjectPage({ params, searchParams }) {
           </a>
         ))}
       </div>
-      </CollapsibleSection>
+      </CollapsibleSection>}
 
       {/* Collapsed by default — the trail matters when you're checking what
           happened, not every time you open a project. A native <details> keeps

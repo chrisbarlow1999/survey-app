@@ -192,7 +192,7 @@ export default async function ProjectSchedulePage({ searchParams }) {
   if (editingId || creating) {
     const [{ data: jobRow }, { data: projectRows }] = await Promise.all([
       editingId ? supabase.from('schedule_jobs').select('*').eq('id', editingId).maybeSingle() : Promise.resolve({ data: null }),
-      supabase.from('projects').select('id, title, reference, site_location, client_id').is('archived_at', null).not('status', 'in', closed).order('created_at', { ascending: false }).limit(500),
+      supabase.from('projects').select('id, title, reference, site_location, client_id').eq('kind', 'screens').is('archived_at', null).not('status', 'in', closed).order('created_at', { ascending: false }).limit(500),
     ]);
     editingJob = jobRow || null;
     projectChoices = projectRows || [];

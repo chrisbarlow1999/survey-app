@@ -44,7 +44,8 @@ export default async function ProjectsTablePage({ searchParams }) {
   // Applied to both the page query and the totals query, so the figure in the
   // strip always describes the rows underneath it.
   function applyFilters(query) {
-    let out = applyArchiveFilter(query, archived);
+    // Screens projects only; content jobs (migration 066) have their own views.
+    let out = applyArchiveFilter(query.eq('kind', 'screens'), archived);
     if (clientId) out = out.eq('client_id', clientId);
     if (sectorId) out = out.eq('sector_id', sectorId);
     out = applyStatusFilter(out, status, { openByDefault: true });

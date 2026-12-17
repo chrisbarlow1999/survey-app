@@ -7,7 +7,7 @@ import { createClient } from '../lib/supabaseClient';
 import { logProjectActivity } from '../lib/logProjectActivity';
 import { formatDate } from '../lib/formatDate';
 import { lastInstallDay } from '../lib/installDays';
-import { PROJECT_STATUSES, statusLabel, isClosed } from '../lib/projectStatus';
+import { statusesFor, statusLabel, isClosed } from '../lib/projectStatus';
 import { screenTotals } from '../lib/screenCount';
 import { projectHref } from '../lib/projectBackLink';
 import { projectClientLabel } from '../lib/sectors';
@@ -20,7 +20,9 @@ import { projectClientLabel } from '../lib/sectors';
 // Cards keep their column's order from the server (due date, then newest); there's
 // no manual ordering within a column. Planner has that, but it's the part of a
 // board people fiddle with rather than use.
-export function ProjectBoard({ projects, actorName, canEdit, params, closedWindowDays }) {
+// kind: 'screens' (default) or 'content' (migration 066), for its own columns.
+export function ProjectBoard({ projects, actorName, canEdit, params, closedWindowDays, kind = 'screens', basePath = '/projects/board' }) {
+  const STATUSES = statusesFor(kind);
   const supabase = createClient();
   const router = useRouter();
   const [dragId, setDragId] = useState(null);
@@ -52,7 +54,7 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
   const [localOrder, setLocalOrder] = useState(null);
   useEffect(() => { setLocalOrder(null); }, [projects]);
 
-  const columns = PROJECT_STATUSES.map((s) => {
+  const columns = STATUSES.map((s) => {
     let cards = projects.filter((p) => p.status === s.key);
     const pending = localOrder && localOrder.status === s.key ? localOrder.ids : null;
     if (pending) {
@@ -70,11 +72,11 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
   const peekItems = columns
     .filter((col) => !(isClosed(col.key) && !openArchives.includes(col.key)))
     .flatMap((col) => col.cards)
-    .map((p) => ({ id: p.id, title: p.title, href: projectHref(p.id, '/projects/board', params) }));
+    .map((p) => ({ id: p.id, title: p.title, href: projectHref(p.id, basePath, params) }));
 
   // A project saved with a status no longer in the list would otherwise vanish
   // from the board entirely — surface it rather than lose it.
-  const known = new Set(PROJECT_STATUSES.map((s) => s.key));
+  const known = new Set(STATUSES.map((s) => s.key));
   const orphans = projects.filter((p) => !known.has(p.status));
 
   // Up/down rather than drag-to-reorder. The existing drag drops onto a
@@ -180,7 +182,7 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
             Ctrl/Cmd/middle-click still opens the full page in a new tab. */}
         <a
           className="board-card-title"
-          href={projectHref(p.id, '/projects/board', params)}
+          href={projectHref(p.id, basePath, params)}
           onClick={(e) => {
             if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             const i = peekItems.findIndex((x) => x.id === p.id);
@@ -278,7 +280,7 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
                   {folded ? `Show ${col.cards.length} archived` : 'Fold away'}
                 </button>
               )}
-              {!folded && col.cards.length > 0 && (
+              {kind === 'screens' && !folded && col.cards.length > 0 && (
                 <div className="board-col-screens">
                   {col.screens} screen{col.screens === 1 ? '' : 's'}
                   {col.unestimated > 0 ? ` · ${col.unestimated} not estimated` : ''}
@@ -290,7 +292,7 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
                   {col.cards.length === 0 && <div className="board-col-empty">Nothing here</div>}
                 </div>
               )}
-              {folded && <div className="board-col-folded-note">Drop a card here to {col.key === 'complete' ? 'complete' : 'cancel'} it</div>}
+              {folded && <div className="board-col-folded-note">Drop a card here to {col.key === 'cancelled' ? 'cancel' : col.key === 'finished' ? 'close' : 'complete'} it</div>}
               {/* The board only carries recent closures (see the board page);
                   say so, and point at the rest. */}
               {closedWindowDays && archive && (

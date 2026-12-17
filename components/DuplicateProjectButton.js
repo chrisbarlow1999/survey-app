@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { logProjectActivity } from '../lib/logProjectActivity';
+import { firstStatus, projectKind } from '../lib/projectStatus';
 
 // For a rollout: store 12 is the same shape as store 11. A template already
 // covers the checklist, but not the client, the screen count, the owner or the
@@ -39,8 +40,17 @@ export function DuplicateProjectButton({ project, tasks, actorName }) {
         // Files are shared by path rather than duplicated in storage, matching
         // how templates already work — see migration 023.
         attachments: project.attachments || [],
-        status: 'new',
+        status: firstStatus(projectKind(project)),
         source: 'manual',
+        // A copied content job (migration 066) stays a content job, for the
+        // same project, event or menu venue.
+        ...(projectKind(project) === 'content' ? {
+          kind: 'content',
+          content_type: project.content_type || null,
+          parent_project_id: project.parent_project_id || null,
+          event_id: project.event_id || null,
+          menu_venue_id: project.menu_venue_id || null,
+        } : {}),
       })
       .select('id')
       .single();

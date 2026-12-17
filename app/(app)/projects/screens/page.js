@@ -48,7 +48,7 @@ export default async function ProjectScreensPage({ searchParams }) {
 
   const [{ data: projects, error }, { data: clients }, { data: owners }, { count: orphanSurveys }, sectors, hw] =
     await Promise.all([
-      applyFilters(supabase.from('projects').select('id, title, status, screen_count')),
+      applyFilters(supabase.from('projects').select('id, title, status, screen_count').eq('kind', 'screens')),
       supabase.from('clients').select('id, name').order('name', { ascending: true }),
       supabase.from('profiles').select('id, full_name, email').in('role', OWNER_ROLES).eq('active', true).order('full_name', { ascending: true }),
       // Surveys nobody has attached to a project can't appear in any of this.
