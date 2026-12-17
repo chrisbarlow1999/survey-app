@@ -18,12 +18,13 @@ import { canEditRole, OWNER_ROLES } from '../../../../lib/roles';
 import { KIND_LABELS, formatTimeRange } from '../../../../lib/installCalendar';
 import { ProjectSurveyChargeRow } from '../../../../components/ProjectSurveyChargeRow';
 import { statusLabel, statusTone, projectKind } from '../../../../lib/projectStatus';
+import { ContentProofsPanel } from '../../../../components/ContentProofsPanel';
 
 export const dynamic = 'force-dynamic';
 
 const SECTION_IDS = ['details', 'content-jobs', 'survey-counts', 'sites', 'site-visits', 'client', 'attachments', 'tasks', 'site-records', 'notes'];
 // Content jobs (migration 066) have none of the site, survey or install sections.
-const CONTENT_SECTION_IDS = ['details', 'links', 'attachments', 'tasks', 'notes'];
+const CONTENT_SECTION_IDS = ['details', 'links', 'content', 'attachments', 'tasks', 'notes'];
 
 export default async function ProjectPage({ params, searchParams }) {
   const { id } = await params;
@@ -181,6 +182,31 @@ export default async function ProjectPage({ params, searchParams }) {
     if (s.project_site_id) (surveysBySite[s.project_site_id] ||= []).push(s);
   }
 
+  // Content for client approval (migration 067). Errors, and so the panel is
+  // left off, until that migration has run.
+  let proofPieces = null;
+  if (isContent) {
+    const [{ data: pieceRows, error: piecesError }, { data: versionRows }] = await Promise.all([
+      supabase.from('content_pieces').select('*').eq('project_id', project.id).order('position', { ascending: true }).order('created_at', { ascending: true }),
+      supabase.from('content_piece_versions').select('*').eq('project_id', project.id).order('version', { ascending: false }),
+    ]);
+    if (!piecesError) {
+      const versions = versionRows || [];
+      const paths = [...new Set(versions.map((v) => v.path))];
+      const { data: signedRows } = paths.length
+        ? await supabase.storage.from('survey-photos').createSignedUrls(paths, 60 * 60)
+        : { data: [] };
+      const urlFor = Object.fromEntries((signedRows || []).filter((s) => s.signedUrl).map((s) => [s.path, s.signedUrl]));
+      proofPieces = (pieceRows || []).map((pc) => ({
+        ...pc,
+        // Newest first; versions[0] is the current one.
+        versions: versions
+          .filter((v) => v.piece_id === pc.id && v.version <= pc.current_version)
+          .map((v) => ({ ...v, url: urlFor[v.path] || null })),
+      })).filter((pc) => pc.current_version > 0);
+    }
+  }
+
   const attachments = await Promise.all(
     (project.attachments || []).map(async (a) => {
       const { data } = await supabase.storage.from('survey-photos').createSignedUrl(a.path, 60 * 60);
@@ -300,6 +326,18 @@ export default async function ProjectPage({ params, searchParams }) {
               </a>
             )}
           </div>
+        </CollapsibleSection>
+      )}
+
+      {isContent && proofPieces && (
+        <CollapsibleSection id="content" label="content for approval">
+          <ContentProofsPanel
+            project={project}
+            pieces={proofPieces}
+            actorName={actorName}
+            userId={user.id}
+            canEdit={canEdit}
+          />
         </CollapsibleSection>
       )}
 

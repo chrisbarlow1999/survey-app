@@ -157,6 +157,23 @@ usable on its own:
   role, a fresh start with no Screendragon import, value and no cost sheets,
   the existing storage bucket, no time tracking.
 
+### Steps 2 and 3 as built (migration 067)
+
+- A content job has **pieces** (`content_pieces`), each with **versions**
+  (`content_piece_versions`). Dropping files on the job's "Content for
+  Approval" panel makes one piece per file, as a draft.
+- *Send to client* shares every draft on the job's link, `/proof/<token>`,
+  and moves a job that hasn't reached Proofing yet into Proofing.
+- The client approves each piece or requests changes with a note. There's
+  also *Approve all waiting*. Each answer goes in the job's activity. When
+  every piece is approved, a job in Proofing moves to Approved.
+- A new version makes the piece a draft again, so it leaves the client's
+  page until it's sent. An approval always belongs to the version seen.
+- *New link* replaces the token, and the old link stops working.
+- Files go in the existing `survey-photos` bucket under `content-proofs/`.
+  The client gets them through `/api/proof-file`, which checks the token.
+- Not built yet: internal sign-off before sending, and email alerts.
+
 ## Still to decide
 
 1. **Who's on the content team in ScreenFlow?** Do they use the Project

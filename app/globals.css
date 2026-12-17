@@ -1380,6 +1380,66 @@ a.attachment-name:hover{text-decoration:underline;}
 }
 @media (prefers-reduced-motion: reduce){.decision-card{transition:none;}}
 
+/* ---------- Content for approval (migration 067) ---------- */
+/* Used by the team's panel on a content job and the client's /proof page. */
+.proof-summary{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;}
+.proof-drop{
+  display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;
+  padding:22px 16px;border:2px dashed var(--border-strong);border-radius:var(--radius);
+  background:var(--surface-sunken);cursor:pointer;transition:border-color .12s,background .12s;
+}
+.proof-drop input{display:none;}
+.proof-drop:hover,.proof-drop.over{border-color:var(--accent);background:var(--accent-soft);}
+.proof-drop.busy{opacity:.7;cursor:progress;}
+.proof-drop-title{font-weight:600;font-size:14px;}
+.proof-drop-hint{font-size:12.5px;color:var(--text-tertiary);}
+.proof-share{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 4px;}
+.proof-link{flex:1 1 260px;min-width:0;font-family:var(--font-mono);font-size:12.5px;}
+.proof-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:14px;}
+.proof-card{
+  display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--radius);
+  background:var(--surface);overflow:hidden;
+}
+.proof-card.proof-approved{border-color:var(--success-line);}
+.proof-card.proof-changes_requested{border-color:var(--caution-line);}
+.proof-card-body{display:flex;flex-direction:column;gap:8px;padding:12px 14px 14px;}
+.proof-card-head{display:flex;align-items:center;gap:8px;justify-content:space-between;}
+.proof-name{font-weight:600;font-size:14.5px;min-width:0;flex:1;}
+.proof-name-input{border:1px solid transparent;border-radius:var(--radius-sm);padding:3px 6px;margin-left:-7px;background:transparent;font:inherit;font-weight:600;color:var(--text);}
+.proof-name-input:hover{border-color:var(--border);}
+.proof-name-input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft);background:var(--surface);}
+.proof-preview{background:var(--surface-sunken);border-bottom:1px solid var(--border);}
+.proof-preview img,.proof-preview video{display:block;width:100%;max-height:360px;object-fit:contain;background:#111;}
+.proof-preview iframe{display:block;width:100%;height:360px;border:0;background:#fff;}
+.proof-preview-file{display:flex;align-items:center;justify-content:center;height:160px;font-weight:600;word-break:break-all;padding:0 14px;}
+.proof-preview-missing{display:flex;align-items:center;justify-content:center;height:160px;color:var(--text-tertiary);font-size:13px;}
+.proof-preview-meta{display:flex;justify-content:space-between;gap:8px;padding:6px 12px;font-size:12px;color:var(--text-tertiary);}
+.proof-preview-meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.proof-feedback{border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:13px;background:var(--surface-sunken);}
+.proof-feedback.changes{border-color:var(--caution-line);background:var(--caution-soft);}
+.proof-feedback-head{font-size:12px;font-weight:600;color:var(--text-secondary);}
+.proof-feedback-note{margin-top:4px;white-space:pre-wrap;}
+.proof-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.proof-actions input[type="text"]{flex:1 1 100%;font-size:13px;}
+.proof-version-btn{position:relative;cursor:pointer;}
+.proof-version-btn input{display:none;}
+.proof-version-btn.disabled{opacity:.6;pointer-events:none;}
+.proof-history ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--text-secondary);}
+.proof-history .link-button{padding:0;}
+/* The client's page: one piece per row, wide enough to judge the artwork. */
+.proof-client-list{display:flex;flex-direction:column;gap:16px;}
+.proof-client-list .proof-card{display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,2fr);}
+.proof-client-list .proof-preview{border-bottom:0;border-right:1px solid var(--border);}
+.proof-client-list .proof-preview img,.proof-client-list .proof-preview video{max-height:520px;}
+.proof-client-list .proof-preview iframe{height:520px;}
+@media (max-width:760px){
+  .proof-client-list .proof-card{grid-template-columns:1fr;}
+  .proof-client-list .proof-preview{border-right:0;border-bottom:1px solid var(--border);}
+}
+.proof-decide{display:flex;flex-wrap:wrap;gap:8px;}
+.proof-decide textarea{flex:1 1 100%;min-height:80px;}
+@media (prefers-reduced-motion: reduce){.proof-drop{transition:none;}}
+
 /* ---------- Cost sheet editor ---------- */
 /* Inputs live inside table cells here, so they need to fill the cell rather
    than take the page-wide default width. The base input rule carries four
