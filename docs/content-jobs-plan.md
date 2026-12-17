@@ -174,6 +174,17 @@ usable on its own:
   The client gets them through `/api/proof-file`, which checks the token.
 - Not built yet: internal sign-off before sending, and email alerts.
 
+### Step 5 as built (migration 068)
+
+- A screens request that answers "Do you require new content? Yes" raises
+  a linked content job too, through the `content_job_from_request` trigger.
+  Its brief is their content answers, and its due date is their "needed by".
+- Each client has a separate content request link, `/request/<slug>/content`,
+  switched by `clients.content_intake_enabled`. It's managed under
+  Admin → Request Links → Content Request Links.
+- Both kinds land at Brief Received as Requests, with no owner, and pick up
+  the client's auto-applied content template.
+
 ## Still to decide
 
 1. **Who's on the content team in ScreenFlow?** Do they use the Project
