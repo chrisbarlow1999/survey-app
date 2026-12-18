@@ -848,7 +848,9 @@ a.attachment-name:hover{text-decoration:underline;}
 /* A date box with its name above it (Start / Due), so two dates side by side read as what they are. */
 .task-date-field{display:flex;flex-direction:column;gap:3px;flex:1 1 150px;min-width:0;}
 .task-date-field > span{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-tertiary);}
-.task-date-field input[type=date]{width:100%;}
+/* flex:none matters: the row rule above gives date inputs a 150px flex-basis,
+   which inside this column turns into a 150px height. */
+.task-add-row .task-date-field input[type=date],.task-date-field input[type=date]{flex:none;width:100%;}
 .task-add-row{align-items:flex-end;}
 .task-editing{align-items:flex-end;}
 .task-dates-hint{font-size:12px;color:var(--text-tertiary);margin:-8px 0 14px;}
@@ -905,7 +907,7 @@ a.attachment-name:hover{text-decoration:underline;}
 .task-row[draggable="true"]{cursor:grab;}
 .task-row.dragging{opacity:0.45;}
 .task-row.drop-above{box-shadow:0 -3px 0 0 var(--accent);}
-.task-row.task-editing{flex-wrap:wrap;align-items:center;gap:10px;border-color:var(--accent-line);background:var(--accent-soft);}
+.task-row.task-editing{flex-wrap:wrap;align-items:flex-end;gap:10px;border-color:var(--accent-line);background:var(--accent-soft);}
 .task-edit-title{flex:3 1 240px;}
 .task-edit-due{flex:1 1 150px;width:auto;}
 .task-edit-actions{display:flex;gap:8px;margin-left:auto;}
