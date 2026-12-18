@@ -1458,6 +1458,34 @@ a.attachment-name:hover{text-decoration:underline;}
 .gtable-task.done .gtable-task-title label span{text-decoration:line-through;color:var(--text-tertiary);}
 .gtable-task .gtable-ref{padding-left:34px;}
 
+/* Admin → Price List */
+.price-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 14px;}
+.price-add input[type=text]:first-child{flex:3 1 240px;}
+.price-add select{flex:0 1 130px;width:auto;}
+.price-add input[inputmode=decimal]{flex:0 1 110px;width:auto;}
+.price-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 10px;}
+.price-filters > input{flex:1 1 220px;width:auto;}
+.price-client-pick{flex:1 1 260px;min-width:0;}
+.price-warning{color:var(--caution);}
+.data-table.price-table{min-width:760px;}
+.price-table td{vertical-align:middle;padding-top:6px;padding-bottom:6px;}
+.price-name{white-space:normal;min-width:240px;}
+.price-table input,.price-table select{padding:5px 8px;font-size:13px;}
+.price-table input.price-name-input{border-color:transparent;background:transparent;}
+.price-table input.price-name-input:hover:not(:disabled),.price-table input.price-name-input:focus{border-color:var(--border-strong);background:var(--surface);}
+.price-link{display:block;font-size:11px;color:var(--text-tertiary);margin:2px 0 0 9px;}
+.price-unit{width:auto;}
+.price-input{display:inline-flex;align-items:center;gap:4px;justify-content:flex-end;}
+.price-input > span{color:var(--text-tertiary);font-size:12px;}
+.price-input input{width:96px;text-align:right;font-variant-numeric:tabular-nums;}
+.price-input.saving input,.price-name-input.saving{opacity:.6;}
+.price-input.saved input,.price-name-input.saved,.price-unit.saved{border-color:var(--success);}
+.price-pct{color:var(--text-tertiary);font-size:12px;}
+.price-negative{color:var(--danger);font-weight:500;}
+.price-client-col{background:var(--accent-soft);}
+.price-retired td{opacity:.55;}
+.price-retire{padding:4px 10px;font-size:12px;}
+
 /* Rename stages (migration 070) */
 .stage-names-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px 18px;margin:10px 0;}
 .stage-names-row{display:grid;grid-template-columns:10px 120px 1fr;align-items:center;gap:8px;font-size:13px;}

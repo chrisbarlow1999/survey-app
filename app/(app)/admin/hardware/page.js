@@ -37,7 +37,7 @@ export default async function AdminHardwarePage() {
           scale drawing on survey reports. Retiring an item takes it off the forms but keeps every survey
           that already uses it intact. Mounts can&apos;t be renamed, because surveys store the name; retire
           one and add its replacement instead. Each new item also gets a line in the cost-sheet price list,
-          ready for a price.
+          ready for a super admin to price under Admin → Price List.
         </p>
         {error ? (
           <div className="empty-state">
