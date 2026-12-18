@@ -1380,6 +1380,60 @@ a.attachment-name:hover{text-decoration:underline;}
 }
 @media (prefers-reduced-motion: reduce){.decision-card{transition:none;}}
 
+/* ---------- Gantt charts (migration 069) ---------- */
+/* Labels on the left stay put; the timeline scrolls sideways. Every row is the
+   same height on both sides, so they line up. */
+.gantt{display:flex;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);overflow:hidden;font-size:12.5px;}
+.gantt-labels{flex:0 0 240px;border-right:1px solid var(--border);background:var(--surface);z-index:1;}
+.gantt-scroll{flex:1;overflow-x:auto;}
+.gantt-canvas{position:relative;}
+.gantt-head{height:46px;border-bottom:1px solid var(--border);background:var(--surface-sunken);position:relative;}
+.gantt-head.single{height:26px;}
+.gantt-months,.gantt-ticks{position:relative;height:23px;}
+.gantt-head.single .gantt-months{height:26px;}
+.gantt-month,.gantt-tick{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding-left:5px;white-space:nowrap;overflow:hidden;color:var(--text-secondary);border-left:1px solid var(--border);}
+.gantt-month{font-weight:600;color:var(--text);}
+.gantt-tick{font-size:11px;padding-left:3px;}
+.gantt-tick.weekend{color:var(--text-tertiary);}
+.gantt-ticks{border-top:1px solid var(--border);}
+.gantt-label,.gantt-row{height:34px;border-bottom:1px solid var(--border);}
+.gantt-label{display:flex;flex-direction:column;justify-content:center;padding:0 10px;min-width:0;}
+.gantt-label a,.gantt-label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gantt-label a{color:var(--text);font-weight:600;text-decoration:none;}
+.gantt-label a:hover{color:var(--accent);text-decoration:underline;}
+.gantt-label.level-1{padding-left:24px;}
+.gantt-label.level-1 a,.gantt-label.level-1 > span:first-child{font-weight:400;}
+.gantt-label.done a,.gantt-label.done > span:first-child{text-decoration:line-through;color:var(--text-tertiary);}
+.gantt-sub{font-size:11px;color:var(--text-tertiary);}
+.gantt-body{position:relative;}
+.gantt-row{position:relative;}
+.gantt-row.level-0{background:var(--surface-sunken);}
+.gantt-weekend{position:absolute;top:0;bottom:0;background:var(--surface-hover);}
+.gantt-gridline{position:absolute;top:0;bottom:0;border-left:1px solid var(--border);}
+.gantt-today{position:absolute;top:0;bottom:0;border-left:2px solid var(--danger);z-index:2;}
+.gantt-bar{
+  position:absolute;top:8px;height:18px;border-radius:5px;display:flex;align-items:center;
+  padding:0 6px;overflow:hidden;white-space:nowrap;font-size:11px;color:var(--on-accent);z-index:1;
+}
+.gantt-bar.task{top:10px;height:14px;font-size:10.5px;}
+.gantt-bar.tone-open{background:var(--text-tertiary);}
+.gantt-bar.tone-active{background:var(--accent);}
+.gantt-bar.tone-warn{background:var(--caution);}
+.gantt-bar.tone-done{background:var(--success);}
+.gantt-bar.done{opacity:.5;}
+.gantt-milestone{
+  position:absolute;top:10px;width:14px;height:14px;margin-left:-7px;transform:rotate(45deg);
+  border-radius:2px;z-index:1;background:var(--accent);
+}
+.gantt-milestone.tone-done,.gantt-milestone.done{background:var(--success);}
+.gantt-milestone.tone-warn{background:var(--caution);}
+.gantt-nodates{position:absolute;left:8px;top:9px;font-size:11px;color:var(--text-tertiary);}
+.filter-check{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);white-space:nowrap;}
+.gantt-legend{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 0;font-size:12px;color:var(--text-secondary);}
+.gantt-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;}
+@media (max-width:760px){.gantt-labels{flex-basis:150px;}}
+@media print{.gantt-scroll{overflow:visible;}}
+
 /* ---------- Content for approval (migration 067) ---------- */
 /* Used by the team's panel on a content job and the client's /proof page. */
 .proof-summary{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;}

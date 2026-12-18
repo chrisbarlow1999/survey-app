@@ -66,6 +66,10 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
   // and none of the site, survey, install or screens fields.
   const kind = projectKind(project);
   const isContent = kind === 'content';
+  // General projects (migration 069): a start date, an optional client, and
+  // no site, install, screens or value fields.
+  const isGeneral = kind === 'general';
+  const isScreens = !isContent && !isGeneral;
 
   const [values, setValues] = useState({
     content_type: project.content_type || '',
@@ -77,6 +81,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     status: project.status || 'new',
     priority: project.priority || 'normal',
     due_date: project.due_date || '',
+    start_date: project.start_date || '',
     survey_date: project.survey_date || '',
     survey_company: project.survey_company || '',
     survey_engineer_ids: project.survey_engineer_ids || [],
@@ -128,6 +133,9 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     }
     if (key === 'owner_id') {
       return { action: 'Owner changed', detail: `${ownerName(from)} → ${ownerName(to)}` };
+    }
+    if (key === 'start_date') {
+      return { action: 'Start date changed', detail: `${from ? formatDate(from) : 'None'} → ${to ? formatDate(to) : 'None'}` };
     }
     if (key === 'due_date') {
       return { action: 'Go-live date changed', detail: `${from ? formatDate(from) : 'None'} → ${to ? formatDate(to) : 'None'}` };
@@ -194,8 +202,15 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
       setEditingKey(null);
       return;
     }
-    if (key === 'client_id' && !value) {
+    if (key === 'client_id' && !value && !isGeneral) {
       setError('A project needs a client.');
+      setEditingKey(null);
+      return;
+    }
+    // Same rule as the check constraint in migration 069.
+    const startAfter = (s, d) => s && d && s > d;
+    if ((key === 'start_date' && startAfter(value, values.due_date)) || (key === 'due_date' && isGeneral && startAfter(values.start_date, value))) {
+      setError('The start date needs to be on or before the due date.');
       setEditingKey(null);
       return;
     }
@@ -233,7 +248,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
       ...(key === 'client_id' ? { sector_id: '' } : {}),
     }));
 
-    const nullable = ['content_type', 'reference', 'site_location', 'address', 'description', 'due_date', 'survey_date', 'survey_company', 'install_date', 'install_company', 'install_start_time', 'install_end_time', 'owner_id', 'requested_by', 'requester_email', 'screen_count', 'value_gbp', 'sector_id'];
+    const nullable = [...(isGeneral ? ['client_id', 'start_date'] : []), 'content_type', 'reference', 'site_location', 'address', 'description', 'due_date', 'survey_date', 'survey_company', 'install_date', 'install_company', 'install_start_time', 'install_end_time', 'owner_id', 'requested_by', 'requester_email', 'screen_count', 'value_gbp', 'sector_id'];
     // screen_count is an integer column, so a cleared box has to be written as
     // null. Sending '' would be rejected outright, and sending 0 would claim
     // the project needs no screens.
@@ -475,9 +490,9 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
         {selectField({
           label: 'Client',
           fieldKey: 'client_id',
-          options: clients.map((c) => ({ value: c.id, label: c.name })),
+          options: [...(isGeneral ? [{ value: '', label: 'No client (internal)' }] : []), ...clients.map((c) => ({ value: c.id, label: c.name }))],
           searchable: true,
-          render: clientName,
+          render: (id) => (isGeneral && !id ? 'No client (internal)' : clientName(id)),
         })}
         {(clientSectors.length > 0 || values.sector_id) && selectField({
           label: 'Sector',
@@ -503,7 +518,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
             site in the Sites panel, so here it gets the install summary and
             the overall go-live date only. */}
         <div className="project-dates">
-          {!isContent && sites.length === 0 && (
+          {isScreens && sites.length === 0 && (
             <div className={`kv inline-kv${savingKey === 'survey_date' ? ' saving' : ''}`}>
               <div className="k" title="When the site survey is booked">Survey Date</div>
               {canEdit ? (
@@ -513,8 +528,8 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
               )}
             </div>
           )}
-          {!isContent && sites.length > 0 && <InstallSummary sites={sites} />}
-          {!isContent && sites.length === 0 && (
+          {isScreens && sites.length > 0 && <InstallSummary sites={sites} />}
+          {isScreens && sites.length === 0 && (
             <div className={`kv inline-kv${savingKey === 'install_date' ? ' saving' : ''}`}>
               <div className="k" title="When engineers are booked to fit it. Separate from the go-live date.">Install Date</div>
               {canEdit ? (
@@ -530,8 +545,18 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
               )}
             </div>
           )}
+          {isGeneral && (
+            <div className={`kv inline-kv${savingKey === 'start_date' ? ' saving' : ''}`}>
+              <div className="k" title="When the project starts. With the due date, it draws the project's bar on the Timeline.">Start Date</div>
+              {canEdit ? (
+                <DateSaveInput className="inline-select" value={values.start_date} onSave={(v) => save('start_date', v || '')} />
+              ) : (
+                <div className="v">{values.start_date ? formatDate(values.start_date) : '—'}</div>
+              )}
+            </div>
+          )}
           <div className={`kv inline-kv${savingKey === 'due_date' ? ' saving' : ''}`}>
-            <div className="k" title={isContent ? 'When the content needs to be live on screen' : 'When the screens need to be live'}>{isContent ? 'Due Live' : 'Due Date (go-live)'}</div>
+            <div className="k" title={isContent ? 'When the content needs to be live on screen' : isGeneral ? 'When the project should be finished' : 'When the screens need to be live'}>{isContent ? 'Due Live' : isGeneral ? 'Due Date' : 'Due Date (go-live)'}</div>
             {canEdit ? (
               <DateSaveInput className="inline-select" value={values.due_date} onSave={(v) => save('due_date', v || '')} />
             ) : (
@@ -543,7 +568,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
             management reports on, so it's always visible and always ready to
             type into, the same as Due Date. Saves on blur rather than on every
             keystroke. */}
-        {!isContent && <div className={`kv inline-kv${savingKey === 'screen_count' ? ' saving' : ''}`}>
+        {isScreens && <div className={`kv inline-kv${savingKey === 'screen_count' ? ' saving' : ''}`}>
           <div className="k" title={surveyedScreens > 0 ? 'Forecast for the pipeline. The surveyed figure is what engineers have actually recorded.' : undefined}>
             Screens{surveyedScreens > 0 ? ` · ${surveyedScreens} surveyed` : ''}
           </div>
@@ -566,7 +591,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
             <div className="v">{screenLabel(values.screen_count === '' ? null : values.screen_count)}</div>
           )}
         </div>}
-        <div className={`kv inline-kv${savingKey === 'value_gbp' ? ' saving' : ''}`}>
+        {!isGeneral && <div className={`kv inline-kv${savingKey === 'value_gbp' ? ' saving' : ''}`}>
           <div className="k" title="What the job has been quoted at. Leave blank until it has been.">Value</div>
           {canEdit ? (
             <input
@@ -585,11 +610,11 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
           ) : (
             <div className="v">{formatGBPExact(values.value_gbp === '' ? null : values.value_gbp)}</div>
           )}
-        </div>
+        </div>}
         {/* A project with sites is booked site by site (migration 046), in
             the Sites panel. Its own install fields are then a summary kept in
             step by the database, so they're shown, not edited, here. */}
-        {!isContent && sites.length === 0 && (<>
+        {isScreens && sites.length === 0 && (<>
         {/* Survey and install can be different teams (migration 057); our
             own engineers are picked by name. */}
         {'survey_company' in project && selectField({
@@ -654,8 +679,8 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
         </div>
         </>)}
         {textField({ label: 'Reference', fieldKey: 'reference', placeholder: 'Add a job number…' })}
-        {!isContent && textField({ label: 'Site', fieldKey: 'site_location', placeholder: 'Add a site…' })}
-        {!isContent && textField({ label: 'Address', fieldKey: 'address', placeholder: 'Add an address…', multiline: true })}
+        {isScreens && textField({ label: 'Site', fieldKey: 'site_location', placeholder: 'Add a site…' })}
+        {isScreens && textField({ label: 'Address', fieldKey: 'address', placeholder: 'Add an address…', multiline: true })}
       </div>
 
       {textField({ label: isContent ? 'Brief' : 'Description', fieldKey: 'description', placeholder: isContent ? 'Add the brief…' : 'Add a description…', multiline: true })}

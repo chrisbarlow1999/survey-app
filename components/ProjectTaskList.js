@@ -16,19 +16,25 @@ import { formatDate } from '../lib/formatDate';
 // itself (`position`, `title`, `due_date`), so the order and the edits show
 // wherever tasks are read: the client's tracking page, the Home page's due
 // list, the task counts on the board and table, and a duplicated project.
-export function ProjectTaskList({ projectId, tasks, actorName, readOnly }) {
+//
+// withStartDates (general projects, migration 069): each task also gets a start
+// date, which with its due date draws its bar on the Gantt chart. Those
+// projects have no client tracking page, so the Show to client switch goes.
+export function ProjectTaskList({ projectId, tasks, actorName, readOnly, withStartDates = false }) {
+  const showClientToggle = !withStartDates;
   const supabase = createClient();
   const router = useRouter();
 
   const [newTitle, setNewTitle] = useState('');
   const [newDue, setNewDue] = useState('');
+  const [newStart, setNewStart] = useState('');
   const [newVisible, setNewVisible] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
 
   const [editingId, setEditingId] = useState(null);
-  const [draft, setDraft] = useState({ title: '', due: '' });
+  const [draft, setDraft] = useState({ title: '', due: '', start: '' });
 
   // The order a move just produced, shown straight away and dropped as soon as
   // fresh tasks arrive from the server.
@@ -50,6 +56,10 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly }) {
     e.preventDefault();
     const title = newTitle.trim();
     if (!title) return;
+    if (newStart && newDue && newStart > newDue) {
+      setError('The start date needs to be on or before the due date.');
+      return;
+    }
     setAdding(true);
     setError('');
     // Append to the end of the open list rather than the very end, so a new
@@ -59,6 +69,7 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly }) {
       project_id: projectId,
       title,
       due_date: newDue || null,
+      ...(withStartDates && newStart ? { start_date: newStart } : {}),
       position,
       // Only sent when ticked, so adding tasks still works before migration 043.
       ...(newVisible ? { client_visible: true } : {}),
@@ -72,6 +83,7 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly }) {
     await logProjectActivity(supabase, { projectId, actorName, action: 'Task added', detail: title });
     setNewTitle('');
     setNewDue('');
+    setNewStart('');
     setNewVisible(false);
     setAdding(false);
     router.refresh();
@@ -149,7 +161,7 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly }) {
 
   function startEdit(task) {
     setEditingId(task.id);
-    setDraft({ title: task.title || '', due: task.due_date || '' });
+    setDraft({ title: task.title || '', due: task.due_date || '', start: task.start_date || '' });
     setError('');
   }
 
@@ -160,7 +172,15 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly }) {
       return;
     }
     const due = draft.due || null;
+    const start = draft.start || null;
+    if (start && due && start > due) {
+      setError('The start date needs to be on or before the due date.');
+      return;
+    }
     const changes = [];
+    if (withStartDates && start !== (task.start_date || null)) {
+      changes.push(`start ${task.start_date ? formatDate(task.start_date) : 'none'} → ${start ? formatDate(start) : 'none'}`);
+    }
     if (title !== task.title) changes.push(`"${task.title}" → "${title}"`);
     if (due !== (task.due_date || null)) {
       changes.push(`due ${task.due_date ? formatDate(task.due_date) : 'none'} → ${due ? formatDate(due) : 'none'}`);
@@ -173,7 +193,7 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly }) {
     setError('');
     const { error: updateErr } = await supabase
       .from('project_tasks')
-      .update({ title, due_date: due })
+      .update({ title, due_date: due, ...(withStartDates ? { start_date: start } : {}) })
       .eq('id', task.id);
     if (updateErr) {
       console.error(updateErr);
@@ -261,6 +281,18 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly }) {
           onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
           aria-label="Task"
         />
+        {withStartDates && (
+          <input
+            type="date"
+            min="2000-01-01"
+            max="2100-12-31"
+            className="task-edit-due"
+            value={draft.start}
+            onChange={(e) => setDraft((d) => ({ ...d, start: e.target.value }))}
+            aria-label="Start date"
+            title="Start date — clear it for no start"
+          />
+        )}
         <input
           type="date"
           min="2000-01-01"
@@ -320,6 +352,9 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly }) {
         <div className="task-body">
           <div className="task-title">{task.title}</div>
           <div className="task-meta">
+            {withStartDates && task.start_date && (
+              <span>Starts {formatDate(task.start_date)}{task.due_date ? ' · ' : ''}</span>
+            )}
             {task.due_date && (
               <span className={overdue ? 'task-overdue' : ''}>Due {formatDate(task.due_date)}</span>
             )}
@@ -329,7 +364,7 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly }) {
           </div>
         </div>
         {/* Absent before migration 043 — no toggle until the column exists. */}
-        {task.client_visible !== undefined && (
+        {showClientToggle && task.client_visible !== undefined && (
           <button
             type="button"
             className={`task-visibility${task.client_visible ? ' on' : ''}`}
@@ -385,11 +420,16 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly }) {
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="Add a task…"
           />
-          <input type="date" min="2000-01-01" max="2100-12-31" value={newDue} onChange={(e) => setNewDue(e.target.value)} title="Due date" />
-          <label className="task-add-visible" title="Show this task on the client tracking page">
-            <input type="checkbox" checked={newVisible} onChange={(e) => setNewVisible(e.target.checked)} />
-            Show to client
-          </label>
+          {withStartDates && (
+            <input type="date" min="2000-01-01" max="2100-12-31" value={newStart} onChange={(e) => setNewStart(e.target.value)} title="Start date" aria-label="Start date" />
+          )}
+          <input type="date" min="2000-01-01" max="2100-12-31" value={newDue} onChange={(e) => setNewDue(e.target.value)} title="Due date" aria-label="Due date" />
+          {showClientToggle && (
+            <label className="task-add-visible" title="Show this task on the client tracking page">
+              <input type="checkbox" checked={newVisible} onChange={(e) => setNewVisible(e.target.checked)} />
+              Show to client
+            </label>
+          )}
           <button className="btn btn-primary" type="submit" disabled={adding || !newTitle.trim()}>
             {adding ? 'Adding…' : 'Add'}
           </button>

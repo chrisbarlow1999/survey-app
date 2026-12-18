@@ -6,7 +6,8 @@ import { createClient } from '../lib/supabaseClient';
 
 // Tasks and activity cascade with the project (see migration 018), so only the
 // attachment files need clearing up by hand.
-export function DeleteProjectButton({ projectId, attachmentPaths }) {
+// afterHref: where to land once it's gone (a content job goes back to Content Jobs).
+export function DeleteProjectButton({ projectId, attachmentPaths, afterHref = '/projects' }) {
   const supabase = createClient();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -25,7 +26,7 @@ export function DeleteProjectButton({ projectId, attachmentPaths }) {
       setBusy(false);
       return;
     }
-    router.push('/projects');
+    router.push(afterHref);
     router.refresh();
   }
 

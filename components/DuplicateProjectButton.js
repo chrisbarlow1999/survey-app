@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { logProjectActivity } from '../lib/logProjectActivity';
 import { firstStatus, projectKind } from '../lib/projectStatus';
+import { jobPath } from '../lib/projectBackLink';
 
 // For a rollout: store 12 is the same shape as store 11. A template already
 // covers the checklist, but not the client, the screen count, the owner or the
@@ -51,6 +52,8 @@ export function DuplicateProjectButton({ project, tasks, actorName }) {
           event_id: project.event_id || null,
           menu_venue_id: project.menu_venue_id || null,
         } : {}),
+        // A general project (069) stays general, with the same dates.
+        ...(projectKind(project) === 'general' ? { kind: 'general', start_date: project.start_date || null, due_date: project.due_date || null } : {}),
       })
       .select('id')
       .single();
@@ -91,7 +94,7 @@ export function DuplicateProjectButton({ project, tasks, actorName }) {
       detail: 'A new project was created from this one',
     });
 
-    router.push(`/projects/${data.id}`);
+    router.push(jobPath(data.id, projectKind(project)));
     router.refresh();
   }
 

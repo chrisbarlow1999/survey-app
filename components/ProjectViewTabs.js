@@ -17,6 +17,12 @@ const TABS = {
     { id: 'list', label: 'List', href: '/content-jobs' },
     { id: 'board', label: 'Board', href: '/content-jobs/board' },
   ],
+  // General projects (migration 069): the Timeline is every project's Gantt.
+  general: [
+    { id: 'list', label: 'List', href: '/general-projects' },
+    { id: 'board', label: 'Board', href: '/general-projects/board' },
+    { id: 'timeline', label: 'Timeline', href: '/general-projects/timeline' },
+  ],
 };
 
 export function ProjectViewTabs({ current, params, kind = 'screens' }) {

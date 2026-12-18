@@ -10,6 +10,7 @@ import { uploadAttachments, newAttachmentItems } from '../lib/uploadAttachments'
 import { logProjectActivity } from '../lib/logProjectActivity';
 import { statusesFor, firstStatus, PROJECT_PRIORITIES, CONTENT_TYPES } from '../lib/projectStatus';
 import { formatDate } from '../lib/formatDate';
+import { jobPath } from '../lib/projectBackLink';
 
 // Create only. Editing happens in place on the project page itself — there is
 // no Edit screen any more, so nothing here needs an update branch.
@@ -17,10 +18,16 @@ import { formatDate } from '../lib/formatDate';
 // kind 'content' (migration 066) makes a content job: its own stages, a content
 // type and optional links to the screens project, event or menu venue it's
 // for, and none of the site, install or screens fields.
+//
+// kind 'general' (migration 069) makes a general project: a start date for
+// the Gantt chart, a client only if it's for one, and none of the site,
+// install, screens or value fields.
 export function ProjectForm({ clients, sectors = [], owners, templates, actorName, userId, kind = 'screens', parentProjects = [], events = [], menuVenues = [], initial = {} }) {
   const isContent = kind === 'content';
-  const noun = isContent ? 'content job' : 'project';
-  const listHref = isContent ? '/content-jobs' : '/projects';
+  const isGeneral = kind === 'general';
+  const isScreens = !isContent && !isGeneral;
+  const noun = isContent ? 'content job' : isGeneral ? 'project' : 'install project';
+  const listHref = isContent ? '/content-jobs' : isGeneral ? '/general-projects' : '/projects';
   const supabase = createClient();
   const router = useRouter();
 
@@ -41,6 +48,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
     menuVenueId: '',
     priority: 'normal',
     dueDate: '',
+    startDate: '',
     screenCount: '',
     valueGbp: '',
     installDate: '',
@@ -70,8 +78,12 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
-    if (!form.title || !form.clientId) {
-      setError(`Please give the ${noun} a title and pick a client.`);
+    if (!form.title || (!isGeneral && !form.clientId)) {
+      setError(isGeneral ? 'Please give the project a title.' : `Please give the ${noun} a title and pick a client.`);
+      return;
+    }
+    if (isGeneral && form.startDate && form.dueDate && form.startDate > form.dueDate) {
+      setError('The start date needs to be on or before the due date.');
       return;
     }
     setSubmitting(true);
@@ -80,7 +92,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
       const payload = {
         title: form.title,
         reference: form.reference || null,
-        client_id: form.clientId,
+        client_id: form.clientId || null,
         // Only sent when set, so creating a project still works before
         // migration 047 adds the column.
         ...(form.sectorId ? { sector_id: form.sectorId } : {}),
@@ -112,6 +124,15 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
           address: null,
           install_date: null,
           screen_count: null,
+        } : {}),
+        ...(isGeneral ? {
+          kind: 'general',
+          start_date: form.startDate || null,
+          site_location: null,
+          address: null,
+          install_date: null,
+          screen_count: null,
+          value_gbp: null,
         } : {}),
       };
 
@@ -173,7 +194,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
         });
       }
 
-      router.push(`/projects/${data.id}`);
+      router.push(jobPath(data.id, kind));
       router.refresh();
     } catch (err) {
       console.error(err);
@@ -185,11 +206,11 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
   return (
     <form onSubmit={handleSubmit}>
       <div className="panel">
-        <h2>{isContent ? 'Content Job Details' : 'Project Details'}</h2>
+        <h2>{isContent ? 'Content Job Details' : isGeneral ? 'Project Details' : 'Install Project Details'}</h2>
         <div className="field-row">
           <div className="field" style={{ flex: 3, minWidth: 260 }}>
             <label className="req">Title</label>
-            <input value={form.title} onChange={(e) => setField('title', e.target.value)} placeholder={isContent ? 'e.g. Starbucks — winter menu boards' : 'e.g. Compass — 12 site screen rollout'} />
+            <input value={form.title} onChange={(e) => setField('title', e.target.value)} placeholder={isContent ? 'e.g. Starbucks — winter menu boards' : isGeneral ? 'e.g. Office move to the new building' : 'e.g. Compass — 12 site screen rollout'} />
           </div>
           <div className="field" style={{ flex: 1, minWidth: 160 }}>
             <label>Reference</label>
@@ -198,14 +219,14 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
         </div>
         <div className="field-row">
           <div className="field" style={{ flex: 1, minWidth: 200 }}>
-            <label className="req">Client</label>
+            <label className={isGeneral ? '' : 'req'}>Client</label>
             <SearchSelect
               ariaLabel="Client"
               value={form.clientId}
               // A sector belongs to one client, so a new client starts with none.
               onChange={(v) => setForm((f) => ({ ...f, clientId: v, sectorId: '', parentProjectId: '', eventId: '', menuVenueId: '' }))}
               options={clientOptions(clients)}
-              placeholder="Type the client's name…"
+              placeholder={isGeneral ? 'Optional — leave blank for an internal project' : "Type the client's name…"}
             />
           </div>
           {clientSectors.length > 0 && (
@@ -225,7 +246,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
                 {CONTENT_TYPES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
-          ) : (
+          ) : isGeneral ? null : (
             <div className="field" style={{ flex: 2, minWidth: 220 }}>
               <label>Site Name</label>
               <input value={form.siteLocation} onChange={(e) => setField('siteLocation', e.target.value)} />
@@ -276,7 +297,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
             </p>
           </div>
         </div>
-        {!isContent && (
+        {isScreens && (
           <div className="field-row">
             <div className="field" style={{ flex: '1 1 100%' }}>
               <label>Address</label>
@@ -320,16 +341,22 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
               {PROJECT_PRIORITIES.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
             </select>
           </div>
+          {isGeneral && (
+            <div className="field">
+              <label>Start Date</label>
+              <input type="date" min="2000-01-01" max="2100-12-31" value={form.startDate} onChange={(e) => setField('startDate', e.target.value)} />
+            </div>
+          )}
           <div className="field">
             <label>{isContent ? 'Due Live' : 'Due Date'}</label>
             <input type="date" min="2000-01-01" max="2100-12-31" value={form.dueDate} onChange={(e) => setField('dueDate', e.target.value)} />
           </div>
-          {!isContent && <div className="field">
+          {isScreens && <div className="field">
             <label>Install Date</label>
             <input type="date" min="2000-01-01" max="2100-12-31" value={form.installDate} onChange={(e) => setField('installDate', e.target.value)} />
             <p className="hint">When engineers are booked. Leave blank until it&apos;s scheduled.</p>
           </div>}
-          <div className="field">
+          {!isGeneral && <div className="field">
             <label>Value (£)</label>
             <input
               type="number"
@@ -341,8 +368,8 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
               value={form.valueGbp}
               onChange={(e) => setField('valueGbp', e.target.value)}
             />
-          </div>
-          {!isContent && <div className="field">
+          </div>}
+          {isScreens && <div className="field">
             <label>Screens</label>
             <input
               type="number"
@@ -360,7 +387,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
 
       <div className="panel">
         <h2>Requested By</h2>
-        <p className="hint">Who asked for this.{isContent ? '' : ' Filled in automatically when a project comes in through a client request link.'}</p>
+        <p className="hint">Who asked for this.{isScreens ? ' Filled in automatically when a project comes in through a client request link.' : ''}</p>
         <div className="field-row">
           <div className="field"><label>Name</label><input value={form.requestedBy} onChange={(e) => setField('requestedBy', e.target.value)} /></div>
           <div className="field"><label>Email</label><input type="email" value={form.requesterEmail} onChange={(e) => setField('requesterEmail', e.target.value)} /></div>
@@ -385,7 +412,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
       <div className="actions-row">
         <button className="btn btn-ghost" type="button" onClick={() => router.push(listHref)}>Cancel</button>
         <button className="btn btn-primary" type="submit" disabled={submitting}>
-          {submitting ? 'Creating…' : isContent ? 'Create Content Job' : 'Create Project'}
+          {submitting ? 'Creating…' : isContent ? 'Create Content Job' : isGeneral ? 'Create Project' : 'Create Install Project'}
         </button>
       </div>
     </form>

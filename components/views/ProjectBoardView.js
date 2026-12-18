@@ -18,8 +18,9 @@ const BOARD_LIMIT = 300;
 const CLOSED_WINDOW_DAYS = 30;
 
 const PATHS = {
-  screens: { board: '/projects/board', newHref: '/projects/new', noun: 'projects', newLabel: '+ New Project' },
+  screens: { board: '/projects/board', newHref: '/projects/new', noun: 'install projects', newLabel: '+ New Install Project' },
   content: { board: '/content-jobs/board', newHref: '/content-jobs/new', noun: 'content jobs', newLabel: '+ New Content Job' },
+  general: { board: '/general-projects/board', newHref: '/general-projects/new', noun: 'projects', newLabel: '+ New Project' },
 };
 
 export async function ProjectBoardView({ searchParams, kind = 'screens' }) {

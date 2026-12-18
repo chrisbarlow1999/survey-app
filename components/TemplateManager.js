@@ -41,7 +41,7 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
 
   const [newName, setNewName] = useState('');
   const [newClient, setNewClient] = useState('');
-  // 'screens' or 'content' (migration 066): which kind of job it's offered for.
+  // 'screens', 'content' (066) or 'general' (069): which kind of job it's offered for.
   const [newKind, setNewKind] = useState('screens');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -85,7 +85,7 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
     const { data, error: insErr } = await supabase
       .from('project_templates')
       // kind only when it's content, so this still works before migration 066.
-      .insert({ name, client_id: newClient || null, ...(newKind === 'content' ? { kind: 'content' } : {}) })
+      .insert({ name, client_id: newClient || null, ...(newKind !== 'screens' ? { kind: newKind } : {}) })
       .select('id')
       .single();
     setBusy(false);
@@ -257,7 +257,7 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
         priority: t.priority || 'normal',
         default_owner_id: t.default_owner_id || null,
         attachments: t.attachments || [],
-        ...(t.kind === 'content' ? { kind: 'content' } : {}),
+        ...(t.kind && t.kind !== 'screens' ? { kind: t.kind } : {}),
       })
       .select('id')
       .single();
@@ -358,8 +358,9 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
         <div className="field" style={{ flex: '1 1 150px' }}>
           <label>For</label>
           <select value={newKind} onChange={(e) => setNewKind(e.target.value)}>
-            <option value="screens">Screens projects</option>
+            <option value="screens">Install projects</option>
             <option value="content">Content jobs</option>
+            <option value="general">General projects</option>
           </select>
         </div>
         <button className="btn btn-primary" type="submit" disabled={busy}>Add Template</button>
@@ -387,6 +388,7 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
                 {t.client_id ? (clients.find((c) => c.id === t.client_id)?.name || 'Unknown client') : 'All clients'}
               </span>
               {t.kind === 'content' && <span className="client-badge content-badge">Content</span>}
+              {t.kind === 'general' && <span className="client-badge">General</span>}
               {t.is_default && <span className="client-badge intake-badge">Auto-applied</span>}
               {by && <span className="template-by">by {by}</span>}
               {isSuperAdmin && (
@@ -442,8 +444,9 @@ export function TemplateManager({ templates, clients, scopeClients = clients, ow
                     <div className="field" style={{ flex: '1 1 150px' }}>
                       <label>For</label>
                       <select value={valueOf(t, 'kind') || 'screens'} onChange={(e) => patch(t, 'kind', e.target.value)}>
-                        <option value="screens">Screens projects</option>
+                        <option value="screens">Install projects</option>
                         <option value="content">Content jobs</option>
+                        <option value="general">General projects</option>
                       </select>
                     </div>
                   )}

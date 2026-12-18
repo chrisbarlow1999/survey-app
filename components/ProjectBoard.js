@@ -296,7 +296,7 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
               {/* The board only carries recent closures (see the board page);
                   say so, and point at the rest. */}
               {closedWindowDays && archive && (
-                <a className="board-col-more" href={`/projects?status=${col.key}`}>
+                <a className="board-col-more" href={`${basePath.replace(/\/board$/, '')}?status=${col.key}`}>
                   Last {closedWindowDays} days · See all {col.label.toLowerCase()}
                 </a>
               )}

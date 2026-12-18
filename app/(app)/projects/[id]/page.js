@@ -7,7 +7,8 @@ import { formatDate, formatDateTime } from '../../../../lib/formatDate';
 import { ProjectDetailsPanel } from '../../../../components/ProjectDetailsPanel';
 import { ProjectNotes } from '../../../../components/ProjectNotes';
 import { ProjectAttachments } from '../../../../components/ProjectAttachments';
-import { parseReturnHref, backLabel } from '../../../../lib/projectBackLink';
+import { parseReturnHref, backLabel, jobPath } from '../../../../lib/projectBackLink';
+import { redirect } from 'next/navigation';
 import { surveyInclusion, screenCountOf } from '../../../../lib/surveyScreens';
 import { SurveyCountPanel } from '../../../../components/SurveyCountPanel';
 import { ProjectClientPanel } from '../../../../components/ProjectClientPanel';
@@ -19,19 +20,25 @@ import { KIND_LABELS, formatTimeRange } from '../../../../lib/installCalendar';
 import { ProjectSurveyChargeRow } from '../../../../components/ProjectSurveyChargeRow';
 import { statusLabel, statusTone, projectKind } from '../../../../lib/projectStatus';
 import { ContentProofsPanel } from '../../../../components/ContentProofsPanel';
+import { GanttChart } from '../../../../components/GanttChart';
 
 export const dynamic = 'force-dynamic';
 
 const SECTION_IDS = ['details', 'content-jobs', 'survey-counts', 'sites', 'site-visits', 'client', 'attachments', 'tasks', 'site-records', 'notes'];
 // Content jobs (migration 066) have none of the site, survey or install sections.
 const CONTENT_SECTION_IDS = ['details', 'links', 'content', 'attachments', 'tasks', 'notes'];
+// General projects (migration 069): the Gantt chart instead.
+const GENERAL_SECTION_IDS = ['details', 'gantt', 'attachments', 'tasks', 'notes'];
+const LIST_PATHS = { screens: '/projects', content: '/content-jobs', general: '/general-projects' };
 
-export default async function ProjectPage({ params, searchParams }) {
+// routeKind: which address this was opened at. /projects/<id> is 'screens';
+// /content-jobs/<id> (app/(app)/content-jobs/[id]/page.js) passes 'content'.
+export default async function ProjectPage({ params, searchParams, routeKind = 'screens' }) {
   const { id } = await params;
   // Where to go back to. Rebuilt from an allowlist rather than followed as
   // given — see lib/projectBackLink.js.
   const rawBack = (await searchParams)?.back;
-  let backHref = parseReturnHref(rawBack);
+  let backHref = !rawBack ? (LIST_PATHS[routeKind] || '/projects') : parseReturnHref(rawBack);
   const supabase = await createClient();
 
   const { data: project, error } = await supabase
@@ -49,9 +56,21 @@ export default async function ProjectPage({ params, searchParams }) {
     );
   }
 
-  const isContent = projectKind(project) === 'content';
+  const kind = projectKind(project);
+  const isContent = kind === 'content';
+  const isGeneral = kind === 'general';
+  const isScreens = kind === 'screens';
+  // Each kind has its own address, so the sidebar highlights the right
+  // section. A link to the other one (home, search, an old bookmark) is sent
+  // on, with its query string kept.
+  if (routeKind !== kind) {
+    const sp = new URLSearchParams();
+    Object.entries((await searchParams) || {}).forEach(([k, v]) => { if (typeof v === 'string') sp.set(k, v); });
+    const qs = sp.toString();
+    redirect(`${jobPath(project.id, kind)}${qs ? `?${qs}` : ''}`);
+  }
   // Opened directly, a content job goes back to the content list.
-  if (isContent && !rawBack) backHref = '/content-jobs';
+  if (!rawBack) backHref = LIST_PATHS[kind];
 
   const { data: { user } } = await supabase.auth.getUser();
   const { data: myProfile } = await supabase.from('profiles').select('full_name, email, role').eq('id', user.id).single();
@@ -106,8 +125,8 @@ export default async function ProjectPage({ params, searchParams }) {
     // The same, by the project's or a site's own Survey date (migration 065).
     supabase.from('project_survey_charge_flags').select('kind, flag_id, project_site_id, site_name, survey_date, chargeable_from').eq('project_id', id),
   ]);
-  const chargeFlags = canEdit && !isContent ? (chargeFlagRows || []) : [];
-  const dateFlags = canEdit && !isContent ? (dateFlagRows || []) : [];
+  const chargeFlags = canEdit && isScreens ? (chargeFlagRows || []) : [];
+  const dateFlags = canEdit && isScreens ? (dateFlagRows || []) : [];
 
   // Content jobs (migration 066). A screens project lists the content jobs made
   // for it; a content job shows what it's for. Both error, and so show nothing,
@@ -256,6 +275,7 @@ export default async function ProjectPage({ params, searchParams }) {
         {canEdit && (
           <DeleteProjectButton
             projectId={project.id}
+            afterHref={LIST_PATHS[kind]}
             attachmentPaths={(project.attachments || []).map((a) => a.path).filter(Boolean)}
           />
         )}
@@ -274,7 +294,7 @@ export default async function ProjectPage({ params, searchParams }) {
         <div className="project-col-main">
       {/* Every section can be minimised to its heading (CollapsibleSection),
           to cut the clutter when focusing on one thing. */}
-      <SectionControls ids={isContent ? CONTENT_SECTION_IDS : SECTION_IDS} />
+      <SectionControls ids={isContent ? CONTENT_SECTION_IDS : isGeneral ? GENERAL_SECTION_IDS : SECTION_IDS} />
 
       <CollapsibleSection id="details" label={isContent ? 'content job details' : 'project details'}>
         <ProjectDetailsPanel
@@ -288,6 +308,49 @@ export default async function ProjectPage({ params, searchParams }) {
           sites={sites}
         />
       </CollapsibleSection>
+
+      {isGeneral && (
+        <CollapsibleSection id="gantt" label="gantt chart">
+          <div className="panel">
+            <h2>Gantt Chart</h2>
+            <p className="hint">
+              The project and its tasks against the calendar. Give tasks a start and a due date to draw a
+              bar; a task with only a due date shows as a milestone.
+            </p>
+            <GanttChart
+              rows={[
+                {
+                  id: project.id,
+                  label: project.title,
+                  sub: statusLabel(project.status),
+                  start: project.start_date,
+                  end: project.due_date,
+                  tone: statusTone(project.status),
+                  level: 0,
+                },
+                ...[...(tasks || [])]
+                  .sort((a, b) => String(a.start_date || a.due_date || '9999').localeCompare(String(b.start_date || b.due_date || '9999')) || (a.position ?? 0) - (b.position ?? 0))
+                  .map((t) => ({
+                    id: t.id,
+                    label: t.title,
+                    start: t.start_date,
+                    end: t.due_date,
+                    tone: t.completed_at ? 'done' : (t.due_date && t.due_date < new Date().toISOString().slice(0, 10) ? 'warn' : 'active'),
+                    done: Boolean(t.completed_at),
+                    level: 1,
+                  })),
+              ]}
+              emptyText="Nothing to chart yet. Set the project's start and due dates, or give its tasks dates, below."
+            />
+            <div className="gantt-legend">
+              <span><i style={{ background: 'var(--accent)' }} />Planned</span>
+              <span><i style={{ background: 'var(--caution)' }} />Overdue</span>
+              <span><i style={{ background: 'var(--success)' }} />Done</span>
+              <span><i style={{ background: 'var(--danger)', width: 2 }} />Today</span>
+            </div>
+          </div>
+        </CollapsibleSection>
+      )}
 
       {isContent && (
         <CollapsibleSection id="links" label="linked to">
@@ -341,7 +404,7 @@ export default async function ProjectPage({ params, searchParams }) {
         </CollapsibleSection>
       )}
 
-      {!isContent && (canEdit || (childJobs || []).length > 0) && (
+      {isScreens && (canEdit || (childJobs || []).length > 0) && (
         <CollapsibleSection id="content-jobs" label="content jobs">
           <div className="panel">
             <h2>
@@ -350,7 +413,7 @@ export default async function ProjectPage({ params, searchParams }) {
             </h2>
             <p className="hint">Content being made for this project&apos;s screens.</p>
             {(childJobs || []).map((c) => (
-              <a className="sub-row" key={c.id} href={`/projects/${c.id}`}>
+              <a className="sub-row" key={c.id} href={jobPath(c.id, 'content')}>
                 <div>
                   <div className="site">{c.title}</div>
                   <div className="meta">
@@ -415,7 +478,7 @@ export default async function ProjectPage({ params, searchParams }) {
         </div>
       )}
 
-      {!isContent && (surveys || []).length > 0 && (
+      {isScreens && (surveys || []).length > 0 && (
         <CollapsibleSection id="survey-counts" label="survey counts">
           <SurveyCountPanel
             projectId={project.id}
@@ -426,7 +489,7 @@ export default async function ProjectPage({ params, searchParams }) {
         </CollapsibleSection>
       )}
 
-      {!isContent && !sitesError && (
+      {isScreens && !sitesError && (
         <CollapsibleSection id="sites" label="sites">
           <ProjectSitesPanel
             project={project}
@@ -438,7 +501,7 @@ export default async function ProjectPage({ params, searchParams }) {
         </CollapsibleSection>
       )}
 
-      {!isContent && <CollapsibleSection id="site-visits" label="additional site visits">
+      {isScreens && <CollapsibleSection id="site-visits" label="additional site visits">
         <div className="panel">
           <h2>
             Additional Site Visits
@@ -496,7 +559,7 @@ export default async function ProjectPage({ params, searchParams }) {
         </div>
       </CollapsibleSection>}
 
-      {!isContent && <CollapsibleSection id="client" label="client view">
+      {isScreens && <CollapsibleSection id="client" label="client view">
         <ProjectClientPanel
           project={project}
           ramsFiles={ramsFiles}
@@ -518,6 +581,7 @@ export default async function ProjectPage({ params, searchParams }) {
 
       <CollapsibleSection id="tasks" label="tasks">
         <ProjectTaskList
+          withStartDates={isGeneral}
           projectId={project.id}
           tasks={tasks || []}
           actorName={actorName}
@@ -525,7 +589,7 @@ export default async function ProjectPage({ params, searchParams }) {
         />
       </CollapsibleSection>
 
-      {!isContent && <CollapsibleSection id="site-records" label="site records">
+      {isScreens && <CollapsibleSection id="site-records" label="site records">
       <div className="panel">
         <h2>Site Records</h2>
         <p className="hint">
