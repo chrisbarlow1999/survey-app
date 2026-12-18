@@ -845,6 +845,13 @@ a.attachment-name:hover{text-decoration:underline;}
 .task-add-row input[type=text]{flex:3 1 220px;}
 .task-add-row select{flex:1 1 150px;width:auto;}
 .task-add-row input[type=date]{flex:1 1 150px;width:auto;}
+/* A date box with its name above it (Start / Due), so two dates side by side read as what they are. */
+.task-date-field{display:flex;flex-direction:column;gap:3px;flex:1 1 150px;min-width:0;}
+.task-date-field > span{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-tertiary);}
+.task-date-field input[type=date]{width:100%;}
+.task-add-row{align-items:flex-end;}
+.task-editing{align-items:flex-end;}
+.task-dates-hint{font-size:12px;color:var(--text-tertiary);margin:-8px 0 14px;}
 
 .task-list{display:flex;flex-direction:column;gap:6px;}
 .task-group-label{font-size:12.5px;font-weight:600;color:var(--text-tertiary);margin:20px 0 8px;}

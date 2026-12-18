@@ -282,27 +282,29 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly, withSta
           aria-label="Task"
         />
         {withStartDates && (
+          <label className="task-date-field task-edit-due">
+            <span>Start</span>
+            <input
+              type="date"
+              min="2000-01-01"
+              max="2100-12-31"
+              value={draft.start}
+              onChange={(e) => setDraft((d) => ({ ...d, start: e.target.value }))}
+              title="When work on this task begins — clear it for no start date"
+            />
+          </label>
+        )}
+        <label className="task-date-field task-edit-due">
+          <span>Due</span>
           <input
             type="date"
             min="2000-01-01"
             max="2100-12-31"
-            className="task-edit-due"
-            value={draft.start}
-            onChange={(e) => setDraft((d) => ({ ...d, start: e.target.value }))}
-            aria-label="Start date"
-            title="Start date — clear it for no start"
+            value={draft.due}
+            onChange={(e) => setDraft((d) => ({ ...d, due: e.target.value }))}
+            title="When this task needs to be finished — clear it for no due date"
           />
-        )}
-        <input
-          type="date"
-          min="2000-01-01"
-          max="2100-12-31"
-          className="task-edit-due"
-          value={draft.due}
-          onChange={(e) => setDraft((d) => ({ ...d, due: e.target.value }))}
-          aria-label="Due date"
-          title="Due date — clear it for no date"
-        />
+        </label>
         <div className="task-edit-actions">
           <button type="button" className="btn btn-ghost" onClick={() => setEditingId(null)} disabled={busy}>Cancel</button>
           <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
@@ -421,9 +423,15 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly, withSta
             placeholder="Add a task…"
           />
           {withStartDates && (
-            <input type="date" min="2000-01-01" max="2100-12-31" value={newStart} onChange={(e) => setNewStart(e.target.value)} title="Start date" aria-label="Start date" />
+            <label className="task-date-field">
+              <span>Start</span>
+              <input type="date" min="2000-01-01" max="2100-12-31" value={newStart} onChange={(e) => setNewStart(e.target.value)} title="When work on this task begins (optional)" />
+            </label>
           )}
-          <input type="date" min="2000-01-01" max="2100-12-31" value={newDue} onChange={(e) => setNewDue(e.target.value)} title="Due date" aria-label="Due date" />
+          <label className="task-date-field">
+            <span>Due</span>
+            <input type="date" min="2000-01-01" max="2100-12-31" value={newDue} onChange={(e) => setNewDue(e.target.value)} title="When this task needs to be finished (optional)" />
+          </label>
           {showClientToggle && (
             <label className="task-add-visible" title="Show this task on the client tracking page">
               <input type="checkbox" checked={newVisible} onChange={(e) => setNewVisible(e.target.checked)} />
@@ -434,6 +442,12 @@ export function ProjectTaskList({ projectId, tasks, actorName, readOnly, withSta
             {adding ? 'Adding…' : 'Add'}
           </button>
         </form>
+      )}
+      {!readOnly && withStartDates && (
+        <p className="task-dates-hint">
+          Both dates are optional. A task with a start and a due date shows as a bar on the Gantt chart;
+          one with only a due date shows as a diamond (a milestone).
+        </p>
       )}
 
       {error && <p className="error-text">{error}</p>}
