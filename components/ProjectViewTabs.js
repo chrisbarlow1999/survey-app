@@ -20,6 +20,7 @@ const TABS = {
   // General projects (migration 069): the Timeline is every project's Gantt.
   general: [
     { id: 'list', label: 'List', href: '/general-projects' },
+    { id: 'table', label: 'Table', href: '/general-projects/table' },
     { id: 'board', label: 'Board', href: '/general-projects/board' },
     { id: 'timeline', label: 'Timeline', href: '/general-projects/timeline' },
   ],

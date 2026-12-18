@@ -32,7 +32,7 @@ export function SectorSelect({ groups, value }) {
 // result set.
 // showSort is off for the views that impose their own order — a Sort dropdown
 // on a calendar would be a control that does nothing.
-export function ProjectFilters({ params, clients, sectors = [], owners, basePath, showSort = true, openByDefault = false, kind = 'screens' }) {
+export function ProjectFilters({ params, clients, sectors = [], owners, basePath, showSort = true, openByDefault = false, kind = 'screens', stageNames }) {
   const q = (params?.q || '').trim();
   const clientId = params?.client || '';
   const sectorId = params?.sector || '';
@@ -71,7 +71,7 @@ export function ProjectFilters({ params, clients, sectors = [], owners, basePath
             </>
           )}
           <optgroup label="One stage">
-            {statusesFor(kind).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+            {statusesFor(kind, stageNames).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
           </optgroup>
         </select>
         <select name="owner" defaultValue={owner} title="Owner">

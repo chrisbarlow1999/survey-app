@@ -2,6 +2,7 @@ import { createClient } from '../../../lib/supabaseServer';
 import { currentRole, fromRecords } from '../../../lib/recordSource';
 import { formatDate, formatDateTime } from '../../../lib/formatDate';
 import { statusLabel, statusTone } from '../../../lib/projectStatus';
+import { loadStageNames, stageNamesFor } from '../../../lib/stageNames';
 import { screenLabel } from '../../../lib/screenCount';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,8 @@ export default async function SearchPage({ searchParams }) {
 
   const supabase = await createClient();
   const role = await currentRole(supabase);
+  // Custom stage names for general projects (migration 070).
+  const stageNames = await loadStageNames(supabase, 'general');
   // PostgREST's or() takes a comma-separated filter list, so a comma, quote or
   // bracket in the search would break out of the expression. Same guard the
   // list pages use.
@@ -49,7 +52,7 @@ export default async function SearchPage({ searchParams }) {
     // searching gets their own client's records and no projects at all — the
     // sections simply come back empty rather than needing a role check here.
     supabase.from('projects')
-      .select('id, title, reference, site_location, status, screen_count, clients(name)')
+      .select('id, title, reference, site_location, status, screen_count, kind, clients(name)')
       .is('archived_at', null)
       .or(`title.ilike."${like}",reference.ilike."${like}",site_location.ilike."${like}"`)
       .order('created_at', { ascending: false }).limit(PER_SECTION),
@@ -83,7 +86,7 @@ export default async function SearchPage({ searchParams }) {
         client: p.clients?.name,
         meta: [p.reference, p.site_location, p.screen_count != null ? screenLabel(p.screen_count) : null]
           .filter(Boolean).join(' · ') || 'No site set',
-        tail: <span className={`status-pill status-${statusTone(p.status)}`}>{statusLabel(p.status)}</span>,
+        tail: <span className={`status-pill status-${statusTone(p.status)}`}>{statusLabel(p.status, stageNamesFor(p, stageNames))}</span>,
       })),
     },
     {

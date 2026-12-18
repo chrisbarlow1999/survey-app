@@ -22,7 +22,7 @@ import { jobPath } from '../lib/projectBackLink';
 // kind 'general' (migration 069) makes a general project: a start date for
 // the Gantt chart, a client only if it's for one, and none of the site,
 // install, screens or value fields.
-export function ProjectForm({ clients, sectors = [], owners, templates, actorName, userId, kind = 'screens', parentProjects = [], events = [], menuVenues = [], initial = {} }) {
+export function ProjectForm({ clients, sectors = [], owners, templates, actorName, userId, kind = 'screens', parentProjects = [], events = [], menuVenues = [], initial = {}, stageNames }) {
   const isContent = kind === 'content';
   const isGeneral = kind === 'general';
   const isScreens = !isContent && !isGeneral;
@@ -332,7 +332,7 @@ export function ProjectForm({ clients, sectors = [], owners, templates, actorNam
           <div className="field">
             <label>Status</label>
             <select value={form.status} onChange={(e) => setField('status', e.target.value)}>
-              {statusesFor(kind).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+              {statusesFor(kind, stageNames).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
           </div>
           <div className="field">

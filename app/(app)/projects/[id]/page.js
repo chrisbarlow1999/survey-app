@@ -21,6 +21,7 @@ import { ProjectSurveyChargeRow } from '../../../../components/ProjectSurveyChar
 import { statusLabel, statusTone, projectKind } from '../../../../lib/projectStatus';
 import { ContentProofsPanel } from '../../../../components/ContentProofsPanel';
 import { GanttChart } from '../../../../components/GanttChart';
+import { loadStageNames } from '../../../../lib/stageNames';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,6 +74,8 @@ export default async function ProjectPage({ params, searchParams, routeKind = 's
   if (!rawBack) backHref = LIST_PATHS[kind];
 
   const { data: { user } } = await supabase.auth.getUser();
+  // Custom stage names (migration 070), general projects only.
+  const stageNames = isGeneral ? await loadStageNames(supabase, kind) : undefined;
   const { data: myProfile } = await supabase.from('profiles').select('full_name, email, role').eq('id', user.id).single();
   const canEdit = canEditRole(myProfile?.role);
   const actorName = myProfile?.full_name || myProfile?.email || 'Unknown user';
@@ -298,6 +301,7 @@ export default async function ProjectPage({ params, searchParams, routeKind = 's
 
       <CollapsibleSection id="details" label={isContent ? 'content job details' : 'project details'}>
         <ProjectDetailsPanel
+          stageNames={stageNames}
           project={project}
           clients={clients || []}
           sectors={sectors}
@@ -322,7 +326,7 @@ export default async function ProjectPage({ params, searchParams, routeKind = 's
                 {
                   id: project.id,
                   label: project.title,
-                  sub: statusLabel(project.status),
+                  sub: statusLabel(project.status, stageNames),
                   start: project.start_date,
                   end: project.due_date,
                   tone: statusTone(project.status),

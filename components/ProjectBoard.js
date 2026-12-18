@@ -21,8 +21,9 @@ import { projectClientLabel } from '../lib/sectors';
 // no manual ordering within a column. Planner has that, but it's the part of a
 // board people fiddle with rather than use.
 // kind: 'screens' (default) or 'content' (migration 066), for its own columns.
-export function ProjectBoard({ projects, actorName, canEdit, params, closedWindowDays, kind = 'screens', basePath = '/projects/board' }) {
-  const STATUSES = statusesFor(kind);
+// stageNames: custom stage names (migration 070), general projects only.
+export function ProjectBoard({ projects, actorName, canEdit, params, closedWindowDays, kind = 'screens', basePath = '/projects/board', stageNames }) {
+  const STATUSES = statusesFor(kind, stageNames);
   const supabase = createClient();
   const router = useRouter();
   const [dragId, setDragId] = useState(null);
@@ -133,7 +134,7 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
       projectId: project.id,
       actorName,
       action: 'Status changed',
-      detail: `${statusLabel(project.status)} → ${statusLabel(status)}`,
+      detail: `${statusLabel(project.status, stageNames)} → ${statusLabel(status, stageNames)}`,
     });
     setSavingId(null);
     router.refresh();

@@ -12,6 +12,7 @@ import { screenTotals, screenLabel } from '../../lib/screenCount';
 import { valueTotals, formatGBPShort } from '../../lib/money';
 import { SECTOR_EMBED, loadSectors, projectClientLabel } from '../../lib/sectors';
 import { OWNER_ROLES } from '../../lib/roles';
+import { loadStageNames } from '../../lib/stageNames';
 
 // The List view, for install projects (/projects), content jobs
 // (/content-jobs, migration 066) or general projects (/general-projects,
@@ -111,6 +112,9 @@ export async function ProjectListView({ searchParams, kind = 'screens' }) {
     loadSectors(supabase),
   ]);
 
+  // Custom stage names (migration 070); empty for kinds that can't have them.
+  const stageNames = isGeneral ? await loadStageNames(supabase, kind) : undefined;
+
   const allOpen = (statsRows || []).filter((r) => !isClosed(r.status));
   const byClient = {};
   allOpen.forEach((r) => {
@@ -166,7 +170,7 @@ export async function ProjectListView({ searchParams, kind = 'screens' }) {
         )}
       </div>
 
-      <ProjectFilters params={params} clients={clients} sectors={sectors} owners={owners} basePath={paths.list} kind={kind} openByDefault />
+      <ProjectFilters params={params} clients={clients} sectors={sectors} owners={owners} basePath={paths.list} kind={kind} stageNames={stageNames} openByDefault />
 
       <div className="panel" style={{ padding: '12px 16px' }}>
         <div className="toolbar" style={{ margin: '0 0 10px' }}>
@@ -210,7 +214,7 @@ export async function ProjectListView({ searchParams, kind = 'screens' }) {
               </div>
             </div>
             <div className="count">
-              <span className={`status-pill status-${statusTone(p.status)}`}>{statusLabel(p.status)}</span>
+              <span className={`status-pill status-${statusTone(p.status)}`}>{statusLabel(p.status, stageNames)}</span>
             </div>
           </a>
         ))}

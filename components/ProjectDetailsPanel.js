@@ -57,7 +57,7 @@ function InstallSummary({ sites }) {
   );
 }
 
-export function ProjectDetailsPanel({ project, clients, sectors = [], owners, actorName, canEdit, surveyedScreens = 0, sites = [] }) {
+export function ProjectDetailsPanel({ project, clients, sectors = [], owners, actorName, canEdit, surveyedScreens = 0, sites = [], stageNames }) {
   const supabase = createClient();
   const companies = useEngineerCompanies();
   const engineers = useEngineers();
@@ -129,7 +129,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
   // one — retyping an address shouldn't read like a milestone.
   function activityFor(key, from, to) {
     if (key === 'status') {
-      return { action: 'Status changed', detail: `${statusLabel(from)} → ${statusLabel(to)}` };
+      return { action: 'Status changed', detail: `${statusLabel(from, stageNames)} → ${statusLabel(to, stageNames)}` };
     }
     if (key === 'owner_id') {
       return { action: 'Owner changed', detail: `${ownerName(from)} → ${ownerName(to)}` };
@@ -465,7 +465,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
             {values.title}
           </h2>
         )}
-        <span className={`status-pill status-${statusTone(values.status)}`}>{statusLabel(values.status)}</span>
+        <span className={`status-pill status-${statusTone(values.status)}`}>{statusLabel(values.status, stageNames)}</span>
         {project.source === 'intake' && <span className="client-badge intake-badge">Request</span>}
         {/* From the request form (migration 052) — so it isn't buried in the answers. */}
         {contentRequested(project.intake_answers) && <span className="client-badge content-badge">Content requested</span>}
@@ -479,7 +479,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
         {selectField({
           label: 'Status',
           fieldKey: 'status',
-          options: statusesFor(kind).map((s) => ({ value: s.key, label: s.label })),
+          options: statusesFor(kind, stageNames).map((s) => ({ value: s.key, label: s.label })),
         })}
         {selectField({
           label: 'Owner',

@@ -7,6 +7,8 @@ import { SectorSelect } from '../ProjectFilters';
 import { SECTOR_EMBED, loadSectors, groupSectors } from '../../lib/sectors';
 import { CLOSED_STATUSES, onlyKind } from '../../lib/projectStatus';
 import { canEditRole, OWNER_ROLES } from '../../lib/roles';
+import { loadStageNames, RENAMEABLE_KINDS } from '../../lib/stageNames';
+import { StageNamesEditor } from '../StageNamesEditor';
 
 // The board, for screens projects (/projects/board) or content jobs
 // (/content-jobs/board, migration 066). The pages are thin wrappers that pass
@@ -69,6 +71,9 @@ export async function ProjectBoardView({ searchParams, kind = 'screens' }) {
     supabase.auth.getUser(),
     loadSectors(supabase),
   ]);
+  // Custom stage names (migration 070), for the kinds that can have them.
+  const renameable = RENAMEABLE_KINDS.includes(kind);
+  const stageNames = renameable ? await loadStageNames(supabase, kind) : undefined;
 
   const { data: myProfile } = await supabase.from('profiles').select('full_name, email, role').eq('id', user.id).single();
   const canEdit = canEditRole(myProfile?.role);
@@ -134,8 +139,15 @@ export async function ProjectBoardView({ searchParams, kind = 'screens' }) {
         </div>
       )}
 
+      {renameable && canEdit && (
+        <div className="stage-names-bar">
+          <StageNamesEditor kind={kind} names={stageNames} />
+        </div>
+      )}
+
       <ProjectBoard
         projects={cards}
+        stageNames={stageNames}
         actorName={actorName}
         canEdit={canEdit}
         params={params}

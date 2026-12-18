@@ -2,6 +2,7 @@ import { createClient } from '../../../../lib/supabaseServer';
 import { ProjectForm } from '../../../../components/ProjectForm';
 import { loadSectors } from '../../../../lib/sectors';
 import { canEditRole, OWNER_ROLES } from '../../../../lib/roles';
+import { loadStageNames } from '../../../../lib/stageNames';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,12 +20,13 @@ export default async function NewGeneralProjectPage() {
     );
   }
 
-  const [{ data: clients }, { data: owners }, { data: templates }, { data: templateTasks }, sectors] = await Promise.all([
+  const [{ data: clients }, { data: owners }, { data: templates }, { data: templateTasks }, sectors, stageNames] = await Promise.all([
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
     supabase.from('profiles').select('id, full_name, email').in('role', OWNER_ROLES).eq('active', true).order('full_name', { ascending: true }),
     supabase.from('project_templates').select('*').order('name', { ascending: true }),
     supabase.from('project_template_tasks').select('*').order('position', { ascending: true }),
     loadSectors(supabase),
+    loadStageNames(supabase, 'general'),
   ]);
 
   const withTasks = (templates || []).map((t) => ({
@@ -39,6 +41,7 @@ export default async function NewGeneralProjectPage() {
       <div style={{ maxWidth: 920 }}>
         <ProjectForm
           kind="general"
+          stageNames={stageNames}
           clients={clients || []}
           sectors={sectors}
           owners={owners || []}

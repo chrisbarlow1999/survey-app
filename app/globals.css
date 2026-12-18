@@ -1428,6 +1428,33 @@ a.attachment-name:hover{text-decoration:underline;}
 .gantt-milestone.tone-done,.gantt-milestone.done{background:var(--success);}
 .gantt-milestone.tone-warn{background:var(--caution);}
 .gantt-nodates{position:absolute;left:8px;top:9px;font-size:11px;color:var(--text-tertiary);}
+/* General projects table: projects that drop down to their tasks */
+.gtable-actions{display:flex;justify-content:flex-end;margin:0 0 6px;}
+.gtable-actions .btn{padding:5px 10px;font-size:12.5px;}
+.data-table th.gtable-toggle,.data-table td.gtable-toggle{width:30px;padding-right:0;}
+.gtable-chevron{background:none;border:none;cursor:pointer;color:var(--text-secondary);font-size:13px;width:22px;height:22px;border-radius:4px;line-height:1;}
+.gtable-chevron:hover{background:var(--surface-hover);color:var(--text);}
+.gtable-project.open{background:var(--surface-sunken);}
+.gtable-project.open td{border-bottom-color:transparent;}
+.gtable-title{white-space:normal;min-width:220px;}
+.gtable-ref{display:block;font-size:11.5px;color:var(--text-tertiary);margin-top:2px;}
+.gtable-overdue{color:var(--danger);font-weight:500;}
+.gtable-progress{display:inline-flex;align-items:center;gap:8px;background:none;border:none;padding:0;cursor:pointer;color:var(--text-secondary);font:inherit;font-variant-numeric:tabular-nums;}
+.gtable-bar{display:inline-block;width:60px;height:6px;border-radius:3px;background:var(--border);overflow:hidden;}
+.gtable-bar span{display:block;height:100%;background:var(--success);}
+.gtable-task td{background:var(--surface-sunken);padding-top:7px;padding-bottom:7px;font-size:12.5px;}
+.gtable-task-title{white-space:normal;}
+.gtable-task-title label{display:flex;align-items:flex-start;gap:8px;padding-left:12px;cursor:pointer;}
+.gtable-task-title input{margin-top:2px;}
+.gtable-task.done .gtable-task-title label span{text-decoration:line-through;color:var(--text-tertiary);}
+.gtable-task .gtable-ref{padding-left:34px;}
+
+/* Rename stages (migration 070) */
+.stage-names-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px 18px;margin:10px 0;}
+.stage-names-row{display:grid;grid-template-columns:10px 120px 1fr;align-items:center;gap:8px;font-size:13px;}
+.stage-names-default{color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.stage-names-actions{display:flex;gap:8px;}
+.stage-names-bar{display:flex;justify-content:flex-end;margin:0 0 10px;}
 .filter-check{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);white-space:nowrap;}
 .gantt-legend{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 0;font-size:12px;color:var(--text-secondary);}
 .gantt-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;}

@@ -3,6 +3,7 @@ import { fromRecords } from '../../../lib/recordSource';
 import { createClient } from '../../../lib/supabaseServer';
 import { formatDate, formatDateTime } from '../../../lib/formatDate';
 import { PROJECT_STATUSES, statusLabel, statusTone, CLOSED_STATUSES } from '../../../lib/projectStatus';
+import { loadStageNames, stageNamesFor } from '../../../lib/stageNames';
 import { screenTotals, screensByStatus } from '../../../lib/screenCount';
 import { valueTotals, valueByStatus, formatGBP, formatGBPShort } from '../../../lib/money';
 import { CollapsibleSection, SectionControls } from '../../../components/CollapsibleSection';
@@ -29,6 +30,8 @@ function daysAgo(n) {
 export default async function HomePage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
+  // Custom stage names for general projects (migration 070).
+  const stageNames = await loadStageNames(supabase, 'general');
   const { data: profile } = await supabase
     .from('profiles').select('full_name, email, role').eq('id', user.id).single();
 
@@ -79,7 +82,7 @@ export default async function HomePage() {
       .eq('source', 'intake').is('owner_id', null).is('archived_at', null)
       .order('created_at', { ascending: false }).limit(PANEL_LIMIT),
     isClientViewer ? none : supabase
-      .from('projects').select('id, title, status, last_activity_at, clients(name)')
+      .from('projects').select('id, title, status, last_activity_at, kind, clients(name)')
       .is('archived_at', null).not('status', 'in', closed)
       .lt('last_activity_at', daysAgo(QUIET_DAYS))
       .order('last_activity_at', { ascending: true }).limit(PANEL_LIMIT),
@@ -418,7 +421,7 @@ export default async function HomePage() {
                   <div className="meta">Last moved {formatDate(p.last_activity_at)}</div>
                 </div>
                 <div className="count">
-                  <span className={`status-pill status-${statusTone(p.status)}`}>{statusLabel(p.status)}</span>
+                  <span className={`status-pill status-${statusTone(p.status)}`}>{statusLabel(p.status, stageNamesFor(p, stageNames))}</span>
                 </div>
               </a>
             ))}

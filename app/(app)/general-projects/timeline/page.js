@@ -6,6 +6,7 @@ import { clientOptions } from '../../../../lib/searchOptions';
 import { CLOSED_STATUSES, statusLabel, statusTone } from '../../../../lib/projectStatus';
 import { projectHref } from '../../../../lib/projectBackLink';
 import { OWNER_ROLES } from '../../../../lib/roles';
+import { loadStageNames } from '../../../../lib/stageNames';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,10 +36,11 @@ export default async function GeneralProjectsTimelinePage({ searchParams }) {
   if (owner === 'none') query = query.is('owner_id', null);
   else if (owner) query = query.eq('owner_id', owner);
 
-  const [{ data: projects, error }, { data: clients }, { data: owners }] = await Promise.all([
+  const [{ data: projects, error }, { data: clients }, { data: owners }, stageNames] = await Promise.all([
     query.order('start_date', { ascending: true, nullsFirst: false }).order('due_date', { ascending: true, nullsFirst: false }).limit(LIMIT),
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
     supabase.from('profiles').select('id, full_name, email').in('role', OWNER_ROLES).eq('active', true).order('full_name', { ascending: true }),
+    loadStageNames(supabase, 'general'),
   ]);
 
   const ids = (projects || []).map((p) => p.id);
@@ -64,7 +66,7 @@ export default async function GeneralProjectsTimelinePage({ searchParams }) {
       id: p.id,
       label: p.title,
       href,
-      sub: [statusLabel(p.status), p.clients?.name, who].filter(Boolean).join(' · '),
+      sub: [statusLabel(p.status, stageNames), p.clients?.name, who].filter(Boolean).join(' · '),
       start: p.start_date || starts[0] || null,
       end: p.due_date || ends[ends.length - 1] || null,
       tone: statusTone(p.status),
