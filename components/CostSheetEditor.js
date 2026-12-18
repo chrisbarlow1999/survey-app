@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { formatGBP } from '../lib/money';
 import { sheetTotals, lineCost, linePrice, rateFor } from '../lib/costSheet';
+import { catalogueIndex, defaultSupplierId, NO_SUPPLIER } from '../lib/suppliers';
 
 // The priced sheet. Cost and margin are shown throughout — this screen is
 // internal only, and the client's copy is built by a separate database
@@ -14,13 +15,23 @@ import { sheetTotals, lineCost, linePrice, rateFor } from '../lib/costSheet';
 // field saves as you leave it, which is right for a status or an owner; a
 // money document wants one deliberate "save", so a half-typed unit price never
 // becomes the stored total.
-export function CostSheetEditor({ sheet, survey, catalogue, clientRates, canEdit }) {
+// projects: this client's install projects, offered for linking a sheet that
+// has no survey (migration 072). A survey-built sheet belongs to the survey's.
+//
+// suppliers / supplierCatalogue (migration 073): who each line is ordered from.
+// A line inherits its price-list item's supplier unless one is picked here.
+export function CostSheetEditor({ sheet, survey, catalogue, clientRates, canEdit, projects = [], suppliers = [], supplierCatalogue = [] }) {
   const supabase = createClient();
   const router = useRouter();
 
   const [items, setItems] = useState(() => (Array.isArray(sheet.items) ? sheet.items : []));
   const [reference, setReference] = useState(sheet.reference || '');
   const [title, setTitle] = useState(sheet.title || '');
+  // Its own site, for a sheet started without a survey (migration 071). A
+  // survey-built sheet shows the survey's site until this is filled in.
+  const [site, setSite] = useState(sheet.site_location || '');
+  const [projectId, setProjectId] = useState(sheet.project_id || '');
+  const linkable = !survey && projects.length > 0;
   const [terms, setTerms] = useState(sheet.terms || '');
   const [internalNotes, setInternalNotes] = useState(sheet.internal_notes || '');
   const [saving, setSaving] = useState(false);
@@ -29,6 +40,9 @@ export function CostSheetEditor({ sheet, survey, catalogue, clientRates, canEdit
   const [addId, setAddId] = useState('');
 
   const totals = sheetTotals(items);
+  const showSupplier = suppliers.length > 0;
+  const supplierIndex = catalogueIndex(supplierCatalogue);
+  const supplierName = (id) => suppliers.find((s) => s.id === id)?.name;
   const rateByItem = new Map((clientRates || []).map((r) => [r.price_item_id, r]));
   // A sent sheet is what the client is looking at, so editing it would change
   // the document under them. Withdraw or reopen it first.
@@ -61,6 +75,8 @@ export function CostSheetEditor({ sheet, survey, catalogue, clientRates, canEdit
       unit_cost: rate.cost,
       unit_price: rate.price,
       match_key: item.match_key || null,
+      // So its supplier can be found later (migration 073).
+      price_item_id: item.id,
     }]);
     setAddId('');
   }
@@ -76,6 +92,8 @@ export function CostSheetEditor({ sheet, survey, catalogue, clientRates, canEdit
       unit_cost: it.unit_cost === '' || it.unit_cost == null ? null : Number(it.unit_cost),
       unit_price: it.unit_price === '' || it.unit_price == null ? null : Number(it.unit_price),
       ...(it.match_key ? { match_key: it.match_key } : {}),
+      ...(it.price_item_id ? { price_item_id: it.price_item_id } : {}),
+      ...(it.supplier_id ? { supplier_id: it.supplier_id } : {}),
     }));
   }
 
@@ -98,6 +116,10 @@ export function CostSheetEditor({ sheet, survey, catalogue, clientRates, canEdit
         total_price: t.price,
         reference: reference.trim() || null,
         title: title.trim() || null,
+        // Only sent once it has a value or had one, so saving still works before 071.
+        ...(site.trim() || sheet.site_location ? { site_location: site.trim() || null } : {}),
+        // Likewise only when changed, so saving works before migration 072.
+        ...(linkable && projectId !== (sheet.project_id || '') ? { project_id: projectId || null } : {}),
         terms: terms.trim() || null,
         internal_notes: internalNotes.trim() || null,
       })
@@ -131,10 +153,11 @@ export function CostSheetEditor({ sheet, survey, catalogue, clientRates, canEdit
         )}
       </h2>
       <p className="hint">
-        Built from the survey at {survey?.site_location || 'this site'}. Quantities came from the
-        areas and screens recorded there; prices came from the catalogue and this client&apos;s rates
-        where they exist. Everything here is editable, and cost and margin are internal — the
-        client&apos;s copy never includes them.
+        {survey
+          ? <>Built from the survey at {survey.site_location || 'this site'}. Quantities came from the areas and screens recorded there; prices came from the price list and this client&apos;s own prices where they exist.</>
+          : <>Started from scratch. Add lines from the price list (using this client&apos;s own prices where they exist) or add a blank line and type it in.</>}
+        {' '}Everything here is editable, and cost and margin are internal — the client&apos;s copy never
+        includes them.
       </p>
 
       {locked && (
@@ -154,7 +177,22 @@ export function CostSheetEditor({ sheet, survey, catalogue, clientRates, canEdit
           <label>Title</label>
           <input type="text" value={title} disabled={locked} onChange={(e) => { setTitle(e.target.value); setSaved(false); }} placeholder="e.g. Reception screen installation" />
         </div>
+        <div className="field" style={{ flex: 2, minWidth: 240 }}>
+          <label>Site</label>
+          <input type="text" value={site} disabled={locked} maxLength={200} onChange={(e) => { setSite(e.target.value); setSaved(false); }} placeholder={survey?.site_location || 'Where the work is'} />
+        </div>
       </div>
+      {linkable && (
+        <div className="field-row">
+          <div className="field" style={{ flex: '1 1 100%' }}>
+            <label>Install Project</label>
+            <select value={projectId} disabled={locked} onChange={(e) => { setProjectId(e.target.value); setSaved(false); }}>
+              <option value="">None — not for a particular project</option>
+              {projects.map((p) => <option key={p.id} value={p.id}>{p.reference ? `${p.title} (${p.reference})` : p.title}</option>)}
+            </select>
+          </div>
+        </div>
+      )}
 
       <div className="table-scroll">
         <table className="data-table cost-table">
@@ -168,13 +206,14 @@ export function CostSheetEditor({ sheet, survey, catalogue, clientRates, canEdit
               <th className="num">Line cost</th>
               <th className="num">Line price</th>
               <th className="num">Margin</th>
+              {showSupplier && <th>Supplier</th>}
               {!locked && <th />}
             </tr>
           </thead>
           <tbody>
             {items.length === 0 && (
               <tr>
-                <td colSpan={locked ? 8 : 9}>
+                <td colSpan={(locked ? 8 : 9) + (showSupplier ? 1 : 0)}>
                   <span className="table-muted">No lines yet — add one below.</span>
                 </td>
               </tr>
@@ -208,6 +247,15 @@ export function CostSheetEditor({ sheet, survey, catalogue, clientRates, canEdit
                   <td className="num">{formatGBP(c)}</td>
                   <td className="num">{noPrice ? <span className="table-muted">—</span> : formatGBP(p)}</td>
                   <td className="num">{noPrice ? <span className="table-muted">—</span> : formatGBP(p - c)}</td>
+                  {showSupplier && (
+                    <td className="cost-col-supplier">
+                      <select value={it.supplier_id || ''} disabled={locked} onChange={(e) => patch(i, 'supplier_id', e.target.value)} aria-label="Supplier">
+                        <option value="">{supplierName(defaultSupplierId(it, supplierIndex)) ? `Price list: ${supplierName(defaultSupplierId(it, supplierIndex))}` : 'None set'}</option>
+                        {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                        <option value={NO_SUPPLIER}>Don&apos;t request</option>
+                      </select>
+                    </td>
+                  )}
                   {!locked && (
                     <td className="num">
                       <button type="button" className="cost-remove" title="Remove line" onClick={() => removeLine(i)}>×</button>
@@ -228,6 +276,7 @@ export function CostSheetEditor({ sheet, survey, catalogue, clientRates, canEdit
                   <span className="mix-share" style={{ marginLeft: 6 }}>{totals.marginPct.toFixed(1)}%</span>
                 )}
               </td>
+              {showSupplier && <td />}
               {!locked && <td />}
             </tr>
           </tfoot>

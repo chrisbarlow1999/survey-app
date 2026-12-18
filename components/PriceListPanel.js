@@ -60,13 +60,17 @@ function MarginCell({ cost, price }) {
   );
 }
 
-export function PriceListPanel({ initialItems, clients, initialRates }) {
+// suppliers: for the Supplier column (migration 073); null hides it until 073 is run.
+export function PriceListPanel({ initialItems, clients, initialRates, suppliers = null }) {
   const supabase = createClient();
   const [items, setItems] = useState(initialItems);
   const [rates, setRates] = useState(initialRates);
   const [query, setQuery] = useState('');
   const [showRetired, setShowRetired] = useState(false);
   const [clientId, setClientId] = useState('');
+  const [supplierFilter, setSupplierFilter] = useState('');
+  const showSuppliers = Array.isArray(suppliers);
+  const activeSuppliers = showSuppliers ? suppliers.filter((s) => s.active) : [];
   const [savingKey, setSavingKey] = useState(null);
   const [savedKey, setSavedKey] = useState(null);
   const [error, setError] = useState('');
@@ -90,6 +94,7 @@ export function PriceListPanel({ initialItems, clients, initialRates }) {
 
   const visible = items
     .filter((i) => showRetired || i.active)
+    .filter((i) => !supplierFilter || (supplierFilter === 'none' ? !i.supplier_id : i.supplier_id === supplierFilter))
     .filter((i) => !query || `${i.name} ${linkLabel(i.match_key) || ''}`.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => (Number(b.active) - Number(a.active)) || a.name.localeCompare(b.name));
   const unpriced = items.filter((i) => i.active && i.default_price == null).length;
@@ -133,8 +138,11 @@ export function PriceListPanel({ initialItems, clients, initialRates }) {
       return;
     }
     flash(key);
-    const what = { name: 'name', unit: 'unit', default_cost: 'cost', default_price: 'sell price', active: 'status' }[field];
-    const shown = field === 'default_cost' || field === 'default_price' ? formatGBPExact(value) : field === 'active' ? (value ? 'restored' : 'retired') : value;
+    const what = { name: 'name', unit: 'unit', default_cost: 'cost', default_price: 'sell price', active: 'status', supplier_id: 'supplier' }[field];
+    const shown = field === 'default_cost' || field === 'default_price' ? formatGBPExact(value)
+      : field === 'active' ? (value ? 'restored' : 'retired')
+      : field === 'supplier_id' ? ((suppliers || []).find((s) => s.id === value)?.name || 'none')
+      : value;
     logAdminAction(supabase, 'update_price_item', `${item.name} · ${what} → ${shown}`);
   }
 
@@ -250,6 +258,13 @@ export function PriceListPanel({ initialItems, clients, initialRates }) {
             options={clientOptions(clients).map((o) => ({ ...o, label: rateCounts[o.value] ? `${o.label} (${rateCounts[o.value]} own price${rateCounts[o.value] === 1 ? '' : 's'})` : o.label }))}
           />
         </div>
+        {showSuppliers && suppliers.length > 0 && (
+          <select value={supplierFilter} onChange={(e) => setSupplierFilter(e.target.value)} aria-label="Filter by supplier" style={{ width: 'auto' }}>
+            <option value="">All suppliers</option>
+            <option value="none">No supplier set</option>
+            {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        )}
         <label className="filter-check">
           <input type="checkbox" checked={showRetired} onChange={(e) => setShowRetired(e.target.checked)} /> Show retired
         </label>
@@ -271,6 +286,7 @@ export function PriceListPanel({ initialItems, clients, initialRates }) {
               <th className="num">Cost</th>
               <th className="num">Sell</th>
               <th className="num">Margin</th>
+              {showSuppliers && <th>Supplier</th>}
               {client && <th className="num price-client-col">{client.name} cost</th>}
               {client && <th className="num price-client-col">{client.name} sell</th>}
               {client && <th className="num price-client-col">{client.name} margin</th>}
@@ -279,7 +295,7 @@ export function PriceListPanel({ initialItems, clients, initialRates }) {
           </thead>
           <tbody>
             {visible.length === 0 && (
-              <tr><td colSpan={client ? 9 : 6} className="muted">{query ? 'No items match.' : 'No items yet. Add one above.'}</td></tr>
+              <tr><td colSpan={(client ? 9 : 6) + (showSuppliers ? 1 : 0)} className="muted">{query ? 'No items match.' : 'No items yet. Add one above.'}</td></tr>
             )}
             {visible.map((item) => {
               const rate = rateFor[item.id];
@@ -319,6 +335,24 @@ export function PriceListPanel({ initialItems, clients, initialRates }) {
                   <td className="num">{moneyInput(item, 'default_cost', item.default_cost, (v) => saveItem(item, 'default_cost', v), '—')}</td>
                   <td className="num">{moneyInput(item, 'default_price', item.default_price, (v) => saveItem(item, 'default_price', v), 'Not set')}</td>
                   <td className="num"><MarginCell cost={item.default_cost} price={item.default_price} /></td>
+                  {showSuppliers && (
+                    <td>
+                      <select
+                        className={`price-unit${savedKey === `${item.id}:supplier_id` ? ' saved' : ''}`}
+                        value={item.supplier_id || ''}
+                        disabled={!item.active}
+                        onChange={(e) => saveItem(item, 'supplier_id', e.target.value || null)}
+                        aria-label={`Supplier for ${item.name}`}
+                      >
+                        <option value="">—</option>
+                        {activeSuppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                        {/* A retired supplier still set on an item stays visible. */}
+                        {item.supplier_id && !activeSuppliers.some((s) => s.id === item.supplier_id) && (
+                          <option value={item.supplier_id}>{suppliers.find((s) => s.id === item.supplier_id)?.name || 'Unknown'} (retired)</option>
+                        )}
+                      </select>
+                    </td>
+                  )}
                   {client && (
                     <td className="num price-client-col">
                       {moneyInput(item, 'rate_cost', rate?.cost ?? null, (v) => saveRate(item, 'cost', v), moneyText(item.default_cost) || 'Standard')}

@@ -7,6 +7,7 @@ import { Pagination } from '../../../components/Pagination';
 import { PAGE_SIZE, parsePage } from '../../../lib/listQuery';
 import { ArchiveFilter, applyArchiveFilter } from '../../../components/ArchiveFilter';
 import { COST_SHEET_STATUS, costSheetLabel, costSheetTone } from '../../../lib/costSheetStatus';
+import { canEditRole } from '../../../lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,11 +24,14 @@ export default async function CostSheetsPage({ searchParams }) {
   const hasFilters = Boolean(clientId || status || archived);
 
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: myProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+  const canEdit = canEditRole(myProfile?.role);
 
   let query = supabase
     .from('cost_sheets')
     .select(
-      'id, reference, title, total_cost, total_price, approval_status, created_at, archived_at, client_id, clients(name), surveys(site_location, survey_date)',
+      'id, reference, title, total_cost, total_price, approval_status, created_at, archived_at, client_id, site_location, clients(name), surveys(site_location, survey_date)',
       { count: 'exact' }
     );
 
@@ -76,8 +80,8 @@ export default async function CostSheetsPage({ searchParams }) {
       <div className="panel" style={{ padding: '16px' }}>
         <h2>Cost Sheets</h2>
         <p className="hint">
-          Quotes built from surveys. A sheet is a draft until you send it; once a client has
-          approved one, that&apos;s the figure the job was won at.
+          Quotes, built from a survey or started from scratch. A sheet is a draft until you send it;
+          once a client has approved one, that&apos;s the figure the job was won at.
         </p>
         <form className="filter-row" method="get">
           <SearchSelect name="client" defaultValue={clientId} emptyLabel="All Clients" ariaLabel="Client" options={clientOptions(clients)} />
@@ -88,6 +92,7 @@ export default async function CostSheetsPage({ searchParams }) {
           <ArchiveFilter value={archived} />
           <button className="btn btn-primary" type="submit">Filter</button>
           {hasFilters && <a className="btn btn-ghost" href="/cost-sheets">Clear</a>}
+          {canEdit && <a className="btn btn-primary" href={`/cost-sheets/new${clientId ? `?client=${clientId}` : ''}`} style={{ marginLeft: 'auto' }}>+ New Cost Sheet</a>}
         </form>
       </div>
 
@@ -97,20 +102,21 @@ export default async function CostSheetsPage({ searchParams }) {
           <div className="empty-state">
             {hasFilters
               ? 'No cost sheets match those filters.'
-              : 'No cost sheets yet. Open a survey and use “Create cost sheet” to build one from it.'}
+              : 'No cost sheets yet. Use + New Cost Sheet, or open a survey and use “Create cost sheet” to build one from it.'}
           </div>
         )}
         {(sheets || []).map((s) => (
           <a className="sub-row" key={s.id} href={`/cost-sheets/${s.id}`}>
             <div>
               <div className="site">
-                {s.title || s.surveys?.site_location || 'Untitled sheet'}
+                {s.title || s.site_location || s.surveys?.site_location || 'Untitled sheet'}
                 {s.clients?.name ? <span className="client-badge">{s.clients.name}</span> : null}
                 {s.archived_at ? <span className="client-badge archived-badge">Archived</span> : null}
               </div>
               <div className="meta">
                 {s.reference ? `${s.reference} · ` : ''}
-                {s.surveys?.site_location || 'No site'}
+                {s.site_location || s.surveys?.site_location || 'No site'}
+                {!s.surveys ? ' · from scratch' : ''}
                 {` · raised ${formatDate(s.created_at)}`}
               </div>
             </div>

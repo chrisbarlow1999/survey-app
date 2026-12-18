@@ -1,5 +1,6 @@
 import { createClient } from '../../../../lib/supabaseServer';
 import { PriceListPanel } from '../../../../components/PriceListPanel';
+import { SuppliersPanel } from '../../../../components/SuppliersPanel';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,11 +20,14 @@ export default async function AdminPriceListPage() {
     );
   }
 
-  const [{ data: items, error }, { data: clients }, { data: rates }] = await Promise.all([
-    supabase.from('price_items').select('id, name, unit, default_cost, default_price, match_key, active, created_at').order('name', { ascending: true }),
+  const [{ data: items, error }, { data: clients }, { data: rates }, suppliersRes] = await Promise.all([
+    // '*' so supplier_id (migration 073) comes through once it exists.
+    supabase.from('price_items').select('*').order('name', { ascending: true }),
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
     supabase.from('price_client_rates').select('id, price_item_id, client_id, cost, price'),
+    supabase.from('suppliers').select('id, name, contact_name, email, phone, notes, active').order('name', { ascending: true }),
   ]);
+  const suppliersReady = !suppliersRes.error;
 
   return (
     <main>
@@ -41,7 +45,20 @@ export default async function AdminPriceListPage() {
             <code> supabase/036_cost_sheets.sql</code>.
           </div>
         ) : (
-          <PriceListPanel initialItems={items || []} clients={clients || []} initialRates={rates || []} />
+          <PriceListPanel initialItems={items || []} clients={clients || []} initialRates={rates || []} suppliers={suppliersReady ? suppliersRes.data || [] : null} />
+        )}
+      </div>
+
+      <div className="panel" style={{ padding: '12px 16px' }}>
+        <h2>Suppliers</h2>
+        <p className="hint">
+          Who you buy from. Give each price-list item its supplier above, and a cost sheet&apos;s Supplier
+          Requests button splits the sheet into one quote request per supplier, addressed to the email here.
+        </p>
+        {suppliersReady ? (
+          <SuppliersPanel initialSuppliers={suppliersRes.data || []} />
+        ) : (
+          <div className="empty-state">Run <code>supabase/073_suppliers.sql</code> in the Supabase SQL Editor to add suppliers.</div>
         )}
       </div>
     </main>

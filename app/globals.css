@@ -1458,9 +1458,23 @@ a.attachment-name:hover{text-decoration:underline;}
 .gtable-task.done .gtable-task-title label span{text-decoration:line-through;color:var(--text-tertiary);}
 .gtable-task .gtable-ref{padding-left:34px;}
 
+/* A count beside a panel heading: "Cost Sheets 3", "Timeline 12". */
+.panel-count{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--surface-sunken);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-secondary);vertical-align:middle;}
+
+/* Supplier quote requests (migration 073) */
+.supplier-request-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px;}
+.supplier-request-head h2{margin:0 0 2px;}
+.supplier-request-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.data-table.supplier-table{min-width:0;}
+.supplier-table td.supplier-item{white-space:normal;}
+.supplier-unassigned{margin:6px 0 0;padding-left:18px;font-size:13px;}
+.cost-col-supplier select{min-width:140px;padding:5px 8px;font-size:12.5px;}
+@media print{.supplier-request{break-inside:avoid;page-break-inside:avoid;}}
+
 /* Admin → Price List */
 .price-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 14px;}
-.price-add input[type=text]:first-child{flex:3 1 240px;}
+.price-add > input{flex:1 1 150px;width:auto;}
+.price-add > input:first-child{flex:3 1 240px;}
 .price-add select{flex:0 1 130px;width:auto;}
 .price-add input[inputmode=decimal]{flex:0 1 110px;width:auto;}
 .price-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 10px;}

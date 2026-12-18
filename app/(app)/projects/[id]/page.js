@@ -22,10 +22,12 @@ import { statusLabel, statusTone, projectKind } from '../../../../lib/projectSta
 import { ContentProofsPanel } from '../../../../components/ContentProofsPanel';
 import { GanttChart } from '../../../../components/GanttChart';
 import { loadStageNames } from '../../../../lib/stageNames';
+import { costSheetLabel, costSheetTone } from '../../../../lib/costSheetStatus';
+import { formatGBP } from '../../../../lib/money';
 
 export const dynamic = 'force-dynamic';
 
-const SECTION_IDS = ['details', 'content-jobs', 'survey-counts', 'sites', 'site-visits', 'client', 'attachments', 'tasks', 'site-records', 'notes'];
+const SECTION_IDS = ['details', 'content-jobs', 'survey-counts', 'cost-sheets', 'sites', 'site-visits', 'client', 'attachments', 'tasks', 'site-records', 'notes'];
 // Content jobs (migration 066) have none of the site, survey or install sections.
 const CONTENT_SECTION_IDS = ['details', 'links', 'content', 'attachments', 'tasks', 'notes'];
 // General projects (migration 069): the Gantt chart instead.
@@ -128,6 +130,25 @@ export default async function ProjectPage({ params, searchParams, routeKind = 's
     // The same, by the project's or a site's own Survey date (migration 065).
     supabase.from('project_survey_charge_flags').select('kind, flag_id, project_site_id, site_name, survey_date, chargeable_from').eq('project_id', id),
   ]);
+  // Cost sheets for an install project: built from one of its surveys, or
+  // started from scratch and linked to it (migration 072). Before 072 there's
+  // no project_id column, so it falls back to the survey route alone.
+  let costSheets = [];
+  if (isScreens) {
+    const surveyIds = (surveys || []).map((s) => s.id);
+    const cols = 'id, title, reference, site_location, total_cost, total_price, approval_status, created_at, survey_id, surveys(site_location)';
+    let res = await supabase.from('cost_sheets').select(cols).is('archived_at', null)
+      .or(surveyIds.length ? `project_id.eq.${id},survey_id.in.(${surveyIds.join(',')})` : `project_id.eq.${id}`)
+      .order('created_at', { ascending: false });
+    if (res.error && surveyIds.length) {
+      res = await supabase.from('cost_sheets').select(cols).is('archived_at', null)
+        .in('survey_id', surveyIds).order('created_at', { ascending: false });
+    }
+    costSheets = res.data || [];
+  }
+  const approvedSheets = costSheets.filter((s) => s.approval_status === 'approved');
+  const approvedTotal = approvedSheets.reduce((n, s) => n + (Number(s.total_price) || 0), 0);
+
   const chargeFlags = canEdit && isScreens ? (chargeFlagRows || []) : [];
   const dateFlags = canEdit && isScreens ? (dateFlagRows || []) : [];
 
@@ -490,6 +511,51 @@ export default async function ProjectPage({ params, searchParams, routeKind = 's
             actorName={actorName}
             readOnly={!canEdit}
           />
+        </CollapsibleSection>
+      )}
+
+      {isScreens && (
+        <CollapsibleSection id="cost-sheets" label="cost sheets">
+          <div className="panel">
+            <h2>
+              Cost Sheets
+              {costSheets.length > 0 && <span className="panel-count">{costSheets.length}</span>}
+            </h2>
+            <p className="hint">
+              Quotes for this project: built from one of its surveys (use Create cost sheet on the survey),
+              or started from scratch here.
+              {approvedSheets.length > 0 && <> Approved so far: <strong>{formatGBP(approvedTotal)}</strong>.</>}
+            </p>
+            {canEdit && (
+              <div className="toolbar" style={{ margin: '0 0 10px' }}>
+                <a className="btn btn-primary" href={`/cost-sheets/new?project=${project.id}`}>+ New Cost Sheet</a>
+              </div>
+            )}
+            {costSheets.length === 0 ? (
+              <div className="empty-state">No cost sheets for this project yet.</div>
+            ) : (
+              costSheets.map((s) => {
+                const marginValue = (Number(s.total_price) || 0) - (Number(s.total_cost) || 0);
+                return (
+                  <a className="sub-row" key={s.id} href={`/cost-sheets/${s.id}`}>
+                    <div>
+                      <div className="site">{s.title || s.site_location || s.surveys?.site_location || 'Untitled sheet'}</div>
+                      <div className="meta">
+                        {s.reference ? `${s.reference} · ` : ''}
+                        {s.survey_id ? `From the survey at ${s.surveys?.site_location || 'a site'}` : 'From scratch'}
+                        {` · raised ${formatDate(s.created_at)}`}
+                        {canEdit && Number(s.total_price) > 0 ? ` · margin ${formatGBP(marginValue)}` : ''}
+                      </div>
+                    </div>
+                    <div className="count">
+                      <span className={`status-pill status-${costSheetTone(s.approval_status)}`}>{costSheetLabel(s.approval_status)}</span>
+                      <span className="schedule-screens">{formatGBP(s.total_price)}</span>
+                    </div>
+                  </a>
+                );
+              })
+            )}
+          </div>
         </CollapsibleSection>
       )}
 
