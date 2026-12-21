@@ -66,8 +66,18 @@ export default async function SupplierRequestsPage({ params }) {
 
       {requests.length === 0 && (
         <div className="empty-state">
-          None of this sheet&apos;s lines have a supplier yet. Set suppliers on items in Admin → Price List, or
-          pick one for each line in the Supplier column on the cost sheet.
+          {(suppliersRes.data || []).length === 0 ? (
+            <>
+              No suppliers have been added yet. A super admin adds them in the <strong>Suppliers</strong> panel at
+              the bottom of Admin → Price List, then picks each item&apos;s supplier in the price list&apos;s Supplier
+              column. After that, this page splits the sheet up automatically.
+            </>
+          ) : (
+            <>
+              None of this sheet&apos;s lines have a supplier yet. Set suppliers on items in Admin → Price List, or
+              pick one for each line in the Supplier column on the cost sheet.
+            </>
+          )}
         </div>
       )}
 

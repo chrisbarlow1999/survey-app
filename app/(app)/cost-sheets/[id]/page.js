@@ -66,9 +66,9 @@ export default async function CostSheetPage({ params }) {
         )}
         {/* Sheets started from scratch (migration 071) have no survey. */}
         {sheet.survey_id && <a className="btn btn-ghost" href={`/dashboard/${sheet.survey_id}`}>Open the survey</a>}
-        {(suppliers || []).length > 0 && (
-          <a className="btn btn-ghost" href={`/cost-sheets/${sheet.id}/suppliers`} title="The items and quantities split by supplier, ready to send for quotes">Supplier Requests</a>
-        )}
+        {/* Always shown, so it can be found; the page explains what to set up
+            when there are no suppliers yet. */}
+        <a className="btn btn-ghost" href={`/cost-sheets/${sheet.id}/suppliers`} title="The items and quantities split by supplier, ready to send for quotes">Supplier Requests</a>
         {canEdit && <DeleteCostSheetButton sheetId={sheet.id} approvalStatus={sheet.approval_status} />}
       </div>
 
