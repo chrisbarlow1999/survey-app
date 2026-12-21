@@ -10,6 +10,69 @@ import { CopyLinkField } from '../../../../components/CopyLinkField';
 import { siteStatusClientLabel, siteStatusTone } from '../../../../lib/siteStatus';
 import { SelfSurveyShare } from '../../../../components/SelfSurveyShare';
 import { formatInstallDays } from '../../../../lib/installDays';
+import { formatGBP } from '../../../../lib/money';
+
+// A sent quote, readable in place (migration 074): its lines and total, with
+// the full quote (to print, approve or ask for changes) a click away. Lines
+// arrive with costs and suppliers already stripped in SQL.
+function QuoteSummary({ quote, open }) {
+  const items = Array.isArray(quote.items) ? quote.items.filter((i) => String(i.description || '').trim()) : [];
+  const lineTotal = (i) => (Number(i.qty) || 0) * (Number(i.unit_price) || 0);
+  const total = quote.total_price != null ? Number(quote.total_price) : items.reduce((n, i) => n + lineTotal(i), 0);
+  // Before migration 074 a quote comes through without its total or lines.
+  const hasDetail = quote.total_price !== undefined || items.length > 0;
+  const tone = quote.approval_status === 'approved' ? 'done' : quote.approval_status === 'changes_requested' ? 'warn' : 'active';
+  return (
+    <details className="tracking-site tracking-quote" open={open}>
+      <summary>
+        <span className="tracking-site-name">
+          {quote.title || 'Quote'}{quote.reference ? ` · ${quote.reference}` : ''}
+        </span>
+        <span className={`status-pill status-${tone}`}>{APPROVAL_LABELS[quote.approval_status] || quote.approval_status}</span>
+        {hasDetail && <span className="tracking-site-date">{formatGBP(total)} ex VAT</span>}
+      </summary>
+      <div className="tracking-site-body">
+        {quote.site_location && <p className="hint" style={{ marginTop: 0 }}>{quote.site_location}</p>}
+        {items.length > 0 ? (
+          <div className="table-scroll">
+            <table className="data-table tracking-quote-table">
+              <thead>
+                <tr><th>Item</th><th className="num">Qty</th><th className="num">Each</th><th className="num">Total</th></tr>
+              </thead>
+              <tbody>
+                {items.map((i, n) => (
+                  <tr key={n}>
+                    <td className="tracking-quote-item">{i.description}</td>
+                    <td className="num">{Number(i.qty) || 0}{i.unit && i.unit !== 'each' ? ` ${i.unit}` : ''}</td>
+                    <td className="num">{i.unit_price == null || i.unit_price === '' ? '—' : formatGBP(i.unit_price)}</td>
+                    <td className="num">{i.unit_price == null || i.unit_price === '' ? '—' : formatGBP(lineTotal(i))}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr><td colSpan={3}>Total (excluding VAT)</td><td className="num">{formatGBP(total)}</td></tr>
+              </tfoot>
+            </table>
+          </div>
+        ) : (
+          <p className="hint">Open the quote to see the details.</p>
+        )}
+        <div className="tracking-quote-foot">
+          <span className="hint" style={{ margin: 0 }}>
+            {quote.approval_status === 'approved' && quote.approval_decided_at
+              ? `Approved${quote.approval_name ? ` by ${quote.approval_name}` : ''} on ${formatDate(quote.approval_decided_at)}.`
+              : quote.approval_status === 'changes_requested' && quote.approval_decided_at
+                ? `Changes requested${quote.approval_name ? ` by ${quote.approval_name}` : ''} on ${formatDate(quote.approval_decided_at)}. We'll send an updated quote.`
+                : quote.approval_sent_at ? `Sent ${formatDate(quote.approval_sent_at)}.` : ''}
+          </span>
+          <a className={`btn ${quote.approval_status === 'awaiting' ? 'btn-primary' : 'btn-ghost'}`} href={`/quote/${quote.approval_token}`}>
+            {quote.approval_status === 'awaiting' ? 'Review and approve' : 'Open full quote'}
+          </a>
+        </div>
+      </div>
+    </details>
+  );
+}
 
 function FileList({ token, files }) {
   return (
@@ -352,9 +415,22 @@ export default function TrackingPage({ params }) {
         )}
       </div>
 
-      {(awaitingSurveys.some((s) => s.approval_status !== 'awaiting') || quotes.some((q) => q.approval_status !== 'awaiting') || selfSurveys.length > 0) && (
+      {quotes.length > 0 && (
         <div className="panel">
-          <h2>Surveys &amp; quotes</h2>
+          <h2>{quotes.length === 1 ? 'Your quote' : 'Your quotes'} {quotes.length > 1 && <span className="panel-count">{quotes.length}</span>}</h2>
+          <div className="tracking-sites">
+            {quotes.map((q, i) => (
+              // One quote opens straight away; several start folded, the
+              // newest first.
+              <QuoteSummary key={q.approval_token} quote={q} open={quotes.length === 1 || (i === 0 && q.approval_status === 'awaiting')} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(awaitingSurveys.some((s) => s.approval_status !== 'awaiting') || selfSurveys.length > 0) && (
+        <div className="panel">
+          <h2>Surveys</h2>
           {selfSurveys.map((s, i) => (
             <div className="sub-row static" key={`self-${i}`}>
               <div>
@@ -371,15 +447,6 @@ export default function TrackingPage({ params }) {
                 <div className="meta">{s.survey_date ? formatDate(s.survey_date) : ''}</div>
               </div>
               <div className="count"><span className="status-pill">{APPROVAL_LABELS[s.approval_status] || s.approval_status}</span></div>
-            </a>
-          ))}
-          {quotes.filter((q) => q.approval_status !== 'awaiting').map((q) => (
-            <a className="sub-row" key={q.approval_token} href={`/quote/${q.approval_token}`}>
-              <div>
-                <div className="site">Quote{q.reference ? ` ${q.reference}` : ''}</div>
-                <div className="meta">{q.title || ''}</div>
-              </div>
-              <div className="count"><span className="status-pill">{APPROVAL_LABELS[q.approval_status] || q.approval_status}</span></div>
             </a>
           ))}
           {project.self_survey_eligible && selfSurveys.length > 0 && sites.length === 0 && (

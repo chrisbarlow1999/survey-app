@@ -1461,6 +1461,11 @@ a.attachment-name:hover{text-decoration:underline;}
 /* A count beside a panel heading: "Cost Sheets 3", "Timeline 12". */
 .panel-count{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--surface-sunken);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-secondary);vertical-align:middle;}
 
+/* Quotes on the client's tracking page (migration 074) */
+.data-table.tracking-quote-table{min-width:0;}
+.tracking-quote-table td.tracking-quote-item{white-space:normal;}
+.tracking-quote-foot{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;}
+
 /* Supplier quote requests (migration 073) */
 .supplier-request-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px;}
 .supplier-request-head h2{margin:0 0 2px;}
