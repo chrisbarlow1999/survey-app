@@ -479,6 +479,10 @@ export function ProjectSitesPanel({ project, sites, surveysBySite, actorName, re
                     </span>
                   </span>
                   {ramsMissing && <span className="client-badge intake-badge">RAMS needed</span>}
+                  {/* Needed before the project can be completed (migration 076). */}
+                  {site.screen_count == null && site.status !== 'cancelled' && (
+                    <span className="client-badge intake-badge" title="The project can't be marked Complete until every site has a screen count">Screen count needed</span>
+                  )}
                   <span className="site-card-chevron" aria-hidden="true">{open ? '▾' : '▸'}</span>
                 </button>
                 <div className="site-card-controls">

@@ -15,7 +15,7 @@ import { ProjectClientPanel } from '../../../../components/ProjectClientPanel';
 import { ProjectSitesPanel } from '../../../../components/ProjectSitesPanel';
 import { loadSectors } from '../../../../lib/sectors';
 import { CollapsibleSection, SectionControls } from '../../../../components/CollapsibleSection';
-import { canEditRole, OWNER_ROLES } from '../../../../lib/roles';
+import { canEditRole, canViewBilling, OWNER_ROLES } from '../../../../lib/roles';
 import { KIND_LABELS, formatTimeRange } from '../../../../lib/installCalendar';
 import { ProjectSurveyChargeRow } from '../../../../components/ProjectSurveyChargeRow';
 import { statusLabel, statusTone, projectKind } from '../../../../lib/projectStatus';
@@ -26,6 +26,42 @@ import { costSheetLabel, costSheetTone } from '../../../../lib/costSheetStatus';
 import { formatGBP } from '../../../../lib/money';
 
 export const dynamic = 'force-dynamic';
+
+const BILLING_TONES = {
+  added: 'done', updated: 'done', linked: 'done', unchanged: 'open',
+  needs_review: 'warn', flagged: 'warn', skipped: 'open', error: 'no',
+};
+const BILLING_LABELS = {
+  added: 'Added', updated: 'Updated', linked: 'Linked', unchanged: 'No change',
+  needs_review: 'Needs review', flagged: 'Flagged', skipped: 'Not added', error: 'Problem',
+};
+
+// What completing the project did to CMS billing (migration 076). Shown to
+// finance, super admins and PMs; the latest outcome first.
+function BillingResults({ results }) {
+  return (
+    <div className="panel" style={{ padding: '12px 16px' }}>
+      <h2 style={{ fontSize: 15 }}>CMS billing</h2>
+      {results.map((r) => (
+        <div className="event-row" key={r.id}>
+          <div className="event-main">
+            <div className="site">
+              {r.site_name || 'This project'}
+              <span className={`status-pill status-${BILLING_TONES[r.outcome] || 'open'}`} style={{ marginLeft: 8 }}>
+                {BILLING_LABELS[r.outcome] || r.outcome}
+              </span>
+            </div>
+            <div className="meta">{r.message}</div>
+            <div className="meta">
+              {formatDateTime(r.created_at)}
+              {r.billing_site_id && <> · <a href={`/billing/${r.billing_site_id}`}>Open billing record</a></>}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const SECTION_IDS = ['details', 'content-jobs', 'survey-counts', 'cost-sheets', 'sites', 'site-visits', 'client', 'attachments', 'tasks', 'site-records', 'notes'];
 // Content jobs (migration 066) have none of the site, survey or install sections.
@@ -146,6 +182,18 @@ export default async function ProjectPage({ params, searchParams, routeKind = 's
     }
     costSheets = res.data || [];
   }
+  // What completing it did to CMS billing (migration 076), for the people
+  // who can see billing. Errors, and so shows nothing, before 076 is run.
+  let billingResults = [];
+  if (isScreens && canViewBilling(myProfile?.role)) {
+    const { data } = await supabase.from('billing_project_results')
+      .select('id, site_name, billing_site_id, outcome, message, created_at')
+      .eq('project_id', id)
+      .order('created_at', { ascending: false })
+      .limit(10);
+    billingResults = data || [];
+  }
+
   const approvedSheets = costSheets.filter((s) => s.approval_status === 'approved');
   const approvedTotal = approvedSheets.reduce((n, s) => n + (Number(s.total_price) || 0), 0);
 
@@ -333,6 +381,8 @@ export default async function ProjectPage({ params, searchParams, routeKind = 's
           sites={sites}
         />
       </CollapsibleSection>
+
+      {billingResults.length > 0 && <BillingResults results={billingResults} />}
 
       {isGeneral && (
         <CollapsibleSection id="gantt" label="gantt chart">

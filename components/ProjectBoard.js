@@ -7,7 +7,7 @@ import { createClient } from '../lib/supabaseClient';
 import { logProjectActivity } from '../lib/logProjectActivity';
 import { formatDate } from '../lib/formatDate';
 import { lastInstallDay } from '../lib/installDays';
-import { statusesFor, statusLabel, isClosed } from '../lib/projectStatus';
+import { statusesFor, statusLabel, isClosed, completionRefusal } from '../lib/projectStatus';
 import { screenTotals } from '../lib/screenCount';
 import { projectHref } from '../lib/projectBackLink';
 import { projectClientLabel } from '../lib/sectors';
@@ -126,7 +126,7 @@ export function ProjectBoard({ projects, actorName, canEdit, params, closedWindo
     const { error: updErr } = await supabase.from('projects').update({ status }).eq('id', project.id);
     if (updErr) {
       console.error(updErr);
-      setError('Could not move that project.');
+      setError(completionRefusal(updErr) || 'Could not move that project.');
       setSavingId(null);
       return;
     }

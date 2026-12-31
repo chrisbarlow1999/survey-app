@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { formatDate } from '../lib/formatDate';
-import { PROJECT_STATUSES, statusLabel } from '../lib/projectStatus';
+import { PROJECT_STATUSES, statusLabel, completionRefusal } from '../lib/projectStatus';
 import { resolveProjectColumns, projectColumn } from '../lib/projectColumns';
 import { activeCompanyNames } from '../lib/engineerCompanies';
 import { useEngineerCompanies } from '../lib/useEngineerCompanies';
@@ -128,7 +128,10 @@ export function ProjectTable({ projects, params, basePath, today, canEdit, owner
 
     if (updErr) {
       console.error(updErr);
-      setError('Could not apply that change.');
+      // One project that can't be completed stops the whole change (it's one
+      // update), so say which one and why, and that none were changed.
+      const refusal = completionRefusal(updErr);
+      setError(refusal ? `${refusal} Nothing was changed: fix that project, or leave it out of the selection.` : 'Could not apply that change.');
       setBusy(false);
       return;
     }

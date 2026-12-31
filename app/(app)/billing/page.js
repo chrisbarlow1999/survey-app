@@ -3,6 +3,7 @@ import { canManageBilling, canViewBilling } from '../../../lib/roles';
 import { loadBillingList, SITE_STATUSES, MONTH_NAMES } from '../../../lib/billing';
 import { formatPence, sumPence, RATE_TYPES, ZERO_REASONS } from '../../../lib/cmsBilling';
 import { normalizeSiteName } from '../../../lib/siteName';
+import { formatDateTime } from '../../../lib/formatDate';
 import { clientOptions } from '../../../lib/searchOptions';
 import { SearchSelect } from '../../../components/SearchSelect';
 import { BillingSiteForm } from '../../../components/billing/BillingSiteForm';
@@ -35,9 +36,18 @@ export default async function BillingListPage({ searchParams }) {
   }
   const canManage = canManageBilling(role);
 
-  const [list, { data: clients }] = await Promise.all([
+  const [list, { data: clients }, { data: orphanResults }] = await Promise.all([
     loadBillingList(supabase),
     supabase.from('clients').select('id, name').order('name', { ascending: true }),
+    // Completed projects that couldn't be matched to a billing record
+    // (migration 076): nothing on the list to open, so they're shown here.
+    supabase.from('billing_project_results')
+      .select('id, project_reference, project_title, site_name, outcome, message, created_at')
+      .in('outcome', ['needs_review', 'error'])
+      .is('billing_site_id', null)
+      .gte('created_at', new Date(Date.now() - 90 * 86400000).toISOString())
+      .order('created_at', { ascending: false })
+      .limit(20),
   ]);
 
   const needle = normalizeSiteName(q);
@@ -119,6 +129,31 @@ export default async function BillingListPage({ searchParams }) {
             Could not load the billing list: {list.error.message}. If this says a table doesn&apos;t exist,
             migration 075 hasn&apos;t been run yet.
           </p>
+        </div>
+      )}
+
+      {(orphanResults || []).length > 0 && (
+        <div className="panel" style={{ padding: '12px 16px' }}>
+          <h2 style={{ fontSize: 15 }}>
+            Completed projects to sort out by hand
+            <span className="panel-count">{orphanResults.length}</span>
+          </h2>
+          <p className="hint">
+            These completed in the last 90 days but couldn&apos;t be matched to a billing record. Add or
+            change the site by hand, then they can be ignored.
+          </p>
+          {orphanResults.map((r) => (
+            <div className="event-row" key={r.id}>
+              <div className="event-main">
+                <div className="site">
+                  {r.site_name || r.project_title}
+                  {r.project_reference && <span className="client-badge">{r.project_reference}</span>}
+                </div>
+                <div className="meta">{r.message}</div>
+                <div className="meta">{r.project_title} · {formatDateTime(r.created_at)}</div>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

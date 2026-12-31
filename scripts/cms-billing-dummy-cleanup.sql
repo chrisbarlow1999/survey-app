@@ -1,6 +1,7 @@
 -- CMS billing: remove the DUMMY TEST DATA again. TEST DATABASE ONLY.
 --
--- Undoes scripts/private/cms-billing-dummy-data.sql (kept out of git). Removes only what starts with
+-- Undoes scripts/private/cms-billing-dummy-data.sql and
+-- scripts/private/cms-billing-dummy-projects.sql (kept out of git). Removes only what starts with
 -- TEST: the TEST Client and its billed sites (with their dated changes,
 -- project links, bill lines and adjustments), TEST rate cards, TEST sectors,
 -- and any bill left with no lines. Real sectors and billing jobs are left in
@@ -39,6 +40,10 @@ delete from billing_run_checks where billing_site_id in (select id from test_sit
 delete from billing_adjustments where billing_site_id in (select id from test_sites);
 delete from billing_sites where id in (select id from test_sites);  -- dated changes and links go with them
 
+-- The test projects (cms-billing-dummy-projects.sql): titled "TEST TP-…".
+-- Their billing results, sites, notes and activity go with them.
+delete from projects where title like 'TEST TP-%';
+
 -- Bills with nothing left on them.
 delete from billing_runs r where not exists (select 1 from billing_run_lines l where l.run_id = r.id);
 
@@ -65,6 +70,7 @@ commit;
 -- Should all be 0. (The billing history keeps its record of the test, by design.)
 select
   (select count(*) from billing_sites where site_name like 'TEST %') as test_sites,
+  (select count(*) from projects where title like 'TEST TP-%') as test_projects,
   (select count(*) from rate_cards where name like 'TEST %') as test_rate_cards,
   (select count(*) from clients where name like 'TEST %') as test_clients,
   (select count(*) from billing_sector_settings where enabled) as sectors_still_switched_on;

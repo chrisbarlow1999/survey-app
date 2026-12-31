@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '../lib/supabaseClient';
 import { logProjectActivity } from '../lib/logProjectActivity';
 import { formatDate, formatDateTime } from '../lib/formatDate';
-import { statusesFor, projectKind, CONTENT_TYPES, PROJECT_PRIORITIES, statusLabel, statusTone, priorityLabel } from '../lib/projectStatus';
+import { statusesFor, projectKind, CONTENT_TYPES, PROJECT_PRIORITIES, statusLabel, statusTone, priorityLabel, completionRefusal, CMS_CHANGE_TYPES, cmsChangeLabel } from '../lib/projectStatus';
 import { screenLabel } from '../lib/screenCount';
 import { formatGBPExact } from '../lib/money';
 import { companyOptions } from '../lib/engineerCompanies';
@@ -103,6 +103,10 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     sector_id: project.sector_id || '',
     requested_by: project.requested_by || '',
     requester_email: project.requester_email || '',
+    // CMS billing (migration 076): what completing this project does to the
+    // billing list. 'yes'/'no' here, true/false in the database.
+    cms_fee_applies: project.cms_fee_applies === false ? 'no' : 'yes',
+    cms_change_type: project.cms_change_type || 'new_site',
   });
   const [editingKey, setEditingKey] = useState(null);
   const [draft, setDraft] = useState('');
@@ -173,6 +177,12 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     }
     if (key === 'priority') {
       return { action: 'Priority changed', detail: `${priorityLabel(from)} → ${priorityLabel(to)}` };
+    }
+    if (key === 'cms_fee_applies') {
+      return { action: 'CMS fee changed', detail: to === 'yes' ? 'Now applies' : 'No longer applies' };
+    }
+    if (key === 'cms_change_type') {
+      return { action: 'CMS change changed', detail: `${cmsChangeLabel(from)} → ${cmsChangeLabel(to)}` };
     }
     return null;
   }
@@ -254,7 +264,9 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     // the project needs no screens.
     const toWrite = (key === 'screen_count' || key === 'value_gbp')
       ? (value === '' ? null : key === 'value_gbp' ? Math.round(Number(value) * 100) / 100 : Number(value))
-      : (nullable.includes(key) ? (value || null) : value);
+      : key === 'cms_fee_applies'
+        ? value === 'yes'
+        : (nullable.includes(key) ? (value || null) : value);
     const patch = { [key]: toWrite };
     if (key === 'install_date' && !toWrite) {
       patch.install_start_time = null;
@@ -269,7 +281,7 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
     if (updErr) {
       console.error(updErr);
       setValues((v) => ({ ...v, [key]: previous, ...(key === 'client_id' ? { sector_id: previousSector } : {}) }));
-      setError('Could not save that change.');
+      setError(completionRefusal(updErr) || 'Could not save that change.');
       setSavingKey(null);
       return;
     }
@@ -499,6 +511,20 @@ export function ProjectDetailsPanel({ project, clients, sectors = [], owners, ac
           fieldKey: 'sector_id',
           options: [{ value: '', label: 'None' }, ...clientSectors.map((s) => ({ value: s.id, label: s.name }))],
           render: sectorName,
+        })}
+        {/* CMS billing (migration 076): what completing this project does to
+            the billing list. */}
+        {isScreens && selectField({
+          label: 'CMS Fee',
+          fieldKey: 'cms_fee_applies',
+          options: [{ value: 'yes', label: 'Applies' }, { value: 'no', label: "Doesn't apply" }],
+          render: (v) => (v === 'no' ? "Doesn't apply" : 'Applies'),
+        })}
+        {isScreens && values.cms_fee_applies !== 'no' && selectField({
+          label: 'CMS Change',
+          fieldKey: 'cms_change_type',
+          options: CMS_CHANGE_TYPES.map((t) => ({ value: t.key, label: t.label })),
+          render: cmsChangeLabel,
         })}
         {isContent && selectField({
           label: 'Content Type',
