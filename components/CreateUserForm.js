@@ -104,6 +104,7 @@ export function CreateUserForm({ clients }) {
               <option value="super_admin">Super Admin</option>
               <option value="client_viewer">Client Viewer</option>
               <option value="engineer">Engineer (internal)</option>
+              <option value="finance">Finance (billing only)</option>
             </select>
           </div>
         </div>
@@ -147,6 +148,12 @@ export function CreateUserForm({ clients }) {
           <p className="hint">
             For Linney&apos;s own engineers. They sign in to see the jobs they&apos;re booked on (My jobs) and
             fill in the engineer forms, and nothing else. PMs can then pick them by name on the schedule.
+          </p>
+        )}
+        {role === 'finance' && (
+          <p className="hint">
+            For the finance team. They see CMS billing (setup, the billing list, monthly bills and exports)
+            and nothing else: no projects, surveys or client records.
           </p>
         )}
         {role === 'client_viewer' && (

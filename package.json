@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --test tests/cmsBilling.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
