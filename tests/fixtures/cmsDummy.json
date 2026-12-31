@@ -1,0 +1,8147 @@
+{
+ "about": "Generated from the fake-data workbook ScreenFlow_CMS_Dummy_Data.xlsx. Every site, price, screen count, date and reference is invented. Jobs appear only as their invented TJ- references.",
+ "rateCards": {
+  "RC-A": {
+   "name": "TEST Annual by screens",
+   "rate_type": "annual_screens",
+   "versions": [
+    {
+     "effective_from": "2020-01-01",
+     "fixed_pence": 50000,
+     "per_screen_pence": 18000,
+     "annual_method": "daily"
+    }
+   ]
+  },
+  "RC-B": {
+   "name": "TEST Per screen standard",
+   "rate_type": "per_screen_monthly",
+   "versions": [
+    {
+     "effective_from": "2020-01-01",
+     "fixed_pence": null,
+     "per_screen_pence": 3100,
+     "annual_method": "daily"
+    },
+    {
+     "effective_from": "2027-01-01",
+     "fixed_pence": null,
+     "per_screen_pence": 3250,
+     "annual_method": "daily"
+    }
+   ]
+  },
+  "RC-C": {
+   "name": "TEST Per screen reduced",
+   "rate_type": "per_screen_monthly",
+   "versions": [
+    {
+     "effective_from": "2020-01-01",
+     "fixed_pence": null,
+     "per_screen_pence": 1400,
+     "annual_method": "daily"
+    }
+   ]
+  },
+  "RC-D": {
+   "name": "TEST Shop flat fee",
+   "rate_type": "per_site_monthly",
+   "versions": [
+    {
+     "effective_from": "2020-01-01",
+     "fixed_pence": 3600,
+     "per_screen_pence": null,
+     "annual_method": "daily"
+    }
+   ]
+  },
+  "RC-E": {
+   "name": "TEST Venue annual",
+   "rate_type": "annual_fixed",
+   "versions": [
+    {
+     "effective_from": "2020-01-01",
+     "fixed_pence": 620000,
+     "per_screen_pence": null,
+     "annual_method": "daily"
+    }
+   ]
+  },
+  "RC-F": {
+   "name": "TEST Large venue annual",
+   "rate_type": "annual_fixed",
+   "versions": [
+    {
+     "effective_from": "2020-01-01",
+     "fixed_pence": 1940000,
+     "per_screen_pence": null,
+     "annual_method": "twelfths"
+    }
+   ]
+  }
+ },
+ "sites": [
+  {
+   "id": "TS-001",
+   "name": "TEST Quillfield Court",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-07-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-07-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    },
+    {
+     "effective_from": "2026-11-01",
+     "installed_screens": 6,
+     "billable_screens": 6,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Two extra screens"
+    }
+   ]
+  },
+  {
+   "id": "TS-002",
+   "name": "TEST Larkspurfield House",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-08-01",
+     "installed_screens": 9,
+     "billable_screens": 9,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    },
+    {
+     "effective_from": "2026-12-01",
+     "installed_screens": 7,
+     "billable_screens": 7,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Two screens removed"
+    }
+   ]
+  },
+  {
+   "id": "TS-003",
+   "name": "TEST Juniperwood Plaza",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-11-01",
+    "end_date": "2026-08-31",
+    "end_reason": "Contract ended"
+   },
+   "terms": [
+    {
+     "effective_from": "2025-11-01",
+     "installed_screens": 9,
+     "billable_screens": 9,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-004",
+   "name": "TEST Marrowgate Point",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-05-01",
+    "end_date": "2026-10-31",
+    "end_reason": "Site closed"
+   },
+   "terms": [
+    {
+     "effective_from": "2025-05-01",
+     "installed_screens": 9,
+     "billable_screens": 9,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-005",
+   "name": "TEST Nettlegate House",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-03-01",
+     "installed_screens": 8,
+     "billable_screens": 4,
+     "screens_reason": "Four back-of-house screens are not charged",
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-006",
+   "name": "TEST Marrowwood House",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-03-01",
+     "installed_screens": 7,
+     "billable_screens": 7,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-007",
+   "name": "TEST Bramblefield Plaza",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-12-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "annual_advance",
+     "billing_month": 11,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-008",
+   "name": "TEST Brackenfield Court",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-06-01",
+     "installed_screens": 9,
+     "billable_screens": 9,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-009",
+   "name": "TEST Inkwellfield Court",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-12-01",
+     "installed_screens": 11,
+     "billable_screens": 11,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-010",
+   "name": "TEST Dapplegate House",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-04-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-04-01",
+     "installed_screens": 9,
+     "billable_screens": 9,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-011",
+   "name": "TEST Larkspurford Plaza",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-12-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-012",
+   "name": "TEST Inkwellwood House",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-11-01",
+     "installed_screens": 6,
+     "billable_screens": 6,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-013",
+   "name": "TEST Nettleford Plaza",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-12-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-014",
+   "name": "TEST Quillwood Point",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-08-01",
+     "installed_screens": 1,
+     "billable_screens": 1,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-015",
+   "name": "TEST Velvetgate House",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-03-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-016",
+   "name": "TEST Featherwood Point",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-02-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-02-01",
+     "installed_screens": 5,
+     "billable_screens": 5,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-017",
+   "name": "TEST Pebblefield Court",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-01-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-01-01",
+     "installed_screens": 6,
+     "billable_screens": 6,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-018",
+   "name": "TEST Juniper House",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-01-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-01-01",
+     "installed_screens": 11,
+     "billable_screens": 11,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-019",
+   "name": "TEST Juniperwood Court",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-12-01",
+     "installed_screens": 7,
+     "billable_screens": 7,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-020",
+   "name": "TEST Alder House",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-05-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-05-01",
+     "installed_screens": 6,
+     "billable_screens": 6,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-021",
+   "name": "TEST Quillwood Court",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-01-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-01-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-022",
+   "name": "TEST Thistlefield Court",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-02-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-02-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-023",
+   "name": "TEST Fennelwood Court",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-02-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-02-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-024",
+   "name": "TEST Quill Plaza",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-11-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-025",
+   "name": "TEST Russetford Point",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-12-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-026",
+   "name": "TEST Brambleford Court",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-12-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-027",
+   "name": "TEST Quill Foundry",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2026-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2026-10-01",
+     "installed_screens": 9,
+     "billable_screens": 9,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-028",
+   "name": "TEST Sorrel Mill",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2026-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2026-11-01",
+     "installed_screens": 7,
+     "billable_screens": 7,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-029",
+   "name": "TEST Gorse Foundry",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2026-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2026-11-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-030",
+   "name": "TEST Inkwellgate Works",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2026-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2026-12-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-031",
+   "name": "TEST Damson Foundry",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2027-02-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2027-02-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-032",
+   "name": "TEST Yarrowford Mill",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-11-01",
+     "installed_screens": 1,
+     "billable_screens": 1,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    },
+    {
+     "effective_from": "2026-12-01",
+     "installed_screens": 1,
+     "billable_screens": 1,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "on_hold",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "On hold"
+    }
+   ]
+  },
+  {
+   "id": "TS-033",
+   "name": "TEST Otter Works",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-06-01",
+     "installed_screens": 14,
+     "billable_screens": 14,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-034",
+   "name": "TEST Russetgate Works",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-05-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-05-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-035",
+   "name": "TEST Alder Foundry",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-10-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-036",
+   "name": "TEST Copperfield Foundry",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-10-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-037",
+   "name": "TEST Zephyr Mill",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-12-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-038",
+   "name": "TEST Umberford Works",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-03-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-039",
+   "name": "TEST Cinderwood Mill",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-03-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-040",
+   "name": "TEST Otterwood Foundry",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-02-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-02-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-041",
+   "name": "TEST Dapple Mill",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-01-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-01-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-042",
+   "name": "TEST Marrowford Foundry",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-07-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-07-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-043",
+   "name": "TEST Inkwell Mill",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-05-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-05-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-044",
+   "name": "TEST Damsongate Works",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-02-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-02-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-045",
+   "name": "TEST Gorseford Foundry",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-10-01",
+     "installed_screens": 5,
+     "billable_screens": 5,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-046",
+   "name": "TEST Brackenwood Foundry",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-08-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-047",
+   "name": "TEST Velvetford Depot",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-12-01",
+     "installed_screens": 9,
+     "billable_screens": 9,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-048",
+   "name": "TEST Kestrelwood Distribution Hub",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-08-01",
+     "installed_screens": 1,
+     "billable_screens": 1,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-049",
+   "name": "TEST Nettlegate Distribution Hub",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-07-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-07-01",
+     "installed_screens": 6,
+     "billable_screens": 6,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-050",
+   "name": "TEST Yarrowfield Distribution Hub",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-08-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-051",
+   "name": "TEST Bramblefield Distribution Hub",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-03-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-052",
+   "name": "TEST Inkwellford Distribution Hub",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-06-01",
+     "installed_screens": 6,
+     "billable_screens": 6,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-053",
+   "name": "TEST Bramble Racecourse",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-05-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-05-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": null,
+     "custom_monthly_pence": 8800,
+     "custom_reason": "Agreed test price",
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-054",
+   "name": "TEST Sorrelford Racecourse Pavilion",
+   "job": "TJ-001",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-05-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-05-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-001",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-055",
+   "name": "TEST Marrow Primary School",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-08-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    },
+    {
+     "effective_from": "2027-01-01",
+     "installed_screens": 5,
+     "billable_screens": 5,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Three extra screens"
+    }
+   ]
+  },
+  {
+   "id": "TS-056",
+   "name": "TEST Inkwellford Academy",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-07-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-07-01",
+     "installed_screens": 1,
+     "billable_screens": 1,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-057",
+   "name": "TEST Marrowwood College",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2026-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2026-10-01",
+     "installed_screens": 6,
+     "billable_screens": 6,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-058",
+   "name": "TEST Kestrelwood College",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2026-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2026-12-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-059",
+   "name": "TEST Bramblefield College",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-03-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-060",
+   "name": "TEST Larkspurford Primary School",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-05-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-05-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-061",
+   "name": "TEST Featherfield Academy",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-07-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-07-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-062",
+   "name": "TEST Juniper College",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-11-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-063",
+   "name": "TEST Feathergate College",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-08-01",
+     "installed_screens": 6,
+     "billable_screens": 6,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-064",
+   "name": "TEST Brackenwood Academy",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-04-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-04-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-065",
+   "name": "TEST Pebblefield Primary School",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-11-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-066",
+   "name": "TEST Juniperwood Academy",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-06-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-067",
+   "name": "TEST Gorsegate Academy",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-11-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-068",
+   "name": "TEST Marrowgate Primary School",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-03-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-069",
+   "name": "TEST Umberwood Primary School",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-02-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-02-01",
+     "installed_screens": 5,
+     "billable_screens": 5,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-070",
+   "name": "TEST Emberwood Academy",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-02-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-02-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-071",
+   "name": "TEST Otter Primary School",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-09-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-09-01",
+     "installed_screens": 6,
+     "billable_screens": 6,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-072",
+   "name": "TEST Russetwood Academy",
+   "job": "TJ-002",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-12-01",
+     "installed_screens": 5,
+     "billable_screens": 5,
+     "screens_reason": null,
+     "job": "TJ-002",
+     "rate_card_id": "RC-B",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-073",
+   "name": "TEST Gorsefield Clinic",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-11-01",
+    "end_date": "2026-09-30",
+    "end_reason": "Contract ended"
+   },
+   "terms": [
+    {
+     "effective_from": "2023-11-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-074",
+   "name": "TEST Russetfield Clinic",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2026-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2026-12-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-075",
+   "name": "TEST Ember Clinic",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-01-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-01-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-076",
+   "name": "TEST Damsonfield Clinic",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-08-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-077",
+   "name": "TEST Nettlewood Hospital",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-04-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-04-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-078",
+   "name": "TEST Nettleford Hospital",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-07-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-07-01",
+     "installed_screens": 7,
+     "billable_screens": 7,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-079",
+   "name": "TEST Ottergate Clinic",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-11-01",
+     "installed_screens": 5,
+     "billable_screens": 5,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-080",
+   "name": "TEST Yarrowgate Clinic",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-08-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-081",
+   "name": "TEST Russetwood Hospital",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-03-01",
+     "installed_screens": 7,
+     "billable_screens": 7,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-082",
+   "name": "TEST Copper Clinic",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-12-01",
+     "installed_screens": 11,
+     "billable_screens": 11,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-083",
+   "name": "TEST Umberford Clinic",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-05-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-05-01",
+     "installed_screens": 11,
+     "billable_screens": 11,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-084",
+   "name": "TEST Sorrelfield Hospital",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-11-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-085",
+   "name": "TEST Nettlegate Clinic",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-03-01",
+     "installed_screens": 6,
+     "billable_screens": 6,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-086",
+   "name": "TEST Marrowgate Hospital",
+   "job": "TJ-003",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-03-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-003",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-087",
+   "name": "TEST Featherford Stadium",
+   "job": "TJ-004",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-06-01",
+     "installed_screens": 62,
+     "billable_screens": 62,
+     "screens_reason": null,
+     "job": "TJ-004",
+     "rate_card_id": null,
+     "custom_monthly_pence": 75000,
+     "custom_reason": "Agreed test price",
+     "status": "active",
+     "charging_months": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-088",
+   "name": "TEST Bramblegate Arena",
+   "job": "TJ-004",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-08-01",
+     "installed_screens": 210,
+     "billable_screens": 210,
+     "screens_reason": null,
+     "job": "TJ-004",
+     "rate_card_id": "RC-F",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-089",
+   "name": "TEST Cinderwood Stadium",
+   "job": "TJ-004",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-05-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-05-01",
+     "installed_screens": 5,
+     "billable_screens": 5,
+     "screens_reason": null,
+     "job": "TJ-004",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-090",
+   "name": "TEST Nettlegate Arena",
+   "job": "TJ-004",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-10-01",
+     "installed_screens": 101,
+     "billable_screens": 101,
+     "screens_reason": null,
+     "job": "TJ-004",
+     "rate_card_id": "RC-E",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-091",
+   "name": "TEST Juniperwood Stadium",
+   "job": "TJ-004",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-02-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-02-01",
+     "installed_screens": 32,
+     "billable_screens": 32,
+     "screens_reason": null,
+     "job": "TJ-004",
+     "rate_card_id": "RC-E",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-092",
+   "name": "TEST Cinderwood Arena",
+   "job": "TJ-004",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-01-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-01-01",
+     "installed_screens": 72,
+     "billable_screens": 72,
+     "screens_reason": null,
+     "job": "TJ-004",
+     "rate_card_id": "RC-E",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-093",
+   "name": "TEST Zephyr Park",
+   "job": "TJ-004",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-09-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-09-01",
+     "installed_screens": 50,
+     "billable_screens": 50,
+     "screens_reason": null,
+     "job": "TJ-004",
+     "rate_card_id": "RC-E",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-094",
+   "name": "TEST Copperwood Arena",
+   "job": "TJ-004",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-06-01",
+     "installed_screens": 60,
+     "billable_screens": 60,
+     "screens_reason": null,
+     "job": "TJ-004",
+     "rate_card_id": "RC-E",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-095",
+   "name": "TEST Quillford Park",
+   "job": "TJ-004",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-01-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-01-01",
+     "installed_screens": 57,
+     "billable_screens": 57,
+     "screens_reason": null,
+     "job": "TJ-004",
+     "rate_card_id": "RC-E",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-096",
+   "name": "TEST Larkspurgate Stadium",
+   "job": "TJ-004",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-02-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-02-01",
+     "installed_screens": 133,
+     "billable_screens": 133,
+     "screens_reason": null,
+     "job": "TJ-004",
+     "rate_card_id": "RC-E",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-097",
+   "name": "TEST Ambergate Stadium",
+   "job": "TJ-004",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-06-01",
+     "installed_screens": 83,
+     "billable_screens": 83,
+     "screens_reason": null,
+     "job": "TJ-004",
+     "rate_card_id": "RC-E",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-098",
+   "name": "TEST Cinderfield Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2026-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2026-11-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-099",
+   "name": "TEST Velvetford Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2026-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2026-11-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-100",
+   "name": "TEST Bramble Superstore",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-11-01",
+     "installed_screens": 5,
+     "billable_screens": 5,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-101",
+   "name": "TEST Wickerfield Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-06-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-102",
+   "name": "TEST Sorrel Express",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-08-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-103",
+   "name": "TEST Nettle Express",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-09-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-09-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-104",
+   "name": "TEST Bramble Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-10-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-105",
+   "name": "TEST Cinderwood Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-05-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-05-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-106",
+   "name": "TEST Pebblegate Express",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-11-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-107",
+   "name": "TEST Copperwood Express",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-06-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-108",
+   "name": "TEST Brackenwood Express",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-10-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-109",
+   "name": "TEST Inkwellfield Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-09-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-09-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-110",
+   "name": "TEST Wickerfield Superstore",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-10-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-111",
+   "name": "TEST Pebblewood Superstore",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-09-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-09-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-112",
+   "name": "TEST Ottergate Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-07-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-07-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-113",
+   "name": "TEST Dapplewood Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-01-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-01-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-114",
+   "name": "TEST Nettlewood Express",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-09-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-09-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-115",
+   "name": "TEST Hazelwood Express",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-04-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-04-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-116",
+   "name": "TEST Juniperfield Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-08-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-117",
+   "name": "TEST Copper Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-06-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-118",
+   "name": "TEST Pebblegate Superstore",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-06-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-119",
+   "name": "TEST Copperwood Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-09-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-09-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-120",
+   "name": "TEST Marrowfield Superstore",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-03-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-121",
+   "name": "TEST Nettlewood Superstore",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-10-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-122",
+   "name": "TEST Yarrowfield Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-10-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-123",
+   "name": "TEST Juniperfield Superstore",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-03-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-124",
+   "name": "TEST Fennelford Local",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-11-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-125",
+   "name": "TEST Otterford Superstore",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-10-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-126",
+   "name": "TEST Zephyr Superstore",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-09-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-09-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-127",
+   "name": "TEST Pebble Superstore",
+   "job": "TJ-005",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-11-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-005",
+     "rate_card_id": "RC-D",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-128",
+   "name": "TEST Kestrelford Museum",
+   "job": "TJ-004",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-06-01",
+     "installed_screens": 38,
+     "billable_screens": 38,
+     "screens_reason": null,
+     "job": "TJ-004",
+     "rate_card_id": "RC-E",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-129",
+   "name": "TEST Pebblewood Gallery",
+   "job": "TJ-006",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-04-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-04-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-006",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-130",
+   "name": "TEST Inkwellford Gallery",
+   "job": "TJ-006",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-02-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-02-01",
+     "installed_screens": 9,
+     "billable_screens": 9,
+     "screens_reason": null,
+     "job": "TJ-006",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-131",
+   "name": "TEST Nettlegate Museum",
+   "job": "TJ-006",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-06-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-006",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-132",
+   "name": "TEST Nettleford Gallery",
+   "job": "TJ-006",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-03-01",
+     "installed_screens": 1,
+     "billable_screens": 1,
+     "screens_reason": null,
+     "job": "TJ-006",
+     "rate_card_id": "RC-C",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-133",
+   "name": "TEST Emberford Boardroom",
+   "job": "TJ-007",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-11-01",
+     "installed_screens": 1,
+     "billable_screens": 1,
+     "screens_reason": null,
+     "job": "TJ-007",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-134",
+   "name": "TEST Thistleford Dining Rooms",
+   "job": "TJ-007",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2022-01-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2022-01-01",
+     "installed_screens": 9,
+     "billable_screens": 9,
+     "screens_reason": null,
+     "job": "TJ-007",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-135",
+   "name": "TEST Sorrelwood Boardroom",
+   "job": "TJ-007",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-09-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-09-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-007",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-136",
+   "name": "TEST Pebblefield Dining Rooms",
+   "job": "TJ-007",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-07-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-07-01",
+     "installed_screens": 6,
+     "billable_screens": 6,
+     "screens_reason": null,
+     "job": "TJ-007",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-137",
+   "name": "TEST Hazel Boardroom",
+   "job": "TJ-007",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-03-01",
+     "installed_screens": 5,
+     "billable_screens": 5,
+     "screens_reason": null,
+     "job": "TJ-007",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-138",
+   "name": "TEST Embergate Dining Rooms",
+   "job": "TJ-007",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-08-01",
+     "installed_screens": 11,
+     "billable_screens": 11,
+     "screens_reason": null,
+     "job": "TJ-007",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-139",
+   "name": "TEST Bramblefield Dining Rooms",
+   "job": "TJ-007",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-03-01",
+     "installed_screens": 1,
+     "billable_screens": 1,
+     "screens_reason": null,
+     "job": "TJ-007",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-140",
+   "name": "TEST Dapple Offices",
+   "job": "TJ-008",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2026-12-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2026-12-01",
+     "installed_screens": 3,
+     "billable_screens": 3,
+     "screens_reason": null,
+     "job": "TJ-008",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-141",
+   "name": "TEST Kestrelford Campus",
+   "job": "TJ-008",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-02-01",
+    "end_date": "2026-08-31",
+    "end_reason": "Left the site"
+   },
+   "terms": [
+    {
+     "effective_from": "2024-02-01",
+     "installed_screens": 5,
+     "billable_screens": 5,
+     "screens_reason": null,
+     "job": "TJ-008",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-142",
+   "name": "TEST Bracken Offices",
+   "job": "TJ-008",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-03-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-008",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-143",
+   "name": "TEST Amber Campus",
+   "job": "TJ-008",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-02-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-02-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-008",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-144",
+   "name": "TEST Zephyrfield Offices",
+   "job": "TJ-008",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2023-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2023-11-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-008",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-145",
+   "name": "TEST Damsonfield Campus",
+   "job": "TJ-008",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-03-01",
+     "installed_screens": 4,
+     "billable_screens": 4,
+     "screens_reason": null,
+     "job": "TJ-008",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-146",
+   "name": "TEST Velvetfield Campus",
+   "job": "TJ-008",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2025-06-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-06-01",
+     "installed_screens": 11,
+     "billable_screens": 11,
+     "screens_reason": null,
+     "job": "TJ-008",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-147",
+   "name": "TEST Marrowford Campus",
+   "job": "TJ-008",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2024-08-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2024-08-01",
+     "installed_screens": 6,
+     "billable_screens": 6,
+     "screens_reason": null,
+     "job": "TJ-008",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-148",
+   "name": "TEST Amber Offices",
+   "job": "TJ-008",
+   "sectorOff": false,
+   "site": {
+    "start_date": "2021-03-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-03-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": "TJ-008",
+     "rate_card_id": "RC-A",
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-149",
+   "name": "TEST Dapplewood Restricted Site",
+   "job": null,
+   "sectorOff": true,
+   "site": {
+    "start_date": "2021-10-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2021-10-01",
+     "installed_screens": 1,
+     "billable_screens": 1,
+     "screens_reason": null,
+     "job": null,
+     "rate_card_id": null,
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  },
+  {
+   "id": "TS-150",
+   "name": "TEST Sorrelford Restricted Site",
+   "job": null,
+   "sectorOff": true,
+   "site": {
+    "start_date": "2025-11-01",
+    "end_date": null,
+    "end_reason": null
+   },
+   "terms": [
+    {
+     "effective_from": "2025-11-01",
+     "installed_screens": 2,
+     "billable_screens": 2,
+     "screens_reason": null,
+     "job": null,
+     "rate_card_id": null,
+     "custom_monthly_pence": null,
+     "custom_reason": null,
+     "status": "active",
+     "charging_months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "frequency": "monthly",
+     "billing_month": null,
+     "change_reason": "Dummy data import"
+    }
+   ]
+  }
+ ],
+ "months": [
+  "2026-09",
+  "2026-10",
+  "2026-11",
+  "2026-12",
+  "2027-01",
+  "2027-02"
+ ],
+ "expectedBySite": {
+  "TS-001": {
+   "2026-09": 10027,
+   "2026-10": 10362,
+   "2026-11": 12986,
+   "2026-12": 13419,
+   "2027-01": 13419,
+   "2027-02": 12121
+  },
+  "TS-002": {
+   "2026-09": 17425,
+   "2026-10": 18005,
+   "2026-11": 17425,
+   "2026-12": 14948,
+   "2027-01": 14948,
+   "2027-02": 13501
+  },
+  "TS-003": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 0,
+   "2026-12": 0,
+   "2027-01": 0,
+   "2027-02": 0
+  },
+  "TS-004": {
+   "2026-09": 17425,
+   "2026-10": 18005,
+   "2026-11": 0,
+   "2026-12": 0,
+   "2027-01": 0,
+   "2027-02": 0
+  },
+  "TS-005": {
+   "2026-09": 10027,
+   "2026-10": 10362,
+   "2026-11": 10027,
+   "2026-12": 10362,
+   "2027-01": 10362,
+   "2027-02": 9359
+  },
+  "TS-006": {
+   "2026-09": 14466,
+   "2026-10": 14948,
+   "2026-11": 14466,
+   "2026-12": 14948,
+   "2027-01": 14948,
+   "2027-02": 13501
+  },
+  "TS-007": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 104000,
+   "2026-12": 0,
+   "2027-01": 0,
+   "2027-02": 0
+  },
+  "TS-008": {
+   "2026-09": 17425,
+   "2026-10": 18005,
+   "2026-11": 17425,
+   "2026-12": 18005,
+   "2027-01": 18005,
+   "2027-02": 16263
+  },
+  "TS-009": {
+   "2026-09": 20384,
+   "2026-10": 21063,
+   "2026-11": 20384,
+   "2026-12": 21063,
+   "2027-01": 21063,
+   "2027-02": 19025
+  },
+  "TS-010": {
+   "2026-09": 17425,
+   "2026-10": 18005,
+   "2026-11": 17425,
+   "2026-12": 18005,
+   "2027-01": 18005,
+   "2027-02": 16263
+  },
+  "TS-011": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-012": {
+   "2026-09": 12986,
+   "2026-10": 13419,
+   "2026-11": 12986,
+   "2026-12": 13419,
+   "2027-01": 13419,
+   "2027-02": 12121
+  },
+  "TS-013": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-014": {
+   "2026-09": 5589,
+   "2026-10": 5775,
+   "2026-11": 5589,
+   "2026-12": 5775,
+   "2027-01": 5775,
+   "2027-02": 5216
+  },
+  "TS-015": {
+   "2026-09": 8548,
+   "2026-10": 8833,
+   "2026-11": 8548,
+   "2026-12": 8833,
+   "2027-01": 8833,
+   "2027-02": 7978
+  },
+  "TS-016": {
+   "2026-09": 11507,
+   "2026-10": 11890,
+   "2026-11": 11507,
+   "2026-12": 11890,
+   "2027-01": 11890,
+   "2027-02": 10740
+  },
+  "TS-017": {
+   "2026-09": 12986,
+   "2026-10": 13419,
+   "2026-11": 12986,
+   "2026-12": 13419,
+   "2027-01": 13419,
+   "2027-02": 12121
+  },
+  "TS-018": {
+   "2026-09": 20384,
+   "2026-10": 21063,
+   "2026-11": 20384,
+   "2026-12": 21063,
+   "2027-01": 21063,
+   "2027-02": 19025
+  },
+  "TS-019": {
+   "2026-09": 14466,
+   "2026-10": 14948,
+   "2026-11": 14466,
+   "2026-12": 14948,
+   "2027-01": 14948,
+   "2027-02": 13501
+  },
+  "TS-020": {
+   "2026-09": 12986,
+   "2026-10": 13419,
+   "2026-11": 12986,
+   "2026-12": 13419,
+   "2027-01": 13419,
+   "2027-02": 12121
+  },
+  "TS-021": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-022": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-023": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-024": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-025": {
+   "2026-09": 8548,
+   "2026-10": 8833,
+   "2026-11": 8548,
+   "2026-12": 8833,
+   "2027-01": 8833,
+   "2027-02": 7978
+  },
+  "TS-026": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-027": {
+   "2026-09": 0,
+   "2026-10": 27900,
+   "2026-11": 27900,
+   "2026-12": 27900,
+   "2027-01": 29250,
+   "2027-02": 29250
+  },
+  "TS-028": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 21700,
+   "2026-12": 21700,
+   "2027-01": 22750,
+   "2027-02": 22750
+  },
+  "TS-029": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 12400,
+   "2026-12": 12400,
+   "2027-01": 13000,
+   "2027-02": 13000
+  },
+  "TS-030": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 0,
+   "2026-12": 12400,
+   "2027-01": 13000,
+   "2027-02": 13000
+  },
+  "TS-031": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 0,
+   "2026-12": 0,
+   "2027-01": 0,
+   "2027-02": 13000
+  },
+  "TS-032": {
+   "2026-09": 3100,
+   "2026-10": 3100,
+   "2026-11": 3100,
+   "2026-12": 0,
+   "2027-01": 0,
+   "2027-02": 0
+  },
+  "TS-033": {
+   "2026-09": 43400,
+   "2026-10": 43400,
+   "2026-11": 43400,
+   "2026-12": 43400,
+   "2027-01": 45500,
+   "2027-02": 45500
+  },
+  "TS-034": {
+   "2026-09": 9300,
+   "2026-10": 9300,
+   "2026-11": 9300,
+   "2026-12": 9300,
+   "2027-01": 9750,
+   "2027-02": 9750
+  },
+  "TS-035": {
+   "2026-09": 9300,
+   "2026-10": 9300,
+   "2026-11": 9300,
+   "2026-12": 9300,
+   "2027-01": 9750,
+   "2027-02": 9750
+  },
+  "TS-036": {
+   "2026-09": 6200,
+   "2026-10": 6200,
+   "2026-11": 6200,
+   "2026-12": 6200,
+   "2027-01": 6500,
+   "2027-02": 6500
+  },
+  "TS-037": {
+   "2026-09": 12400,
+   "2026-10": 12400,
+   "2026-11": 12400,
+   "2026-12": 12400,
+   "2027-01": 13000,
+   "2027-02": 13000
+  },
+  "TS-038": {
+   "2026-09": 6200,
+   "2026-10": 6200,
+   "2026-11": 6200,
+   "2026-12": 6200,
+   "2027-01": 6500,
+   "2027-02": 6500
+  },
+  "TS-039": {
+   "2026-09": 9300,
+   "2026-10": 9300,
+   "2026-11": 9300,
+   "2026-12": 9300,
+   "2027-01": 9750,
+   "2027-02": 9750
+  },
+  "TS-040": {
+   "2026-09": 6200,
+   "2026-10": 6200,
+   "2026-11": 6200,
+   "2026-12": 6200,
+   "2027-01": 6500,
+   "2027-02": 6500
+  },
+  "TS-041": {
+   "2026-09": 12400,
+   "2026-10": 12400,
+   "2026-11": 12400,
+   "2026-12": 12400,
+   "2027-01": 13000,
+   "2027-02": 13000
+  },
+  "TS-042": {
+   "2026-09": 6200,
+   "2026-10": 6200,
+   "2026-11": 6200,
+   "2026-12": 6200,
+   "2027-01": 6500,
+   "2027-02": 6500
+  },
+  "TS-043": {
+   "2026-09": 12400,
+   "2026-10": 12400,
+   "2026-11": 12400,
+   "2026-12": 12400,
+   "2027-01": 13000,
+   "2027-02": 13000
+  },
+  "TS-044": {
+   "2026-09": 6200,
+   "2026-10": 6200,
+   "2026-11": 6200,
+   "2026-12": 6200,
+   "2027-01": 6500,
+   "2027-02": 6500
+  },
+  "TS-045": {
+   "2026-09": 15500,
+   "2026-10": 15500,
+   "2026-11": 15500,
+   "2026-12": 15500,
+   "2027-01": 16250,
+   "2027-02": 16250
+  },
+  "TS-046": {
+   "2026-09": 6200,
+   "2026-10": 6200,
+   "2026-11": 6200,
+   "2026-12": 6200,
+   "2027-01": 6500,
+   "2027-02": 6500
+  },
+  "TS-047": {
+   "2026-09": 17425,
+   "2026-10": 18005,
+   "2026-11": 17425,
+   "2026-12": 18005,
+   "2027-01": 18005,
+   "2027-02": 16263
+  },
+  "TS-048": {
+   "2026-09": 3100,
+   "2026-10": 3100,
+   "2026-11": 3100,
+   "2026-12": 3100,
+   "2027-01": 3250,
+   "2027-02": 3250
+  },
+  "TS-049": {
+   "2026-09": 18600,
+   "2026-10": 18600,
+   "2026-11": 18600,
+   "2026-12": 18600,
+   "2027-01": 19500,
+   "2027-02": 19500
+  },
+  "TS-050": {
+   "2026-09": 12400,
+   "2026-10": 12400,
+   "2026-11": 12400,
+   "2026-12": 12400,
+   "2027-01": 13000,
+   "2027-02": 13000
+  },
+  "TS-051": {
+   "2026-09": 12400,
+   "2026-10": 12400,
+   "2026-11": 12400,
+   "2026-12": 12400,
+   "2027-01": 13000,
+   "2027-02": 13000
+  },
+  "TS-052": {
+   "2026-09": 18600,
+   "2026-10": 18600,
+   "2026-11": 18600,
+   "2026-12": 18600,
+   "2027-01": 19500,
+   "2027-02": 19500
+  },
+  "TS-053": {
+   "2026-09": 8800,
+   "2026-10": 8800,
+   "2026-11": 8800,
+   "2026-12": 8800,
+   "2027-01": 8800,
+   "2027-02": 8800
+  },
+  "TS-054": {
+   "2026-09": 9300,
+   "2026-10": 9300,
+   "2026-11": 9300,
+   "2026-12": 9300,
+   "2027-01": 9750,
+   "2027-02": 9750
+  },
+  "TS-055": {
+   "2026-09": 6200,
+   "2026-10": 6200,
+   "2026-11": 6200,
+   "2026-12": 6200,
+   "2027-01": 16250,
+   "2027-02": 16250
+  },
+  "TS-056": {
+   "2026-09": 1400,
+   "2026-10": 1400,
+   "2026-11": 1400,
+   "2026-12": 1400,
+   "2027-01": 1400,
+   "2027-02": 1400
+  },
+  "TS-057": {
+   "2026-09": 0,
+   "2026-10": 18600,
+   "2026-11": 18600,
+   "2026-12": 18600,
+   "2027-01": 19500,
+   "2027-02": 19500
+  },
+  "TS-058": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 0,
+   "2026-12": 12400,
+   "2027-01": 13000,
+   "2027-02": 13000
+  },
+  "TS-059": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-060": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-061": {
+   "2026-09": 8548,
+   "2026-10": 8833,
+   "2026-11": 8548,
+   "2026-12": 8833,
+   "2027-01": 8833,
+   "2027-02": 7978
+  },
+  "TS-062": {
+   "2026-09": 12400,
+   "2026-10": 12400,
+   "2026-11": 12400,
+   "2026-12": 12400,
+   "2027-01": 13000,
+   "2027-02": 13000
+  },
+  "TS-063": {
+   "2026-09": 18600,
+   "2026-10": 18600,
+   "2026-11": 18600,
+   "2026-12": 18600,
+   "2027-01": 19500,
+   "2027-02": 19500
+  },
+  "TS-064": {
+   "2026-09": 9300,
+   "2026-10": 9300,
+   "2026-11": 9300,
+   "2026-12": 9300,
+   "2027-01": 9750,
+   "2027-02": 9750
+  },
+  "TS-065": {
+   "2026-09": 6200,
+   "2026-10": 6200,
+   "2026-11": 6200,
+   "2026-12": 6200,
+   "2027-01": 6500,
+   "2027-02": 6500
+  },
+  "TS-066": {
+   "2026-09": 12400,
+   "2026-10": 12400,
+   "2026-11": 12400,
+   "2026-12": 12400,
+   "2027-01": 13000,
+   "2027-02": 13000
+  },
+  "TS-067": {
+   "2026-09": 12400,
+   "2026-10": 12400,
+   "2026-11": 12400,
+   "2026-12": 12400,
+   "2027-01": 13000,
+   "2027-02": 13000
+  },
+  "TS-068": {
+   "2026-09": 9300,
+   "2026-10": 9300,
+   "2026-11": 9300,
+   "2026-12": 9300,
+   "2027-01": 9750,
+   "2027-02": 9750
+  },
+  "TS-069": {
+   "2026-09": 15500,
+   "2026-10": 15500,
+   "2026-11": 15500,
+   "2026-12": 15500,
+   "2027-01": 16250,
+   "2027-02": 16250
+  },
+  "TS-070": {
+   "2026-09": 9300,
+   "2026-10": 9300,
+   "2026-11": 9300,
+   "2026-12": 9300,
+   "2027-01": 9750,
+   "2027-02": 9750
+  },
+  "TS-071": {
+   "2026-09": 18600,
+   "2026-10": 18600,
+   "2026-11": 18600,
+   "2026-12": 18600,
+   "2027-01": 19500,
+   "2027-02": 19500
+  },
+  "TS-072": {
+   "2026-09": 15500,
+   "2026-10": 15500,
+   "2026-11": 15500,
+   "2026-12": 15500,
+   "2027-01": 16250,
+   "2027-02": 16250
+  },
+  "TS-073": {
+   "2026-09": 5600,
+   "2026-10": 0,
+   "2026-11": 0,
+   "2026-12": 0,
+   "2027-01": 0,
+   "2027-02": 0
+  },
+  "TS-074": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 0,
+   "2026-12": 4200,
+   "2027-01": 4200,
+   "2027-02": 4200
+  },
+  "TS-075": {
+   "2026-09": 8548,
+   "2026-10": 8833,
+   "2026-11": 8548,
+   "2026-12": 8833,
+   "2027-01": 8833,
+   "2027-02": 7978
+  },
+  "TS-076": {
+   "2026-09": 8548,
+   "2026-10": 8833,
+   "2026-11": 8548,
+   "2026-12": 8833,
+   "2027-01": 8833,
+   "2027-02": 7978
+  },
+  "TS-077": {
+   "2026-09": 10027,
+   "2026-10": 10362,
+   "2026-11": 10027,
+   "2026-12": 10362,
+   "2027-01": 10362,
+   "2027-02": 9359
+  },
+  "TS-078": {
+   "2026-09": 14466,
+   "2026-10": 14948,
+   "2026-11": 14466,
+   "2026-12": 14948,
+   "2027-01": 14948,
+   "2027-02": 13501
+  },
+  "TS-079": {
+   "2026-09": 7000,
+   "2026-10": 7000,
+   "2026-11": 7000,
+   "2026-12": 7000,
+   "2027-01": 7000,
+   "2027-02": 7000
+  },
+  "TS-080": {
+   "2026-09": 2800,
+   "2026-10": 2800,
+   "2026-11": 2800,
+   "2026-12": 2800,
+   "2027-01": 2800,
+   "2027-02": 2800
+  },
+  "TS-081": {
+   "2026-09": 9800,
+   "2026-10": 9800,
+   "2026-11": 9800,
+   "2026-12": 9800,
+   "2027-01": 9800,
+   "2027-02": 9800
+  },
+  "TS-082": {
+   "2026-09": 15400,
+   "2026-10": 15400,
+   "2026-11": 15400,
+   "2026-12": 15400,
+   "2027-01": 15400,
+   "2027-02": 15400
+  },
+  "TS-083": {
+   "2026-09": 15400,
+   "2026-10": 15400,
+   "2026-11": 15400,
+   "2026-12": 15400,
+   "2027-01": 15400,
+   "2027-02": 15400
+  },
+  "TS-084": {
+   "2026-09": 5600,
+   "2026-10": 5600,
+   "2026-11": 5600,
+   "2026-12": 5600,
+   "2027-01": 5600,
+   "2027-02": 5600
+  },
+  "TS-085": {
+   "2026-09": 8400,
+   "2026-10": 8400,
+   "2026-11": 8400,
+   "2026-12": 8400,
+   "2027-01": 8400,
+   "2027-02": 8400
+  },
+  "TS-086": {
+   "2026-09": 5600,
+   "2026-10": 5600,
+   "2026-11": 5600,
+   "2026-12": 5600,
+   "2027-01": 5600,
+   "2027-02": 5600
+  },
+  "TS-087": {
+   "2026-09": 75000,
+   "2026-10": 75000,
+   "2026-11": 0,
+   "2026-12": 0,
+   "2027-01": 0,
+   "2027-02": 0
+  },
+  "TS-088": {
+   "2026-09": 161667,
+   "2026-10": 161667,
+   "2026-11": 161667,
+   "2026-12": 161667,
+   "2027-01": 161667,
+   "2027-02": 161667
+  },
+  "TS-089": {
+   "2026-09": 11507,
+   "2026-10": 11890,
+   "2026-11": 11507,
+   "2026-12": 11890,
+   "2027-01": 11890,
+   "2027-02": 10740
+  },
+  "TS-090": {
+   "2026-09": 50959,
+   "2026-10": 52658,
+   "2026-11": 50959,
+   "2026-12": 52658,
+   "2027-01": 52658,
+   "2027-02": 47562
+  },
+  "TS-091": {
+   "2026-09": 50959,
+   "2026-10": 52658,
+   "2026-11": 50959,
+   "2026-12": 52658,
+   "2027-01": 52658,
+   "2027-02": 47562
+  },
+  "TS-092": {
+   "2026-09": 50959,
+   "2026-10": 52658,
+   "2026-11": 50959,
+   "2026-12": 52658,
+   "2027-01": 52658,
+   "2027-02": 47562
+  },
+  "TS-093": {
+   "2026-09": 50959,
+   "2026-10": 52658,
+   "2026-11": 50959,
+   "2026-12": 52658,
+   "2027-01": 52658,
+   "2027-02": 47562
+  },
+  "TS-094": {
+   "2026-09": 50959,
+   "2026-10": 52658,
+   "2026-11": 50959,
+   "2026-12": 52658,
+   "2027-01": 52658,
+   "2027-02": 47562
+  },
+  "TS-095": {
+   "2026-09": 50959,
+   "2026-10": 52658,
+   "2026-11": 50959,
+   "2026-12": 52658,
+   "2027-01": 52658,
+   "2027-02": 47562
+  },
+  "TS-096": {
+   "2026-09": 50959,
+   "2026-10": 52658,
+   "2026-11": 50959,
+   "2026-12": 52658,
+   "2027-01": 52658,
+   "2027-02": 47562
+  },
+  "TS-097": {
+   "2026-09": 50959,
+   "2026-10": 52658,
+   "2026-11": 50959,
+   "2026-12": 52658,
+   "2027-01": 52658,
+   "2027-02": 47562
+  },
+  "TS-098": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-099": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-100": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-101": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-102": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-103": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-104": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-105": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-106": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-107": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-108": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-109": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-110": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-111": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-112": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-113": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-114": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-115": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-116": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-117": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-118": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-119": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-120": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-121": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-122": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-123": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-124": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-125": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-126": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-127": {
+   "2026-09": 3600,
+   "2026-10": 3600,
+   "2026-11": 3600,
+   "2026-12": 3600,
+   "2027-01": 3600,
+   "2027-02": 3600
+  },
+  "TS-128": {
+   "2026-09": 50959,
+   "2026-10": 52658,
+   "2026-11": 50959,
+   "2026-12": 52658,
+   "2027-01": 52658,
+   "2027-02": 47562
+  },
+  "TS-129": {
+   "2026-09": 5600,
+   "2026-10": 5600,
+   "2026-11": 5600,
+   "2026-12": 5600,
+   "2027-01": 5600,
+   "2027-02": 5600
+  },
+  "TS-130": {
+   "2026-09": 12600,
+   "2026-10": 12600,
+   "2026-11": 12600,
+   "2026-12": 12600,
+   "2027-01": 12600,
+   "2027-02": 12600
+  },
+  "TS-131": {
+   "2026-09": 2800,
+   "2026-10": 2800,
+   "2026-11": 2800,
+   "2026-12": 2800,
+   "2027-01": 2800,
+   "2027-02": 2800
+  },
+  "TS-132": {
+   "2026-09": 1400,
+   "2026-10": 1400,
+   "2026-11": 1400,
+   "2026-12": 1400,
+   "2027-01": 1400,
+   "2027-02": 1400
+  },
+  "TS-133": {
+   "2026-09": 5589,
+   "2026-10": 5775,
+   "2026-11": 5589,
+   "2026-12": 5775,
+   "2027-01": 5775,
+   "2027-02": 5216
+  },
+  "TS-134": {
+   "2026-09": 17425,
+   "2026-10": 18005,
+   "2026-11": 17425,
+   "2026-12": 18005,
+   "2027-01": 18005,
+   "2027-02": 16263
+  },
+  "TS-135": {
+   "2026-09": 8548,
+   "2026-10": 8833,
+   "2026-11": 8548,
+   "2026-12": 8833,
+   "2027-01": 8833,
+   "2027-02": 7978
+  },
+  "TS-136": {
+   "2026-09": 12986,
+   "2026-10": 13419,
+   "2026-11": 12986,
+   "2026-12": 13419,
+   "2027-01": 13419,
+   "2027-02": 12121
+  },
+  "TS-137": {
+   "2026-09": 11507,
+   "2026-10": 11890,
+   "2026-11": 11507,
+   "2026-12": 11890,
+   "2027-01": 11890,
+   "2027-02": 10740
+  },
+  "TS-138": {
+   "2026-09": 20384,
+   "2026-10": 21063,
+   "2026-11": 20384,
+   "2026-12": 21063,
+   "2027-01": 21063,
+   "2027-02": 19025
+  },
+  "TS-139": {
+   "2026-09": 5589,
+   "2026-10": 5775,
+   "2026-11": 5589,
+   "2026-12": 5775,
+   "2027-01": 5775,
+   "2027-02": 5216
+  },
+  "TS-140": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 0,
+   "2026-12": 8833,
+   "2027-01": 8833,
+   "2027-02": 7978
+  },
+  "TS-141": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 0,
+   "2026-12": 0,
+   "2027-01": 0,
+   "2027-02": 0
+  },
+  "TS-142": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-143": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-144": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-145": {
+   "2026-09": 10027,
+   "2026-10": 10362,
+   "2026-11": 10027,
+   "2026-12": 10362,
+   "2027-01": 10362,
+   "2027-02": 9359
+  },
+  "TS-146": {
+   "2026-09": 20384,
+   "2026-10": 21063,
+   "2026-11": 20384,
+   "2026-12": 21063,
+   "2027-01": 21063,
+   "2027-02": 19025
+  },
+  "TS-147": {
+   "2026-09": 12986,
+   "2026-10": 13419,
+   "2026-11": 12986,
+   "2026-12": 13419,
+   "2027-01": 13419,
+   "2027-02": 12121
+  },
+  "TS-148": {
+   "2026-09": 7068,
+   "2026-10": 7304,
+   "2026-11": 7068,
+   "2026-12": 7304,
+   "2027-01": 7304,
+   "2027-02": 6597
+  },
+  "TS-149": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 0,
+   "2026-12": 0,
+   "2027-01": 0,
+   "2027-02": 0
+  },
+  "TS-150": {
+   "2026-09": 0,
+   "2026-10": 0,
+   "2026-11": 0,
+   "2026-12": 0,
+   "2027-01": 0,
+   "2027-02": 0
+  }
+ },
+ "expectedByJob": {
+  "TJ-001": {
+   "2026-09": 547005,
+   "2026-10": 584887,
+   "2026-11": 698539,
+   "2026-12": 610282,
+   "2027-01": 625282,
+   "2027-02": 610076
+  },
+  "TJ-002": {
+   "2026-09": 169784,
+   "2026-10": 189141,
+   "2026-11": 188384,
+   "2026-12": 201541,
+   "2027-01": 219841,
+   "2027-02": 217572
+  },
+  "TJ-003": {
+   "2026-09": 117189,
+   "2026-10": 112976,
+   "2026-11": 111589,
+   "2026-12": 117176,
+   "2027-01": 117176,
+   "2027-02": 113016
+  },
+  "TJ-004": {
+   "2026-09": 706805,
+   "2026-10": 722479,
+   "2026-11": 631805,
+   "2026-12": 647479,
+   "2027-01": 647479,
+   "2027-02": 600465
+  },
+  "TJ-005": {
+   "2026-09": 100800,
+   "2026-10": 100800,
+   "2026-11": 108000,
+   "2026-12": 108000,
+   "2027-01": 108000,
+   "2027-02": 108000
+  },
+  "TJ-006": {
+   "2026-09": 22400,
+   "2026-10": 22400,
+   "2026-11": 22400,
+   "2026-12": 22400,
+   "2027-01": 22400,
+   "2027-02": 22400
+  },
+  "TJ-007": {
+   "2026-09": 82028,
+   "2026-10": 84760,
+   "2026-11": 82028,
+   "2026-12": 84760,
+   "2027-01": 84760,
+   "2027-02": 76559
+  },
+  "TJ-008": {
+   "2026-09": 71669,
+   "2026-10": 74060,
+   "2026-11": 71669,
+   "2026-12": 82893,
+   "2027-01": 82893,
+   "2027-02": 74871
+  },
+  "ALL": {
+   "2026-09": 1817680,
+   "2026-10": 1891503,
+   "2026-11": 1914414,
+   "2026-12": 1874531,
+   "2027-01": 1907831,
+   "2027-02": 1822959
+  }
+ },
+ "expectedChanges": [
+  {
+   "month": "2026-10",
+   "job": "TJ-001",
+   "last": 547005,
+   "this": 584887,
+   "total": 37882,
+   "new": 27900,
+   "endedOrHold": 0,
+   "days": 9982,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-10",
+   "job": "TJ-002",
+   "last": 169784,
+   "this": 189141,
+   "total": 19357,
+   "new": 18600,
+   "endedOrHold": 0,
+   "days": 757,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-10",
+   "job": "TJ-003",
+   "last": 117189,
+   "this": 112976,
+   "total": -4213,
+   "new": 0,
+   "endedOrHold": -5600,
+   "days": 1387,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-10",
+   "job": "TJ-004",
+   "last": 706805,
+   "this": 722479,
+   "total": 15674,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 15674,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-10",
+   "job": "TJ-005",
+   "last": 100800,
+   "this": 100800,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-10",
+   "job": "TJ-006",
+   "last": 22400,
+   "this": 22400,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-10",
+   "job": "TJ-007",
+   "last": 82028,
+   "this": 84760,
+   "total": 2732,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 2732,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-10",
+   "job": "TJ-008",
+   "last": 71669,
+   "this": 74060,
+   "total": 2391,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 2391,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-11",
+   "job": "TJ-001",
+   "last": 584887,
+   "this": 698539,
+   "total": 113652,
+   "new": 34100,
+   "endedOrHold": -18005,
+   "days": -9402,
+   "screens": 2959,
+   "rates": 0,
+   "seasonalAnnual": 104000
+  },
+  {
+   "month": "2026-11",
+   "job": "TJ-002",
+   "last": 189141,
+   "this": 188384,
+   "total": -757,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": -757,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-11",
+   "job": "TJ-003",
+   "last": 112976,
+   "this": 111589,
+   "total": -1387,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": -1387,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-11",
+   "job": "TJ-004",
+   "last": 722479,
+   "this": 631805,
+   "total": -90674,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": -15674,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": -75000
+  },
+  {
+   "month": "2026-11",
+   "job": "TJ-005",
+   "last": 100800,
+   "this": 108000,
+   "total": 7200,
+   "new": 7200,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-11",
+   "job": "TJ-006",
+   "last": 22400,
+   "this": 22400,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-11",
+   "job": "TJ-007",
+   "last": 84760,
+   "this": 82028,
+   "total": -2732,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": -2732,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-11",
+   "job": "TJ-008",
+   "last": 74060,
+   "this": 71669,
+   "total": -2391,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": -2391,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-12",
+   "job": "TJ-001",
+   "last": 698539,
+   "this": 610282,
+   "total": -88257,
+   "new": 12400,
+   "endedOrHold": -3100,
+   "days": 9500,
+   "screens": -3057,
+   "rates": 0,
+   "seasonalAnnual": -104000
+  },
+  {
+   "month": "2026-12",
+   "job": "TJ-002",
+   "last": 188384,
+   "this": 201541,
+   "total": 13157,
+   "new": 12400,
+   "endedOrHold": 0,
+   "days": 757,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-12",
+   "job": "TJ-003",
+   "last": 111589,
+   "this": 117176,
+   "total": 5587,
+   "new": 4200,
+   "endedOrHold": 0,
+   "days": 1387,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-12",
+   "job": "TJ-004",
+   "last": 631805,
+   "this": 647479,
+   "total": 15674,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 15674,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-12",
+   "job": "TJ-005",
+   "last": 108000,
+   "this": 108000,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-12",
+   "job": "TJ-006",
+   "last": 22400,
+   "this": 22400,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-12",
+   "job": "TJ-007",
+   "last": 82028,
+   "this": 84760,
+   "total": 2732,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 2732,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2026-12",
+   "job": "TJ-008",
+   "last": 71669,
+   "this": 82893,
+   "total": 11224,
+   "new": 8833,
+   "endedOrHold": 0,
+   "days": 2391,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-01",
+   "job": "TJ-001",
+   "last": 610282,
+   "this": 625282,
+   "total": 15000,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 15000,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-01",
+   "job": "TJ-002",
+   "last": 201541,
+   "this": 219841,
+   "total": 18300,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 9300,
+   "rates": 9000,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-01",
+   "job": "TJ-003",
+   "last": 117176,
+   "this": 117176,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-01",
+   "job": "TJ-004",
+   "last": 647479,
+   "this": 647479,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-01",
+   "job": "TJ-005",
+   "last": 108000,
+   "this": 108000,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-01",
+   "job": "TJ-006",
+   "last": 22400,
+   "this": 22400,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-01",
+   "job": "TJ-007",
+   "last": 84760,
+   "this": 84760,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-01",
+   "job": "TJ-008",
+   "last": 82893,
+   "this": 82893,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-02",
+   "job": "TJ-001",
+   "last": 625282,
+   "this": 610076,
+   "total": -15206,
+   "new": 13000,
+   "endedOrHold": 0,
+   "days": -28206,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-02",
+   "job": "TJ-002",
+   "last": 219841,
+   "this": 217572,
+   "total": -2269,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": -2269,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-02",
+   "job": "TJ-003",
+   "last": 117176,
+   "this": 113016,
+   "total": -4160,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": -4160,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-02",
+   "job": "TJ-004",
+   "last": 647479,
+   "this": 600465,
+   "total": -47014,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": -47014,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-02",
+   "job": "TJ-005",
+   "last": 108000,
+   "this": 108000,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-02",
+   "job": "TJ-006",
+   "last": 22400,
+   "this": 22400,
+   "total": 0,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": 0,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-02",
+   "job": "TJ-007",
+   "last": 84760,
+   "this": 76559,
+   "total": -8201,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": -8201,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  },
+  {
+   "month": "2027-02",
+   "job": "TJ-008",
+   "last": 82893,
+   "this": 74871,
+   "total": -8022,
+   "new": 0,
+   "endedOrHold": 0,
+   "days": -8022,
+   "screens": 0,
+   "rates": 0,
+   "seasonalAnnual": 0
+  }
+ ]
+}
