@@ -38,6 +38,8 @@ export default async function HomePage() {
   // Engineers (migration 057) have no projects or records to summarise; their
   // landing page is their own jobs.
   if (profile?.role === 'engineer') redirect('/my-jobs');
+  // Finance (migration 075) works in billing only.
+  if (profile?.role === 'finance') redirect('/billing');
 
   const firstName = (profile?.full_name || '').split(' ')[0] || null;
   // Client viewers have no projects at all, so their home is just the records

@@ -28,7 +28,8 @@ export async function POST(request) {
     }
     // 'engineer' (migration 057): an internal engineer who sees only their own jobs.
     // 'project_manager' (migration 063): edits; 'user' is now view-only.
-    if (!['user', 'project_manager', 'super_admin', 'client_viewer', 'engineer'].includes(role)) {
+    // 'finance' (migration 075): CMS billing only.
+    if (!['user', 'project_manager', 'super_admin', 'client_viewer', 'engineer', 'finance'].includes(role)) {
       return NextResponse.json({ error: 'Invalid role.' }, { status: 400 });
     }
     if (role === 'client_viewer' && (!Array.isArray(clientIds) || clientIds.length !== 1)) {
@@ -58,8 +59,9 @@ export async function POST(request) {
       if (roleErr) console.error('Failed to set role on new account', roleErr);
     }
     // Engineers never get client access: their jobs reach them through
-    // my_schedule(), not through the client's records.
-    if (role !== 'super_admin' && role !== 'engineer' && Array.isArray(clientIds) && clientIds.length) {
+    // my_schedule(), not through the client's records. Finance never does
+    // either: a client grant opens surveys and installations (075 refuses it).
+    if (!['super_admin', 'engineer', 'finance'].includes(role) && Array.isArray(clientIds) && clientIds.length) {
       const rows = clientIds.map((clientId) => ({ profile_id: newUserId, client_id: clientId }));
       const { error: grantErr } = await admin.from('profile_clients').insert(rows);
       if (grantErr) console.error('Failed to grant client access on new account', grantErr);

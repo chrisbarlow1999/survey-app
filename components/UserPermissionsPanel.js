@@ -287,6 +287,7 @@ export function UserPermissionsPanel({ currentUserId, initialProfiles, clients, 
                   <option value="super_admin">Super Admin</option>
                   <option value="client_viewer">Client Viewer</option>
                   <option value="engineer">Engineer (internal)</option>
+                  <option value="finance">Finance (billing only)</option>
                 </select>
               </div>
             </div>
@@ -402,6 +403,11 @@ export function UserPermissionsPanel({ currentUserId, initialProfiles, clients, 
               )
             )}
             {isSuperAdmin && <p className="hint" style={{ margin: '8px 0 0' }}>Super admins can see every client's surveys.</p>}
+            {p.role === 'finance' && (
+              <p className="hint" style={{ margin: '8px 0 0' }}>
+                Finance accounts see CMS billing only. Any client access they had was removed when they became finance.
+              </p>
+            )}
             {isClientViewer && (
               clients.length === 0 ? (
                 <p className="hint" style={{ margin: '8px 0 0' }}>No clients exist yet — add one in Admin → Clients first.</p>
