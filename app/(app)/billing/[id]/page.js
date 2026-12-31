@@ -54,7 +54,7 @@ export default async function BillingSitePage({ params }) {
     .maybeSingle();
   if (error || !site) return notFound;
 
-  const [termsRes, linksRes, rate, jobsRes, sectorsRes, historyRes] = await Promise.all([
+  const [termsRes, linksRes, rate, jobsRes, sectorsRes, historyRes, billedRes] = await Promise.all([
     supabase.from('billing_site_terms').select('*').eq('billing_site_id', id),
     supabase.from('billing_site_projects').select('*').eq('billing_site_id', id).order('created_at', { ascending: true }),
     loadRateCards(supabase),
@@ -67,7 +67,15 @@ export default async function BillingSitePage({ params }) {
         .order('changed_at', { ascending: false })
         .limit(100)
       : Promise.resolve({ data: [] }),
+    // Its line on each monthly bill (migration 077), newest first.
+    supabase.from('billing_run_lines')
+      .select('id, amount_pence, billable_screens, note, billing_runs(month, status)')
+      .eq('billing_site_id', id)
+      .limit(36),
   ]);
+  const billed = (billedRes.data || [])
+    .filter((l) => l.billing_runs)
+    .sort((a, b) => (a.billing_runs.month < b.billing_runs.month ? 1 : -1));
 
   const today = todayUk();
   const month = today.slice(0, 7);
@@ -203,6 +211,42 @@ export default async function BillingSitePage({ params }) {
               </div>
             </div>
           ))
+        )}
+      </div>
+
+      <div className="panel" style={{ padding: '12px 16px' }}>
+        <h2 style={{ fontSize: 15 }}>Bills <span className="panel-count">{billed.length}</span></h2>
+        {billed.length === 0 ? (
+          <div className="empty-state">Not on a monthly bill yet.</div>
+        ) : (
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Bill</th>
+                  <th className="num">Screens</th>
+                  <th className="num">Amount (£, ex VAT)</th>
+                  <th>How it was worked out</th>
+                </tr>
+              </thead>
+              <tbody>
+                {billed.map((l) => {
+                  const m = String(l.billing_runs.month).slice(0, 7);
+                  const [y, mm] = m.split('-').map(Number);
+                  return (
+                    <tr key={l.id}>
+                      <td><a href={`/billing/runs/${m}`}>{MONTH_NAMES[mm - 1]} {y}</a></td>
+                      <td>{l.billing_runs.status === 'locked' ? 'Locked' : 'Draft'}</td>
+                      <td className="num">{l.billable_screens ?? '—'}</td>
+                      <td className="num">{formatPence(l.amount_pence)}</td>
+                      <td className="meta" style={{ whiteSpace: 'normal' }}>{l.note || '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
