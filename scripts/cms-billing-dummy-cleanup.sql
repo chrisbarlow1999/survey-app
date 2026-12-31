@@ -23,6 +23,11 @@ begin
   ) then
     raise exception 'A locked month here has real (non-TEST) lines. This looks like the live database: stopping.';
   end if;
+  -- It also switches billing off for every sector, which would undo finance's
+  -- real setup.
+  if exists (select 1 from projects where title not like 'TEST %') then
+    raise exception 'This database has real projects. This clean-up is for a separate test database only: stopping.';
+  end if;
 end $$;
 
 alter table billing_runs disable trigger guard_billing_run;
