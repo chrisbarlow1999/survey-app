@@ -96,6 +96,7 @@ export default async function BillingListPage({ searchParams }) {
         <h2>
           CMS billing list
           {canManage && <a className="search-all" href="/billing/setup">Billing setup</a>}
+          {canManage && <a className="search-all" href="/billing/import">Import sites</a>}
         </h2>
         <p className="hint">
           One row per billed site, with what it&apos;s charged in {monthLabel}. Amounts are in pounds,

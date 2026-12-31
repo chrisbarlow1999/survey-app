@@ -131,6 +131,16 @@ export default async function BillingRunPage({ params, searchParams }) {
             Changes to sites, rates or settings since then show once it&apos;s worked out again. Amounts are in pounds, excluding VAT.
           </p>
         )}
+        {canManage && run && (
+          <div className="filter-row">
+            <a className="btn" href={`/api/billing/export?month=${month}&format=xlsx`}>
+              Download Excel{locked ? '' : ' (DRAFT)'}
+            </a>
+            <a className="btn btn-ghost" href={`/api/billing/export?month=${month}&format=csv`}>
+              Site lines as CSV{locked ? '' : ' (DRAFT)'}
+            </a>
+          </div>
+        )}
         {canManage && !locked && (
           <RunActions
             month={month}

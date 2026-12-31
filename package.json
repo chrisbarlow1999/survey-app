@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test tests/cmsBilling.test.mjs tests/cmsDummy.test.mjs tests/billingRun.test.mjs"
+    "test": "node --test tests/cmsBilling.test.mjs tests/cmsDummy.test.mjs tests/billingRun.test.mjs tests/billingImport.test.mjs tests/billingExport.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

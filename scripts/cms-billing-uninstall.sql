@@ -1,4 +1,4 @@
--- CMS billing: take migrations 077, 076 and 075 back out, putting the database
+-- CMS billing: take migrations 078, 077, 076 and 075 back out, putting the database
 -- back as it was before them. For use only if something has gone wrong and
 -- you want the billing work gone. There's no backup on the free plan, so this
 -- is the undo.
@@ -13,6 +13,7 @@
 -- It also refuses while anyone has the Finance role: give them another role first.
 --
 -- What it removes:
+--   078: importing sites.
 --   077: saving and locking monthly bills.
 --   076: the completion checks, the automatic billing setup, the results
 --        table, and the two project fields (CMS fee, CMS change: what was
@@ -37,6 +38,9 @@ begin
     raise exception 'Someone still has the Finance role. Give them another role first. Stopping, nothing changed.';
   end if;
 end $$;
+
+-- ---------- 078 ----------
+drop function if exists public.import_billing_sites(jsonb);
 
 -- ---------- 077 ----------
 -- (its new columns go with the billing tables below)
