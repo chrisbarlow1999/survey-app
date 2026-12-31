@@ -48,7 +48,10 @@
 -- itself is worked out in one place, lib/cmsBilling.js; the database stores
 -- inputs and, in locked runs, results.
 --
--- Safe to run more than once.
+-- Safe to run more than once. All or nothing: if any part fails, none of it
+-- is kept.
+
+begin;
 
 -- ============================================================
 -- 1. The finance role
@@ -735,6 +738,8 @@ begin
                     for each row execute function public.log_billing_change()', t);
   end loop;
 end $$;
+
+commit;
 
 -- ============================================================
 -- 8. Check it worked

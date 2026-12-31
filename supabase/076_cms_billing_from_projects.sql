@@ -43,7 +43,10 @@
 -- Projects completed before this runs are never added (and automatic setup
 -- stays off until finance sets a go-live date in Billing setup).
 --
--- Safe to run more than once.
+-- Safe to run more than once. All or nothing: if any part fails, none of it
+-- is kept.
+
+begin;
 
 -- ============================================================
 -- 1. New project fields
@@ -527,6 +530,8 @@ drop trigger if exists project_billing_on_status on projects;
 create trigger project_billing_on_status
   after update of status on projects
   for each row execute function public.project_billing_on_status();
+
+commit;
 
 -- ============================================================
 -- 7. Check it worked
